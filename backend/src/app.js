@@ -9,7 +9,7 @@ import {
   isFlipkartConfigured,
   isGeminiConfigured,
 } from './config/env.js';
-import { isFirebaseInitialized } from './config/firebaseAdmin.js';
+import { getSanitizedFirebaseError, isFirebaseInitialized } from './config/firebaseAdmin.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 import { sendSuccess } from './utils/apiResponse.js';
 import userRoutes from './routes/userRoutes.js';
@@ -55,6 +55,7 @@ app.get('/api/health', (_req, res) => {
     integrations: {
       firebaseConfigured: isFirebaseConfigured(),
       firebaseInitialized: isFirebaseInitialized(),
+      firebaseDiagnostic: getSanitizedFirebaseError(),
       geminiConfigured: isGeminiConfigured(),
       amazonApiConfigured: isAmazonConfigured(),
       flipkartApiConfigured: isFlipkartConfigured(),

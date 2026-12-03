@@ -46,6 +46,11 @@ test('Protected endpoints reject unauthenticated requests with 401', async () =>
       });
       assert.equal(res.status, 401, `${method} ${path} should return 401 without Bearer token`);
     }
+
+    const invalidTokenRes = await fetch(`${baseUrl}/api/users/me`, {
+      headers: { Authorization: 'Bearer invalid.jwt.token' },
+    });
+    assert.equal(invalidTokenRes.status, 401, 'Invalid Bearer token should return 401');
   } finally {
     server.close();
   }

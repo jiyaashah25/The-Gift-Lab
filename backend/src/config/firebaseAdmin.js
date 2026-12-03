@@ -57,6 +57,14 @@ export function getFirebaseInitError() {
   return initError;
 }
 
+export function getSanitizedFirebaseError() {
+  if (initialized) return null;
+  if (!isFirebaseConfigured()) {
+    return 'Firebase Admin credentials or service account file are missing.';
+  }
+  return 'Firebase Admin SDK failed to initialize. Verify your service account JSON format.';
+}
+
 export function getAdminAuth() {
   if (!initialized) {
     throw new AppError(503, 'FIREBASE_NOT_CONFIGURED', initError || 'Firebase Admin is unavailable.');
