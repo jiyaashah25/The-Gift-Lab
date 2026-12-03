@@ -63,6 +63,7 @@ export class AuthService {
   }
 
   async getIdToken(): Promise<string | null> {
+    await this.waitForAuthReady();
     const current = this.user();
     if (!current) return null;
     try {
@@ -76,29 +77,66 @@ export class AuthService {
     if (!this.auth) {
       throw new Error('Firebase Authentication is not configured in src/environments/environment.ts.');
     }
-    const credential = await signInWithEmailAndPassword(this.auth, email, password);
-    return credential.user;
+    try {
+      const credential = await signInWithEmailAndPassword(this.auth, email, password);
+      return credential.user;
+    } catch (err) {
+      throw new Error(this.formatAuthError(err));
+    }
   }
 
   async signup(name: string, email: string, password: string): Promise<User> {
     if (!this.auth) {
       throw new Error('Firebase Authentication is not configured in src/environments/environment.ts.');
     }
-    const credential = await createUserWithEmailAndPassword(this.auth, email, password);
-    if (name.trim()) {
-      await updateProfile(credential.user, { displayName: name.trim() });
+    try {
+      const credential = await createUserWithEmailAndPassword(this.auth, email, password);
+      if (name.trim()) {
+        await updateProfile(credential.user, { displayName: name.trim() });
+        await credential.user.getIdToken(true);
+      }
+      this.user.set(this.auth.currentUser);
+      return credential.user;
+    } catch (err) {
+      throw new Error(this.formatAuthError(err));
     }
-    this.user.set(this.auth.currentUser);
-    return credential.user;
   }
 
   async loginWithGoogle(): Promise<User> {
     if (!this.auth) {
       throw new Error('Firebase Authentication is not configured in src/environments/environment.ts.');
     }
-    const provider = new GoogleAuthProvider();
-    const credential = await signInWithPopup(this.auth, provider);
-    return credential.user;
+    try {
+      const provider = new GoogleAuthProvider();
+      const credential = await signInWithPopup(this.auth, provider);
+      return credential.user;
+    } catch (err) {
+      throw new Error(this.formatAuthError(err));
+    }
+  }
+
+  private formatAuthError(err: unknown): string {
+    const code = (err as { code?: string } | null)?.code || '';
+    switch (code) {
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return 'Invalid email or password. Please check your credentials and try again.';
+      case 'auth/email-already-in-use':
+        return 'An account with this email already exists. Try logging in instead.';
+      case 'auth/weak-password':
+        return 'Password is too weak. Please use at least 6 characters.';
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.';
+      case 'auth/operation-not-allowed':
+        return 'This sign-in method is not enabled in Firebase Console yet.';
+      case 'auth/popup-closed-by-user':
+        return 'Google sign-in popup was closed before completing login.';
+      case 'auth/network-request-failed':
+        return 'Network error while contacting Firebase. Check your internet connection.';
+      default:
+        return err instanceof Error ? err.message : 'Authentication failed.';
+    }
   }
 
   async logout(): Promise<void> {

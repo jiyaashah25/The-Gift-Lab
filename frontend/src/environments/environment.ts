@@ -2,12 +2,12 @@ export const environment = {
   production: false,
   apiUrl: 'http://localhost:5000/api',
   firebase: {
-    apiKey: 'YOUR_FIREBASE_WEB_API_KEY',
-    authDomain: 'YOUR_FIREBASE_PROJECT_ID.firebaseapp.com',
-    projectId: 'YOUR_FIREBASE_PROJECT_ID',
-    storageBucket: 'YOUR_FIREBASE_PROJECT_ID.firebasestorage.app',
-    messagingSenderId: 'YOUR_FIREBASE_MESSAGING_SENDER_ID',
-    appId: 'YOUR_FIREBASE_APP_ID',
+    apiKey: 'AIzaSyCodE29Y80I1UEl8DCPP9c4HCbcRuJ-n8Q',
+    authDomain: 'thegiftlab-53b83.firebaseapp.com',
+    projectId: 'thegiftlab-53b83',
+    storageBucket: 'thegiftlab-53b83.firebasestorage.app',
+    messagingSenderId: '586540056714',
+    appId: '1:586540056714:web:322774db8bdd05dce66d73',
+    measurementId: 'G-EXXJET5D20',
   },
 };
-

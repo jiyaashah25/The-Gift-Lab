@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,11 +47,17 @@ export function isGeminiConfigured() {
 }
 
 export function isFirebaseConfigured() {
-  if (env.firebase.serviceAccountPath) return true;
+  if (env.firebase.serviceAccountPath) {
+    const resolvedPath = path.isAbsolute(env.firebase.serviceAccountPath)
+      ? env.firebase.serviceAccountPath
+      : path.resolve(__dirname, '../..', env.firebase.serviceAccountPath);
+    return fs.existsSync(resolvedPath);
+  }
   return Boolean(
     env.firebase.projectId &&
       !env.firebase.projectId.includes('your_firebase_project_id') &&
       env.firebase.clientEmail &&
+      !env.firebase.clientEmail.includes('xxxxx') &&
       env.firebase.privateKey &&
       !env.firebase.privateKey.includes('YOUR_PRIVATE_KEY_HERE')
   );
