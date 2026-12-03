@@ -381,7 +381,8 @@ export class SharedPlansComponent implements OnInit {
       next: (list) => {
         this.plans.set(list);
         if (list.length > 0 && !this.selectedPlan()) {
-          this.selectedPlan.set(list[0]);
+          const requestedId = this.route.snapshot.queryParamMap.get('plan');
+          this.selectedPlan.set(list.find((p) => p.id === requestedId) || list[0]);
         } else if (this.selectedPlan()) {
           const match = list.find((p) => p.id === this.selectedPlan()!.id) || list[0] || null;
           this.selectedPlan.set(match);
@@ -507,4 +508,3 @@ export class SharedPlansComponent implements OnInit {
     this.selectedPlan.set(updated);
   }
 }
-

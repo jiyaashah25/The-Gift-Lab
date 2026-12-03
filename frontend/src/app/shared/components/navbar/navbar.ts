@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { GiftStateService } from '../../../core/services/gift-state.service';
 import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
@@ -148,14 +149,15 @@ export class NavbarComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly giftState = inject(GiftStateService);
 
   readonly mobileOpen = signal(false);
 
   async onLogout(): Promise<void> {
     await this.auth.logout();
+    this.giftState.clearResult();
     this.mobileOpen.set(false);
     this.toast.info('You have been logged out.');
     await this.router.navigate(['/']);
   }
 }
-
