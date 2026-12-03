@@ -204,6 +204,7 @@ import {
                 @for (plan of plans().slice(0, 4); track plan.id) {
                   <a
                     [routerLink]="['/plans']"
+                    [queryParams]="{ plan: plan.id }"
                     class="block rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3.5 transition hover:border-[#df5b33]/40"
                   >
                     <div class="flex items-center justify-between">
@@ -270,4 +271,3 @@ export class DashboardComponent implements OnInit {
     });
   }
 }
-
