@@ -1,0 +1,253 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { RecommendedProduct } from '../../core/models/gift.models';
+import { ApiService } from '../../core/services/api.service';
+import { GiftStateService } from '../../core/services/gift-state.service';
+import { ToastService } from '../../core/services/toast.service';
+import { ProductCardComponent } from '../../shared/components/product-card/product-card';
+
+type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
+
+@Component({
+  selector: 'app-recommendations',
+  standalone: true,
+  imports: [RouterLink, FormsModule, ProductCardComponent],
+  template: `
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      @if (!result()) {
+        <div class="mx-auto max-w-xl rounded-3xl border border-[#e8e2da] bg-white p-10 text-center">
+          <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
+            No active recommendation session yet
+          </h1>
+          <p class="mt-2 text-sm text-[#453f3a]">
+            Complete our 4-step gift quiz so Gemini AI and our matching engine can rank real gifts for your recipient.
+          </p>
+          <a
+            routerLink="/quiz"
+            class="mt-6 inline-block rounded-xl bg-[#df5b33] px-6 py-3 text-sm font-semibold text-white hover:bg-[#c84520]"
+          >
+            Take the Gift Quiz
+          </a>
+        </div>
+      } @else {
+        <!-- AI Strategy Banner -->
+        <section class="rounded-3xl border border-[#e8e2da] bg-white p-6 sm:p-8">
+          <div class="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+            <div>
+              <span class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">
+                AI Preference Intelligence
+              </span>
+              <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
+                Gifts for {{ result()!.preferences.recipientName || result()!.preferences.relationship }}
+                ({{ result()!.preferences.occasion }})
+              </h1>
+              <p class="mt-2 max-w-3xl text-sm leading-relaxed text-[#453f3a]">
+                {{ result()!.intelligence.reasoning }}
+              </p>
+            </div>
+            <a
+              routerLink="/quiz"
+              class="shrink-0 rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-4 py-2.5 text-sm font-semibold text-[#1a1816] hover:bg-[#f2ece4]"
+            >
+              Adjust Preferences
+            </a>
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-2">
+            @for (cat of result()!.intelligence.categories; track cat) {
+              <span class="rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
+                {{ cat }}
+              </span>
+            }
+            @for (kw of result()!.intelligence.keywords.slice(0, 5); track kw) {
+              <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-medium text-[#3d6b52]">
+                #{{ kw }}
+              </span>
+            }
+          </div>
+
+          <!-- Transparent Data Source Disclosure -->
+          <div class="mt-5 flex flex-wrap gap-3 border-t border-[#f0eae1] pt-4 text-xs text-[#786f67]">
+            <span>
+              AI Engine:
+              <strong class="text-[#1a1816]">
+                {{ result()!.meta.aiStatus.usedFallback ? 'Rule-based fallback (Gemini key missing)' : 'Google Gemini (' + result()!.meta.aiStatus.model + ')' }}
+              </strong>
+            </span>
+            <span>•</span>
+            <span>
+              Product Source:
+              <strong class="text-[#1a1816]">
+                {{ result()!.meta.discoveryMeta.curatedFallbackUsed ? 'Verified Curated Catalogue (Amazon/Flipkart APIs unconfigured)' : 'Live Merchant APIs' }}
+              </strong>
+            </span>
+          </div>
+        </section>
+
+        <!-- Filter & Sort Toolbar -->
+        <div class="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-[#e8e2da] bg-white p-4 sm:flex-row sm:items-center">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="text-xs font-semibold text-[#453f3a]">
+              Merchant:
+              <select
+                [ngModel]="merchantFilter()"
+                (ngModelChange)="merchantFilter.set($event)"
+                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+              >
+                <option value="ALL">All Merchants</option>
+                <option value="Amazon">Amazon</option>
+                <option value="Flipkart">Flipkart</option>
+              </select>
+            </label>
+
+            <label class="text-xs font-semibold text-[#453f3a]">
+              Category:
+              <select
+                [ngModel]="categoryFilter()"
+                (ngModelChange)="categoryFilter.set($event)"
+                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+              >
+                <option value="ALL">All Categories</option>
+                @for (cat of availableCategories(); track cat) {
+                  <option [value]="cat">{{ cat }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-[#786f67]">{{ filteredProducts().length }} results</span>
+            <label class="text-xs font-semibold text-[#453f3a]">
+              Sort:
+              <select
+                [ngModel]="sortBy()"
+                (ngModelChange)="sortBy.set($event)"
+                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+              >
+                <option value="match_desc">Highest Match</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- Product Grid -->
+        @if (filteredProducts().length === 0) {
+          <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-10 text-center">
+            <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
+              No matches fit these filter settings
+            </h2>
+            <p class="mt-2 text-sm text-[#453f3a]">
+              Try resetting your merchant/category filter or raising your maximum budget in the quiz.
+            </p>
+            <button
+              type="button"
+              (click)="resetFilters()"
+              class="mt-4 rounded-xl bg-[#df5b33] px-5 py-2 text-sm font-semibold text-white"
+            >
+              Reset Filters
+            </button>
+          </div>
+        } @else {
+          <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            @for (product of filteredProducts(); track product.id) {
+              <app-product-card
+                [product]="product"
+                [saved]="savedIds().has(product.id)"
+                [saving]="savingId() === product.id"
+                (saveRequested)="onSaveProduct($event)"
+              />
+            }
+          </div>
+        }
+      }
+    </div>
+  `,
+})
+export class RecommendationsComponent implements OnInit {
+  private readonly giftState = inject(GiftStateService);
+  private readonly api = inject(ApiService);
+  private readonly toast = inject(ToastService);
+
+  readonly result = this.giftState.latestResult;
+  readonly merchantFilter = signal('ALL');
+  readonly categoryFilter = signal('ALL');
+  readonly sortBy = signal<SortOption>('match_desc');
+
+  readonly savedIds = signal<Set<string>>(new Set());
+  readonly savingId = signal<string | null>(null);
+
+  readonly availableCategories = computed(() => {
+    const items = this.result()?.recommendations || [];
+    return Array.from(new Set(items.map((i) => i.category)));
+  });
+
+  readonly filteredProducts = computed(() => {
+    const items = [...(this.result()?.recommendations || [])];
+    const merchant = this.merchantFilter();
+    const category = this.categoryFilter();
+    const sort = this.sortBy();
+
+    const filtered = items.filter((item) => {
+      if (merchant !== 'ALL' && item.merchant !== merchant) return false;
+      if (category !== 'ALL' && item.category !== category) return false;
+      return true;
+    });
+
+    if (sort === 'price_asc') {
+      return filtered.sort((a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER));
+    }
+    if (sort === 'price_desc') {
+      return filtered.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+    }
+    return filtered.sort((a, b) => b.matchScore - a.matchScore);
+  });
+
+  ngOnInit(): void {
+    this.api.getWishlist().subscribe({
+      next: (items) => {
+        this.savedIds.set(new Set(items.map((w) => w.productId)));
+      },
+      error: () => {
+        // Non-blocking if wishlist hasn't been configured yet
+      },
+    });
+  }
+
+  resetFilters(): void {
+    this.merchantFilter.set('ALL');
+    this.categoryFilter.set('ALL');
+    this.sortBy.set('match_desc');
+  }
+
+  async onSaveProduct(product: RecommendedProduct): Promise<void> {
+    this.savingId.set(product.id);
+    try {
+      await firstValueFrom(
+        this.api.addToWishlist({
+          productId: product.id,
+          title: product.title,
+          description: product.description,
+          imageUrl: product.imageUrl,
+          price: product.price,
+          priceStatus: product.priceStatus,
+          currency: product.currency,
+          merchant: product.merchant,
+          productUrl: product.productUrl,
+          category: product.category,
+          matchScore: product.matchScore,
+        })
+      );
+      this.savedIds.update((prev) => new Set([...prev, product.id]));
+      this.toast.success('Saved to your Wishlist!');
+    } catch (err) {
+      this.toast.error(err instanceof Error ? err.message : 'Failed to save product.');
+    } finally {
+      this.savingId.set(null);
+    }
+  }
+}
+

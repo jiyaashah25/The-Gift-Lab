@@ -1,0 +1,186 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, catchError, finalize, map, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  ApiErrorResponse,
+  ApiSuccessResponse,
+  DigitalGiftCard,
+  GiftCardTheme,
+  GiftPreferences,
+  GiftSearchHistory,
+  Occasion,
+  RecommendationResult,
+  SharedPlan,
+  UserProfile,
+  WishlistItem,
+} from '../models/gift.models';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
+
+  readonly slowBackendNotice = signal(false);
+
+  private request<T>(obs: Observable<ApiSuccessResponse<T>>): Observable<T> {
+    const timer = setTimeout(() => this.slowBackendNotice.set(true), 3500);
+    return obs.pipe(
+      map((res) => res.data),
+      catchError((err: HttpErrorResponse) => {
+        const apiErr = err.error as ApiErrorResponse | undefined;
+        const message =
+          apiErr?.error?.message ||
+          (err.status === 0
+            ? 'Could not reach the backend API. If hosted on Render free tier, the server may be waking up—please retry in a few seconds.'
+            : `Request failed (HTTP ${err.status}).`);
+        return throwError(() => new Error(message));
+      }),
+      finalize(() => {
+        clearTimeout(timer);
+        this.slowBackendNotice.set(false);
+      })
+    );
+  }
+
+  getHealth(): Observable<Record<string, unknown>> {
+    return this.request(this.http.get<ApiSuccessResponse<Record<string, unknown>>>(`${this.baseUrl}/health`));
+  }
+
+  getMyProfile(): Observable<UserProfile> {
+    return this.request(this.http.get<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`));
+  }
+
+  updateMyProfile(payload: Partial<UserProfile>): Observable<UserProfile> {
+    return this.request(this.http.put<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`, payload));
+  }
+
+  recommendGifts(preferences: GiftPreferences): Observable<RecommendationResult> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/recommend`, preferences)
+    );
+  }
+
+  getSearchHistory(): Observable<GiftSearchHistory[]> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<GiftSearchHistory[]>>(`${this.baseUrl}/gifts/search-history`)
+    );
+  }
+
+  getWishlist(): Observable<WishlistItem[]> {
+    return this.request(this.http.get<ApiSuccessResponse<WishlistItem[]>>(`${this.baseUrl}/wishlist`));
+  }
+
+  addToWishlist(item: {
+    productId: string;
+    title: string;
+    description: string;
+    imageUrl: string;
+    price: number | null;
+    priceStatus: 'verified' | 'indicative' | 'unavailable';
+    currency: string;
+    merchant: 'Amazon' | 'Flipkart' | 'Curated';
+    productUrl: string;
+    category: string;
+    matchScore?: number;
+  }): Observable<WishlistItem> {
+    return this.request(this.http.post<ApiSuccessResponse<WishlistItem>>(`${this.baseUrl}/wishlist`, item));
+  }
+
+  removeFromWishlist(id: string): Observable<{ deletedId: string }> {
+    return this.request(
+      this.http.delete<ApiSuccessResponse<{ deletedId: string }>>(`${this.baseUrl}/wishlist/${id}`)
+    );
+  }
+
+  getPlans(): Observable<SharedPlan[]> {
+    return this.request(this.http.get<ApiSuccessResponse<SharedPlan[]>>(`${this.baseUrl}/plans`));
+  }
+
+  getPlanById(id: string): Observable<SharedPlan> {
+    return this.request(this.http.get<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`));
+  }
+
+  createPlan(payload: {
+    title: string;
+    recipientName: string;
+    occasion: string;
+    targetDate?: string;
+    budgetLimit?: number;
+    description?: string;
+  }): Observable<SharedPlan> {
+    return this.request(this.http.post<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans`, payload));
+  }
+
+  updatePlan(id: string, payload: Record<string, unknown>): Observable<SharedPlan> {
+    return this.request(this.http.put<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`, payload));
+  }
+
+  joinPlanByInviteCode(inviteCode: string): Observable<SharedPlan> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/join/${inviteCode}`, {})
+    );
+  }
+
+  deletePlan(id: string): Observable<{ deletedId: string }> {
+    return this.request(
+      this.http.delete<ApiSuccessResponse<{ deletedId: string }>>(`${this.baseUrl}/plans/${id}`)
+    );
+  }
+
+  getOccasions(): Observable<Occasion[]> {
+    return this.request(this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/occasions`));
+  }
+
+  createOccasion(payload: {
+    recipientName: string;
+    occasionType: string;
+    occasionDate: string;
+    reminderEnabled: boolean;
+    remindDaysBefore: number;
+    notes?: string;
+  }): Observable<Occasion> {
+    return this.request(this.http.post<ApiSuccessResponse<Occasion>>(`${this.baseUrl}/occasions`, payload));
+  }
+
+  updateOccasion(id: string, payload: Partial<Occasion>): Observable<Occasion> {
+    return this.request(this.http.put<ApiSuccessResponse<Occasion>>(`${this.baseUrl}/occasions/${id}`, payload));
+  }
+
+  deleteOccasion(id: string): Observable<{ deletedId: string }> {
+    return this.request(
+      this.http.delete<ApiSuccessResponse<{ deletedId: string }>>(`${this.baseUrl}/occasions/${id}`)
+    );
+  }
+
+  getUpcomingReminders(): Observable<Occasion[]> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/reminders/upcoming`)
+    );
+  }
+
+  getMyGiftCards(): Observable<DigitalGiftCard[]> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<DigitalGiftCard[]>>(`${this.baseUrl}/gift-cards`)
+    );
+  }
+
+  createGiftCard(payload: {
+    recipientName: string;
+    senderName: string;
+    occasion: string;
+    message: string;
+    theme: GiftCardTheme;
+  }): Observable<DigitalGiftCard> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<DigitalGiftCard>>(`${this.baseUrl}/gift-cards`, payload)
+    );
+  }
+
+  getGiftCardById(id: string): Observable<DigitalGiftCard> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<DigitalGiftCard>>(`${this.baseUrl}/gift-cards/${id}`)
+    );
+  }
+}
+
