@@ -1,6 +1,26 @@
 import { getDb } from '../config/firebaseAdmin.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 import { isValidMerchantUrl, normalizeImageUrl } from '../services/products/productNormalizer.js';
+import { CURATED_CATALOGUE } from '../services/products/curatedCatalogueData.js';
+
+const CURATED_BY_ID = new Map(CURATED_CATALOGUE.map((item) => [item.id, item]));
+
+function resolveWishlistMediaAndUrl(data) {
+  const curated = CURATED_BY_ID.get(data.productId);
+  if (curated) {
+    return {
+      imageUrl: curated.imageUrl,
+      imageType: curated.imageType,
+      productUrl: curated.productUrl,
+    };
+  }
+  const { imageUrl, imageType } = normalizeImageUrl(data.imageUrl, data.imageType);
+  return {
+    imageUrl: imageType === 'category-illustration' ? '/assets/gifts/placeholder.svg' : imageUrl,
+    imageType: imageType === 'category-illustration' ? 'placeholder' : imageType,
+    productUrl: data.productUrl,
+  };
+}
 
 export async function getWishlist(req, res) {
   const db = getDb();
@@ -9,12 +29,29 @@ export async function getWishlist(req, res) {
     .where('userId', '==', req.user.uid)
     .get();
 
+  const backfillUpdates = [];
   const items = snapshot.docs
-    .map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }))
+    .map((doc) => {
+      const data = doc.data();
+      const resolved = resolveWishlistMediaAndUrl(data);
+      if (
+        resolved.imageUrl !== data.imageUrl ||
+        resolved.imageType !== data.imageType ||
+        resolved.productUrl !== data.productUrl
+      ) {
+        backfillUpdates.push(doc.ref.update(resolved));
+      }
+      return {
+        id: doc.id,
+        ...data,
+        ...resolved,
+      };
+    })
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+  if (backfillUpdates.length > 0) {
+    await Promise.allSettled(backfillUpdates);
+  }
 
   return sendSuccess(res, items);
 }
@@ -36,16 +73,17 @@ export async function addToWishlist(req, res) {
 
   if (!existing.empty) {
     const doc = existing.docs[0];
-    return sendSuccess(res, { id: doc.id, ...doc.data() }, 200);
+    const data = doc.data();
+    const resolved = resolveWishlistMediaAndUrl(data);
+    return sendSuccess(res, { id: doc.id, ...data, ...resolved }, 200);
   }
 
-  const { imageUrl, imageType } = normalizeImageUrl(item.imageUrl, item.imageType);
+  const resolved = resolveWishlistMediaAndUrl(item);
 
   const payload = {
     userId: req.user.uid,
     ...item,
-    imageUrl,
-    imageType,
+    ...resolved,
     createdAt: new Date().toISOString(),
   };
 

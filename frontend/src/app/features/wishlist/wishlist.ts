@@ -63,6 +63,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   [src]="item.imageUrl || '/assets/gifts/placeholder.svg'"
                   [alt]="item.title"
                   (error)="onImageError($event)"
+                  referrerpolicy="no-referrer"
                   class="h-full w-full object-contain p-3"
                   loading="lazy"
                 />
