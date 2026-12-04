@@ -1,4 +1,5 @@
 export type AgeGroup = 'kids' | 'teens' | 'young_adults' | 'adults' | 'seniors';
+export type RecipientGender = 'Male' | 'Female' | 'Other';
 
 export interface ApiSuccessResponse<T> {
   success: true;
@@ -30,6 +31,7 @@ export interface GiftPreferences {
   recipientName?: string;
   age?: number;
   ageGroup: AgeGroup;
+  gender?: RecipientGender;
   interests: string[];
   subInterests?: string[];
   personality: string[];

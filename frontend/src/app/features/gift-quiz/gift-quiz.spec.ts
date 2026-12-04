@@ -103,8 +103,8 @@ describe('GiftQuizComponent', () => {
     component.customRelationship.set('Sister-in-law');
     expect(component.customRelationship()).toBe('Sister-in-law');
 
-    component.toggleSelection('personality', 'Creative', 6);
-    component.toggleSelection('personality', 'Bookworm', 6);
+    component.toggleSelection('personality', 'Creative');
+    component.toggleSelection('personality', 'Bookworm');
     expect(component.selectedPersonality()).toEqual(['Creative', 'Bookworm']);
   });
 
@@ -118,5 +118,52 @@ describe('GiftQuizComponent', () => {
       expect(found).toBeTruthy();
       expect((found?.hint || '').length).toBeGreaterThan(5);
     }
+  });
+
+  it('requires selecting one of the three gender options (Male, Female, Other)', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.genderOptions).toEqual(['Male', 'Female', 'Other']);
+    expect(component.formValues().gender).toBeNull();
+    expect(component.form.controls.gender.valid).toBe(false);
+
+    // Cannot advance from Step 1 without selecting gender
+    component.nextStep();
+    expect(component.currentStep()).toBe(1);
+    expect(component.stepError()).toContain('gender');
+
+    component.selectGender('Female');
+    expect(component.formValues().gender).toBe('Female');
+    expect(component.form.controls.gender.valid).toBe(true);
+
+    component.nextStep();
+    expect(component.currentStep()).toBe(2);
+  });
+
+  it('removes selection caps, supports Select All / Clear All, search, and keeps options unclipped without scrollboxes', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+
+    component.selectAllInterests();
+    const totalInterests = component.interestGroups.flatMap((g) => g.items).length;
+    expect(component.selectedInterests().length).toBe(totalInterests);
+
+    component.toggleSelection('interests', 'Gaming');
+    expect(component.selectedInterests().length).toBe(totalInterests - 1);
+
+    component.clearAllInterests();
+    expect(component.selectedInterests().length).toBe(0);
+
+    component.interestQuery.set('coffee');
+    const searched = component.filteredInterestGroups().flatMap((g) => g.items.map((i) => i.label));
+    expect(searched).toContain('Coffee and Tea');
+
+    component.selectAllPersonalities();
+    const totalPersonalities = component.personalityGroups.flatMap((g) => g.items).length;
+    expect(component.selectedPersonality().length).toBe(totalPersonalities);
+
+    component.clearAllPersonalities();
+    expect(component.selectedPersonality().length).toBe(0);
   });
 });

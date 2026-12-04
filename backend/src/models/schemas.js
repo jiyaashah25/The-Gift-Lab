@@ -17,19 +17,33 @@ const imageUrlSchema = z
     { message: 'Invalid product image URL or asset path.' }
   );
 
+const normalizedTagArray = (itemMaxLen, emptyMessage) =>
+  z
+    .array(z.string().trim().min(1, 'Invalid empty option').max(itemMaxLen))
+    .transform((items) => Array.from(new Set(items)))
+    .refine((items) => items.length >= 1, { message: emptyMessage });
+
+const normalizedOptionalTagArray = (itemMaxLen) =>
+  z
+    .array(z.string().trim().min(1, 'Invalid empty tag').max(itemMaxLen))
+    .transform((items) => Array.from(new Set(items)))
+    .optional()
+    .default([]);
+
 export const recommendRequestSchema = z
   .object({
     recipientName: z.string().max(80).optional().default(''),
     age: z.number().int().min(1).max(120).optional(),
     ageGroup: z.enum(['kids', 'teens', 'young_adults', 'adults', 'seniors']),
-    interests: z.array(z.string().min(1).max(60)).min(1, 'Select at least one interest').max(10),
-    subInterests: z.array(z.string().min(1).max(60)).max(15).optional().default([]),
-    personality: z
-      .array(z.string().min(1).max(50))
-      .min(1, 'Select at least one personality trait')
-      .max(8),
-    relationship: z.string().min(2, 'Relationship is required').max(60),
-    occasion: z.string().min(2, 'Occasion is required').max(60),
+    gender: z.enum(['Male', 'Female', 'Other'], {
+      required_error: "Please select the recipient's gender.",
+      invalid_type_error: 'Gender must be Male, Female, or Other.',
+    }),
+    interests: normalizedTagArray(60, 'Select at least one interest'),
+    subInterests: normalizedOptionalTagArray(60),
+    personality: normalizedTagArray(50, 'Select at least one personality trait'),
+    relationship: z.string().trim().min(2, 'Relationship is required').max(60),
+    occasion: z.string().trim().min(2, 'Occasion is required').max(60),
     minBudget: z.number().min(0, 'Minimum budget cannot be negative').max(1000000),
     maxBudget: z.number().positive('Maximum budget must be greater than 0').max(1000000),
     notes: z.string().max(300).optional().default(''),
