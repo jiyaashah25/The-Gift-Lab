@@ -8,7 +8,10 @@ import {
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export async function recommendGifts(req, res) {
-  const preferences = req.validatedBody;
+  const preferences = { ...req.validatedBody };
+  if (preferences.gender === undefined) {
+    delete preferences.gender;
+  }
 
   // 1. Interpret recipient preferences via Gemini AI (generates search intelligence, never fake products)
   const { intelligence, aiStatus } = await interpretGiftPreferences(preferences);

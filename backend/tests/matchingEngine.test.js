@@ -5,6 +5,7 @@ import {
   scoreAndRankProducts,
 } from '../src/services/matching/matchingEngine.js';
 import { CURATED_CATALOGUE } from '../src/services/products/curatedCatalogueData.js';
+import { recommendRequestSchema } from '../src/models/schemas.js';
 
 test('1. One selected interest returns relevant products only', () => {
   const results = scoreAndRankProducts(
@@ -232,4 +233,148 @@ test('Weighted score formula 40/25/20/15 remains exact', () => {
       0.15 * ranked.scoreBreakdown.budget
   );
   assert.equal(ranked.matchScore, expected);
+});
+
+test('Schema accepts unlimited interests and personalities, deduplicates, and validates exact 3 gender options', () => {
+  const manyInterests = [
+    'Technology and Gadgets',
+    'Gaming',
+    'Photography',
+    'Books and Literature',
+    'Coffee and Tea',
+    'Music and Instruments',
+    'Art and Creativity',
+    'Stationery',
+    'Home Decor',
+    'Travel and Adventure',
+    'Fitness and Sports',
+    'DIY and Crafts',
+    'Gaming', // duplicate should be deduplicated cleanly
+  ];
+  const manyPersonalities = [
+    'Creative',
+    'Artistic',
+    'Tech-savvy',
+    'Gamer',
+    'Bookworm',
+    'Music lover',
+    'Calm',
+    'Curious',
+    'Minimalist',
+    'Practical',
+    'Creative', // duplicate
+  ];
+
+  const parsedMale = recommendRequestSchema.parse({
+    ageGroup: 'young_adults',
+    gender: 'Male',
+    interests: manyInterests,
+    personality: manyPersonalities,
+    relationship: 'Best Friend',
+    occasion: 'Birthday',
+    minBudget: 500,
+    maxBudget: 15000,
+  });
+
+  assert.equal(parsedMale.gender, 'Male');
+  assert.equal(parsedMale.interests.length, 12);
+  assert.equal(parsedMale.personality.length, 10);
+
+  // Compulsory gender: missing or empty gender must fail validation
+  assert.throws(() =>
+    recommendRequestSchema.parse({
+      ageGroup: 'adults',
+      interests: ['Books and Literature'],
+      personality: ['Bookworm'],
+      relationship: 'Mentor',
+      occasion: 'Birthday',
+      minBudget: 200,
+      maxBudget: 2000,
+    })
+  );
+
+  // Invalid gender option outside Male/Female/Other must fail validation
+  assert.throws(() =>
+    recommendRequestSchema.parse({
+      ageGroup: 'adults',
+      gender: 'PreferNotToSay',
+      interests: ['Books and Literature'],
+      personality: ['Bookworm'],
+      relationship: 'Mentor',
+      occasion: 'Birthday',
+      minBudget: 200,
+      maxBudget: 2000,
+    })
+  );
+});
+
+test('Gender is soft personalization only: does not stereotype, alter 40/25/20/15 formula, or leak unrelated categories', () => {
+  const gamingFemale = scoreAndRankProducts(CURATED_CATALOGUE, {
+    ageGroup: 'young_adults',
+    gender: 'Female',
+    interests: ['Gaming'],
+    personality: ['Gamer', 'Competitive'],
+    relationship: 'Sister',
+    occasion: 'Birthday',
+    minBudget: 500,
+    maxBudget: 15000,
+  });
+
+  assert.ok(gamingFemale.length >= 4);
+  for (const item of gamingFemale) {
+    assert.ok(
+      item.matchedInterests.includes('Gaming'),
+      `Non-gaming product ${item.title} leaked when gender=Female`
+    );
+    const expected = Math.round(
+      0.4 * item.scoreBreakdown.interest +
+        0.25 * item.scoreBreakdown.personality +
+        0.2 * item.scoreBreakdown.occasion +
+        0.15 * item.scoreBreakdown.budget
+    );
+    assert.equal(item.matchScore, expected);
+  }
+
+  const gamingOmitted = scoreAndRankProducts(CURATED_CATALOGUE, {
+    ageGroup: 'young_adults',
+    interests: ['Gaming'],
+    personality: ['Gamer', 'Competitive'],
+    relationship: 'Sister',
+    occasion: 'Birthday',
+    minBudget: 500,
+    maxBudget: 15000,
+  });
+  assert.equal(gamingOmitted.length, gamingFemale.length);
+
+  // Many selected interests strictly match selected interests only and support grouped sections
+  const twelveInterests = [
+    'Gaming',
+    'Technology and Gadgets',
+    'Photography',
+    'Books and Literature',
+    'Coffee and Tea',
+    'Stationery',
+    'Home Decor',
+    'Pets',
+    'Fitness and Sports',
+    'Travel and Adventure',
+    'Music and Instruments',
+    'Art and Creativity',
+  ];
+  const manyPrefs = {
+    ageGroup: 'adults',
+    gender: 'Other',
+    interests: twelveInterests,
+    personality: ['Creative', 'Practical', 'Curious', 'Bookworm', 'Tech-savvy', 'Music lover', 'Calm', 'Minimalist', 'Foodie'],
+    relationship: 'Friend',
+    occasion: 'Birthday',
+    minBudget: 300,
+    maxBudget: 12000,
+  };
+  const manyRanked = scoreAndRankProducts(CURATED_CATALOGUE, manyPrefs);
+  const manyGrouped = groupRecommendationsByInterest(manyRanked, manyPrefs, 6);
+  assert.equal(manyGrouped.length, 12);
+  for (const item of manyRanked) {
+    assert.ok(item.matchedInterests.some((m) => twelveInterests.includes(m)));
+  }
 });

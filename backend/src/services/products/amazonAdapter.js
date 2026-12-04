@@ -138,7 +138,7 @@ export async function searchAmazonProducts(intelligence, preferences) {
   }
 
   try {
-    const interestsToQuery = preferences.interests.slice(0, 5);
+    const interestsToQuery = preferences.interests;
     const allResults = [];
 
     for (const interest of interestsToQuery) {
