@@ -20,7 +20,7 @@ export const env = {
   frontendUrls: parseAllowedOrigins(process.env.FRONTEND_URL),
   gemini: {
     apiKey: (process.env.GEMINI_API_KEY || '').trim(),
-    model: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+    model: (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
   },
   firebase: {
     projectId: (process.env.FIREBASE_PROJECT_ID || '').trim(),
