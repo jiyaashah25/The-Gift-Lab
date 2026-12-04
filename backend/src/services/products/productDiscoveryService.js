@@ -3,19 +3,20 @@ import { searchFlipkartProducts } from './flipkartAdapter.js';
 import { getCuratedProducts } from './firestoreCatalogueService.js';
 import { normalizeAndFilterProducts } from './productNormalizer.js';
 
-export async function discoverProducts(keywords, preferences) {
+export async function discoverProducts(intelligence, preferences) {
   const [amazonRes, flipkartRes] = await Promise.all([
-    searchAmazonProducts(keywords, preferences),
-    searchFlipkartProducts(keywords, preferences),
+    searchAmazonProducts(intelligence, preferences),
+    searchFlipkartProducts(intelligence, preferences),
   ]);
 
   const liveProducts = [...amazonRes.products, ...flipkartRes.products];
 
-  // Always consult verified curated catalogue as fallback (or supplement when live APIs return fewer than 4 items)
+  // Consult verified curated catalogue when live APIs return fewer than 4 items per selected interest
+  const targetMinLive = Math.max(4, preferences.interests.length * 4);
   let curatedRes = { products: [], sourceName: null };
   let usedCuratedFallback = false;
 
-  if (liveProducts.length < 4) {
+  if (liveProducts.length < targetMinLive) {
     curatedRes = await getCuratedProducts();
     usedCuratedFallback = true;
   }
@@ -33,4 +34,3 @@ export async function discoverProducts(keywords, preferences) {
     },
   };
 }
-

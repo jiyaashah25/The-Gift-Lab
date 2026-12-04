@@ -87,7 +87,13 @@ import { ToastService } from '../../core/services/toast.service';
 
         <p class="mt-6 text-center text-xs text-[#453f3a]">
           New to The Gift Lab?
-          <a routerLink="/signup" class="font-semibold text-[#df5b33] hover:underline">Create an account</a>
+          <a
+            routerLink="/signup"
+            [queryParams]="redirectParam() ? { redirect: redirectParam() } : null"
+            class="font-semibold text-[#df5b33] hover:underline"
+          >
+            Create an account
+          </a>
         </p>
       </div>
     </div>
@@ -102,6 +108,7 @@ export class LoginComponent {
 
   readonly loading = signal(false);
   readonly errorMsg = signal('');
+  readonly redirectParam = signal(this.route.snapshot.queryParamMap.get('redirect'));
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

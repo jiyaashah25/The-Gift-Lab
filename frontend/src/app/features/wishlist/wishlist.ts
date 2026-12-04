@@ -59,7 +59,13 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           @for (item of items(); track item.id) {
             <article class="flex flex-col overflow-hidden rounded-2xl border border-[#e8e2da] bg-white shadow-xs">
               <div class="relative aspect-[16/10] bg-[#f5efe8]">
-                <img [src]="item.imageUrl" [alt]="item.title" class="h-full w-full object-contain p-3" />
+                <img
+                  [src]="item.imageUrl || '/assets/gifts/placeholder.svg'"
+                  [alt]="item.title"
+                  (error)="onImageError($event)"
+                  class="h-full w-full object-contain p-3"
+                  loading="lazy"
+                />
                 <span class="absolute top-3 left-3 rounded-full bg-[#1a1816] px-2.5 py-1 text-[11px] font-semibold text-white">
                   {{ item.merchant }}
                 </span>
@@ -145,6 +151,13 @@ export class WishlistComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img && !img.src.endsWith('/assets/gifts/placeholder.svg')) {
+      img.src = '/assets/gifts/placeholder.svg';
+    }
   }
 
   async onConfirmRemove(): Promise<void> {

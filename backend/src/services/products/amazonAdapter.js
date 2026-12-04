@@ -34,30 +34,18 @@ function signAwsV4({ host, path, payload, region, service, accessKey, secretKey,
   return `${algorithm} Credential=${accessKey}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 }
 
-export async function searchAmazonProducts(keywords, preferences) {
-  if (!isAmazonConfigured()) {
-    return {
-      products: [],
-      status: {
-        provider: 'amazon',
-        configured: false,
-        used: false,
-        reason:
-          'Amazon Creators / PA-API credentials (AMAZON_ACCESS_KEY, AMAZON_SECRET_KEY, AMAZON_PARTNER_TAG) are not configured.',
-      },
-    };
-  }
-
-  const host = env.amazon.marketplace === 'www.amazon.in' ? 'webservices.amazon.in' : 'webservices.amazon.com';
+async function fetchAmazonForInterest(interest, queryTerms, preferences) {
+  const host =
+    env.amazon.marketplace === 'www.amazon.in' ? 'webservices.amazon.in' : 'webservices.amazon.com';
   const path = '/paapi5/searchitems';
-  const query = keywords.slice(0, 3).join(' ');
+  const query = queryTerms.slice(0, 2).join(' ') || interest;
 
   const payload = JSON.stringify({
     Keywords: query,
     PartnerTag: env.amazon.partnerTag,
     PartnerType: 'Associates',
     Marketplace: env.amazon.marketplace,
-    ItemCount: 8,
+    ItemCount: 6,
     MaxPrice: Math.round(preferences.maxBudget * 100),
     MinPrice: Math.round(preferences.minBudget * 100),
     Resources: [
@@ -82,65 +70,90 @@ export async function searchAmazonProducts(keywords, preferences) {
     amzDate,
   });
 
-  try {
-    const response = await fetch(`https://${host}${path}`, {
-      method: 'POST',
-      headers: {
-        'content-encoding': 'amz-1.0',
-        'content-type': 'application/json; charset=utf-8',
-        host,
-        'x-amz-date': amzDate,
-        'x-amz-target': 'com.amazon.paapi5.v1.ProductAdvertisingAPIv1.SearchItems',
-        Authorization: authorization,
-      },
-      body: payload,
-      signal: AbortSignal.timeout(8000),
-    });
+  const response = await fetch(`https://${host}${path}`, {
+    method: 'POST',
+    headers: {
+      'content-encoding': 'amz-1.0',
+      'content-type': 'application/json; charset=utf-8',
+      host,
+      'x-amz-date': amzDate,
+      'x-amz-target': 'com.amazon.paapi5.v1.ProductAdvertisingAPIv1.SearchItems',
+      Authorization: authorization,
+    },
+    body: payload,
+    signal: AbortSignal.timeout(8000),
+  });
 
-    if (!response.ok) {
-      throw new Error(`Amazon API responded with HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`Amazon API responded with HTTP ${response.status}`);
+  }
+
+  const json = await response.json();
+  const items = json?.SearchResult?.Items || [];
+  const nowIso = new Date().toISOString().slice(0, 10);
+
+  return items
+    .filter((item) => item?.DetailPageURL && item?.ItemInfo?.Title?.DisplayValue)
+    .map((item) => {
+      const listing = item?.Offers?.Listings?.[0];
+      const priceAmount = listing?.Price?.Amount ?? null;
+      return {
+        id: `amazon-${item.ASIN}`,
+        title: item.ItemInfo.Title.DisplayValue,
+        description:
+          item?.ItemInfo?.Features?.DisplayValues?.slice(0, 2).join(' ') ||
+          `Verified Amazon listing for ${interest}.`,
+        category: item?.ItemInfo?.Classifications?.ProductGroup?.DisplayValue || interest,
+        interests: [interest],
+        personalityTags: preferences.personality,
+        occasionTags: [preferences.occasion],
+        minAge: 0,
+        maxAge: 120,
+        price: typeof priceAmount === 'number' ? priceAmount : null,
+        priceStatus: typeof priceAmount === 'number' ? 'verified' : 'unavailable',
+        currency: listing?.Price?.Currency || 'INR',
+        imageUrl: item?.Images?.Primary?.Large?.URL || '/assets/gifts/placeholder.svg',
+        imageType: item?.Images?.Primary?.Large?.URL ? 'marketplace' : 'placeholder',
+        productUrl: item.DetailPageURL,
+        merchant: 'Amazon',
+        availability: listing?.Availability?.Type === 'Now' ? 'in_stock' : 'check_merchant',
+        lastVerifiedAt: nowIso,
+        source: 'amazon-api',
+      };
+    });
+}
+
+export async function searchAmazonProducts(intelligence, preferences) {
+  if (!isAmazonConfigured()) {
+    return {
+      products: [],
+      status: {
+        provider: 'amazon',
+        configured: false,
+        used: false,
+        reason:
+          'Amazon Creators / PA-API credentials (AMAZON_ACCESS_KEY, AMAZON_SECRET_KEY, AMAZON_PARTNER_TAG) are not configured.',
+      },
+    };
+  }
+
+  try {
+    const interestsToQuery = preferences.interests.slice(0, 5);
+    const allResults = [];
+
+    for (const interest of interestsToQuery) {
+      const terms = intelligence?.keywordsByInterest?.[interest] || [interest];
+      const items = await fetchAmazonForInterest(interest, terms, preferences);
+      allResults.push(...items);
     }
 
-    const json = await response.json();
-    const items = json?.SearchResult?.Items || [];
-    const nowIso = new Date().toISOString().slice(0, 10);
-
-    const products = items
-      .filter((item) => item?.DetailPageURL && item?.ItemInfo?.Title?.DisplayValue)
-      .map((item) => {
-        const listing = item?.Offers?.Listings?.[0];
-        const priceAmount = listing?.Price?.Amount ?? null;
-        return {
-          id: `amazon-${item.ASIN}`,
-          title: item.ItemInfo.Title.DisplayValue,
-          description:
-            item?.ItemInfo?.Features?.DisplayValues?.slice(0, 2).join(' ') ||
-            'Verified Amazon listing matching your search keywords.',
-          category: item?.ItemInfo?.Classifications?.ProductGroup?.DisplayValue || 'General Gift',
-          interests: preferences.interests,
-          personalityTags: preferences.personality,
-          occasionTags: [preferences.occasion],
-          minAge: 0,
-          maxAge: 120,
-          price: typeof priceAmount === 'number' ? priceAmount : null,
-          priceStatus: typeof priceAmount === 'number' ? 'verified' : 'unavailable',
-          currency: listing?.Price?.Currency || 'INR',
-          imageUrl: item?.Images?.Primary?.Large?.URL || '/assets/gifts/audio-tech.svg',
-          productUrl: item.DetailPageURL,
-          merchant: 'Amazon',
-          availability: listing?.Availability?.Type === 'Now' ? 'in_stock' : 'check_merchant',
-          lastVerifiedAt: nowIso,
-          source: 'amazon-api',
-        };
-      });
-
     return {
-      products,
+      products: allResults,
       status: {
         provider: 'amazon',
         configured: true,
         used: true,
-        count: products.length,
+        count: allResults.length,
         reason: null,
       },
     };
@@ -156,4 +169,3 @@ export async function searchAmazonProducts(keywords, preferences) {
     };
   }
 }
-

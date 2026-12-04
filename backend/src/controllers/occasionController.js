@@ -6,10 +6,11 @@ export async function getOccasions(req, res) {
   const snap = await db
     .collection('occasions')
     .where('userId', '==', req.user.uid)
-    .orderBy('occasionDate', 'asc')
     .get();
 
-  const occasions = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const occasions = snap.docs
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .sort((a, b) => String(a.occasionDate || '').localeCompare(String(b.occasionDate || '')));
   return sendSuccess(res, occasions);
 }
 

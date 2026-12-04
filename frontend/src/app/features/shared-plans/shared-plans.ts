@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SharedPlan } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
@@ -11,7 +11,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 @Component({
   selector: 'app-shared-plans',
   standalone: true,
-  imports: [ReactiveFormsModule, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, ConfirmDialogComponent],
   template: `
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -30,6 +30,21 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           {{ showCreateForm() ? 'Close Form' : '+ Create Gift Plan' }}
         </button>
       </div>
+
+      @if (inviteError()) {
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-5 text-sm text-[#8c2718]">
+          <div>
+            <p class="font-semibold">Shared plan link could not be opened</p>
+            <p class="mt-1 text-xs">{{ inviteError() }}</p>
+          </div>
+          <a
+            routerLink="/plans"
+            class="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#8c2718] shadow-2xs"
+          >
+            View My Plans
+          </a>
+        </div>
+      }
 
       @if (showCreateForm()) {
         <form
@@ -332,11 +347,13 @@ export class SharedPlansComponent implements OnInit {
   private readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly showCreateForm = signal(false);
+  readonly inviteError = signal('');
   readonly plans = signal<SharedPlan[]>([]);
   readonly selectedPlan = signal<SharedPlan | null>(null);
   readonly confirmDeletePlanId = signal<string | null>(null);
@@ -361,18 +378,39 @@ export class SharedPlansComponent implements OnInit {
     email: ['', [Validators.required, Validators.email]],
   });
 
-  async ngOnInit(): Promise<void> {
-    const inviteCode = this.route.snapshot.paramMap.get('inviteCode');
-    if (inviteCode) {
-      try {
-        const joined = await firstValueFrom(this.api.joinPlanByInviteCode(inviteCode));
-        this.toast.success(`Joined shared plan: ${joined.title}`);
-        this.selectedPlan.set(joined);
-      } catch (err) {
-        this.toast.error(err instanceof Error ? err.message : 'Unable to join shared plan.');
+  ngOnInit(): void {
+    this.route.paramMap.subscribe(async (params) => {
+      this.inviteError.set('');
+      const inviteCode = params.get('inviteCode');
+      const planIdParam = params.get('id');
+
+      if (inviteCode) {
+        try {
+          const joined = await firstValueFrom(this.api.joinPlanByInviteCode(inviteCode));
+          this.toast.success(`Opened shared plan: ${joined.title}`);
+          this.selectedPlan.set(joined);
+          await this.router.navigate(['/plans'], {
+            queryParams: { plan: joined.id },
+            replaceUrl: true,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Unable to join shared plan.';
+          this.inviteError.set(msg);
+          this.toast.error(msg);
+        }
+      } else if (planIdParam) {
+        try {
+          const plan = await firstValueFrom(this.api.getPlanById(planIdParam));
+          this.selectedPlan.set(plan);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Unable to access this shared plan.';
+          this.inviteError.set(msg);
+          this.toast.error(msg);
+        }
       }
-    }
-    this.loadPlans();
+
+      this.loadPlans();
+    });
   }
 
   loadPlans(): void {
@@ -380,8 +418,9 @@ export class SharedPlansComponent implements OnInit {
     this.api.getPlans().subscribe({
       next: (list) => {
         this.plans.set(list);
+        const requestedId =
+          this.route.snapshot.queryParamMap.get('plan') || this.route.snapshot.paramMap.get('id');
         if (list.length > 0 && !this.selectedPlan()) {
-          const requestedId = this.route.snapshot.queryParamMap.get('plan');
           this.selectedPlan.set(list.find((p) => p.id === requestedId) || list[0]);
         } else if (this.selectedPlan()) {
           const match = list.find((p) => p.id === this.selectedPlan()!.id) || list[0] || null;

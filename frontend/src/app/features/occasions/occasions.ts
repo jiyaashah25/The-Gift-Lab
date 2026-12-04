@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -6,6 +6,8 @@ import { Occasion } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
+
+type OccasionFilter = 'all' | 'upcoming' | 'past';
 
 @Component({
   selector: 'app-occasions',
@@ -31,6 +33,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           {{ showForm() ? 'Close Form' : '+ Add Occasion' }}
         </button>
       </div>
+
+      @if (errorMsg()) {
+        <div class="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
+          <span>{{ errorMsg() }}</span>
+          <button
+            type="button"
+            (click)="loadOccasions()"
+            class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#8c2718] shadow-xs"
+          >
+            Retry
+          </button>
+        </div>
+      }
 
       @if (showForm()) {
         <form
@@ -126,29 +141,86 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         </form>
       }
 
+      @if (!loading() && occasions().length > 0) {
+        <div class="mt-6 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="statusFilter.set('all')"
+            class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+            [class]="
+              statusFilter() === 'all'
+                ? 'bg-[#1a1816] text-white'
+                : 'border border-[#e8e2da] bg-white text-[#453f3a]'
+            "
+          >
+            All ({{ occasions().length }})
+          </button>
+          <button
+            type="button"
+            (click)="statusFilter.set('upcoming')"
+            class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+            [class]="
+              statusFilter() === 'upcoming'
+                ? 'bg-[#3d6b52] text-white'
+                : 'border border-[#e8e2da] bg-white text-[#453f3a]'
+            "
+          >
+            Upcoming
+          </button>
+          <button
+            type="button"
+            (click)="statusFilter.set('past')"
+            class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
+            [class]="
+              statusFilter() === 'past'
+                ? 'bg-[#786f67] text-white'
+                : 'border border-[#e8e2da] bg-white text-[#453f3a]'
+            "
+          >
+            Past
+          </button>
+        </div>
+      }
+
       @if (loading()) {
         <div class="mt-8 space-y-3">
           @for (n of [1, 2, 3]; track n) {
             <div class="h-24 animate-pulse rounded-2xl border border-[#e8e2da] bg-white"></div>
           }
         </div>
-      } @else if (occasions().length === 0) {
+      } @else if (occasions().length === 0 && !errorMsg()) {
         <div class="mt-8 rounded-3xl border border-[#e8e2da] bg-white p-12 text-center">
           <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">No occasions tracked yet</h2>
           <p class="mt-2 text-sm text-[#453f3a]">
             Add your first birthday, anniversary, or festival to keep reminders organized.
           </p>
         </div>
+      } @else if (filteredOccasions().length === 0) {
+        <div class="mt-8 rounded-3xl border border-[#e8e2da] bg-white p-10 text-center">
+          <p class="text-sm text-[#453f3a]">No occasions match the selected filter.</p>
+        </div>
       } @else {
-        <div class="mt-8 grid gap-4 md:grid-cols-2">
-          @for (occ of occasions(); track occ.id) {
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          @for (occ of filteredOccasions(); track occ.id) {
             <article class="flex flex-col justify-between rounded-2xl border border-[#e8e2da] bg-white p-5">
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <span class="rounded-full bg-[#fdf5f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#a53517]">
-                      {{ occ.occasionType }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="rounded-full bg-[#fdf5f2] px-2.5 py-0.5 text-[11px] font-semibold text-[#a53517]">
+                        {{ occ.occasionType }}
+                      </span>
+                      <span
+                        class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                        [class]="
+                          occStatus(occ.occasionDate).isPast
+                            ? 'bg-[#f2ece4] text-[#786f67]'
+                            : 'bg-[#f3f7f4] text-[#3d6b52]'
+                        "
+                      >
+                        {{ occStatus(occ.occasionDate).label }}
+                      </span>
+                    </div>
                     <h3 class="mt-2 font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
                       {{ occ.recipientName }}
                     </h3>
@@ -209,9 +281,21 @@ export class OccasionsComponent implements OnInit {
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly showForm = signal(false);
+  readonly errorMsg = signal('');
   readonly editingId = signal<string | null>(null);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly occasions = signal<Occasion[]>([]);
+  readonly statusFilter = signal<OccasionFilter>('all');
+
+  readonly filteredOccasions = computed(() => {
+    const filter = this.statusFilter();
+    const list = this.occasions();
+    if (filter === 'all') return list;
+    return list.filter((occ) => {
+      const isPast = this.occStatus(occ.occasionDate).isPast;
+      return filter === 'past' ? isPast : !isPast;
+    });
+  });
 
   readonly form = this.fb.nonNullable.group({
     recipientName: ['', Validators.required],
@@ -228,16 +312,30 @@ export class OccasionsComponent implements OnInit {
 
   loadOccasions(): void {
     this.loading.set(true);
+    this.errorMsg.set('');
     this.api.getOccasions().subscribe({
       next: (list) => {
         this.occasions.set(list);
         this.loading.set(false);
       },
       error: (err) => {
-        this.toast.error(err instanceof Error ? err.message : 'Failed to load occasions.');
+        const msg = err instanceof Error ? err.message : 'Failed to load occasions.';
+        this.errorMsg.set(msg);
+        this.toast.error(msg);
         this.loading.set(false);
       },
     });
+  }
+
+  occStatus(dateStr: string): { isPast: boolean; label: string } {
+    const today = new Date();
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    if (!dateStr) return { isPast: false, label: 'Scheduled' };
+    if (dateStr < todayIso) return { isPast: true, label: 'Past' };
+    if (dateStr === todayIso) return { isPast: false, label: 'Today!' };
+    const diffMs = new Date(`${dateStr}T00:00:00`).getTime() - new Date(`${todayIso}T00:00:00`).getTime();
+    const days = Math.round(diffMs / (1000 * 60 * 60 * 24));
+    return { isPast: false, label: `In ${days} day${days === 1 ? '' : 's'}` };
   }
 
   toggleForm(): void {
@@ -283,11 +381,15 @@ export class OccasionsComponent implements OnInit {
     try {
       if (this.editingId()) {
         const updated = await firstValueFrom(this.api.updateOccasion(this.editingId()!, val));
-        this.occasions.update((list) => list.map((o) => (o.id === updated.id ? updated : o)));
+        this.occasions.update((list) =>
+          list.map((o) => (o.id === updated.id ? updated : o)).sort((a, b) => a.occasionDate.localeCompare(b.occasionDate))
+        );
         this.toast.success('Occasion updated!');
       } else {
         const created = await firstValueFrom(this.api.createOccasion(val));
-        this.occasions.update((list) => [...list, created].sort((a, b) => a.occasionDate.localeCompare(b.occasionDate)));
+        this.occasions.update((list) =>
+          [...list, created].sort((a, b) => a.occasionDate.localeCompare(b.occasionDate))
+        );
         this.toast.success('Occasion saved!');
       }
       this.resetForm();
@@ -311,4 +413,3 @@ export class OccasionsComponent implements OnInit {
     }
   }
 }
-

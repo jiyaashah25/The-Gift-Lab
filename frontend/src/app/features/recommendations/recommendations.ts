@@ -2,13 +2,14 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { RecommendedProduct } from '../../core/models/gift.models';
+import { InterestRecommendationGroup, RecommendedProduct } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card';
 
 type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
+type ViewMode = 'grouped' | 'all';
 
 @Component({
   selector: 'app-recommendations',
@@ -43,7 +44,12 @@ type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
                 Gifts for {{ result()!.preferences.recipientName || result()!.preferences.relationship }}
                 ({{ result()!.preferences.occasion }})
               </h1>
-              <p class="mt-2 max-w-3xl text-sm leading-relaxed text-[#453f3a]">
+              <p class="mt-1 text-xs font-medium text-[#786f67]">
+                Relationship: {{ result()!.preferences.relationship }} • Traits:
+                {{ result()!.preferences.personality.join(', ') }} • Budget:
+                ₹{{ result()!.preferences.minBudget }}–₹{{ result()!.preferences.maxBudget }}
+              </p>
+              <p class="mt-2.5 max-w-3xl text-sm leading-relaxed text-[#453f3a]">
                 {{ result()!.intelligence.reasoning }}
               </p>
             </div>
@@ -61,7 +67,7 @@ type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
                 {{ cat }}
               </span>
             }
-            @for (kw of result()!.intelligence.keywords.slice(0, 5); track kw) {
+            @for (kw of result()!.intelligence.keywords.slice(0, 6); track kw) {
               <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-medium text-[#3d6b52]">
                 #{{ kw }}
               </span>
@@ -73,22 +79,57 @@ type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
             <span>
               AI Engine:
               <strong class="text-[#1a1816]">
-                {{ result()!.meta.aiStatus.usedFallback ? 'Rule-based fallback (Gemini key missing)' : 'Google Gemini (' + result()!.meta.aiStatus.model + ')' }}
+                {{
+                  result()!.meta.aiStatus.usedFallback
+                    ? 'Rule-based fallback (Gemini key missing)'
+                    : 'Google Gemini (' + result()!.meta.aiStatus.model + ')'
+                }}
               </strong>
             </span>
             <span>•</span>
             <span>
               Product Source:
               <strong class="text-[#1a1816]">
-                {{ result()!.meta.discoveryMeta.curatedFallbackUsed ? 'Verified Curated Catalogue (Amazon/Flipkart APIs unconfigured)' : 'Live Merchant APIs' }}
+                {{
+                  result()!.meta.discoveryMeta.curatedFallbackUsed
+                    ? 'Verified Curated Catalogue (Amazon/Flipkart APIs unconfigured)'
+                    : 'Live Merchant APIs'
+                }}
               </strong>
             </span>
           </div>
         </section>
 
-        <!-- Filter & Sort Toolbar -->
-        <div class="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-[#e8e2da] bg-white p-4 sm:flex-row sm:items-center">
+        <!-- Filter, View Toggle & Sort Toolbar -->
+        <div class="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-[#e8e2da] bg-white p-4 lg:flex-row lg:items-center">
           <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex rounded-xl border border-[#dfd7cd] bg-[#faf8f5] p-1">
+              <button
+                type="button"
+                (click)="viewMode.set('grouped')"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                [class]="
+                  viewMode() === 'grouped'
+                    ? 'bg-[#1a1816] text-white'
+                    : 'text-[#453f3a] hover:text-[#1a1816]'
+                "
+              >
+                By Interest
+              </button>
+              <button
+                type="button"
+                (click)="viewMode.set('all')"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                [class]="
+                  viewMode() === 'all'
+                    ? 'bg-[#1a1816] text-white'
+                    : 'text-[#453f3a] hover:text-[#1a1816]'
+                "
+              >
+                All Ranked
+              </button>
+            </div>
+
             <label class="text-xs font-semibold text-[#453f3a]">
               Merchant:
               <select
@@ -134,8 +175,58 @@ type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
           </div>
         </div>
 
-        <!-- Product Grid -->
-        @if (filteredProducts().length === 0) {
+        <!-- Product Results -->
+        @if (result()!.recommendations.length === 0) {
+          <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-10 text-center">
+            <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
+              No verified products matched those strict interest &amp; budget constraints
+            </h2>
+            <p class="mt-2 text-sm text-[#453f3a]">
+              We avoided showing unrelated products. Try raising your maximum budget or selecting an additional interest in the quiz.
+            </p>
+            <a
+              routerLink="/quiz"
+              class="mt-5 inline-block rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Adjust Quiz Search
+            </a>
+          </div>
+        } @else if (viewMode() === 'grouped' && filteredGroups().length > 0) {
+          <div class="mt-8 space-y-10">
+            @for (group of filteredGroups(); track group.interest) {
+              <section>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e8e2da] pb-3">
+                  <h2 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
+                    {{ group.interest }}
+                  </h2>
+                  <span class="rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
+                    {{ group.items.length }} {{ group.items.length === 1 ? 'option' : 'options' }}
+                  </span>
+                </div>
+
+                @if (group.items.length === 0) {
+                  <div class="mt-4 rounded-2xl border border-[#eee7de] bg-white p-6 text-sm text-[#453f3a]">
+                    {{
+                      group.emptyReason ||
+                        'No verified products matched this interest under your current filters.'
+                    }}
+                  </div>
+                } @else {
+                  <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    @for (product of group.items; track product.id) {
+                      <app-product-card
+                        [product]="product"
+                        [saved]="savedIds().has(product.id)"
+                        [saving]="savingId() === product.id"
+                        (saveRequested)="onSaveProduct($event)"
+                      />
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        } @else if (filteredProducts().length === 0) {
           <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-10 text-center">
             <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
               No matches fit these filter settings
@@ -173,6 +264,7 @@ export class RecommendationsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly result = this.giftState.latestResult;
+  readonly viewMode = signal<ViewMode>('grouped');
   readonly merchantFilter = signal('ALL');
   readonly categoryFilter = signal('ALL');
   readonly sortBy = signal<SortOption>('match_desc');
@@ -186,24 +278,23 @@ export class RecommendationsComponent implements OnInit {
   });
 
   readonly filteredProducts = computed(() => {
-    const items = [...(this.result()?.recommendations || [])];
-    const merchant = this.merchantFilter();
-    const category = this.categoryFilter();
-    const sort = this.sortBy();
+    return this.applyFiltersAndSort(this.result()?.recommendations || []);
+  });
 
-    const filtered = items.filter((item) => {
-      if (merchant !== 'ALL' && item.merchant !== merchant) return false;
-      if (category !== 'ALL' && item.category !== category) return false;
-      return true;
+  readonly filteredGroups = computed<InterestRecommendationGroup[]>(() => {
+    const res = this.result();
+    if (!res) return [];
+    const groups = res.groupedRecommendations || [];
+    if (groups.length === 0) return [];
+
+    return groups.map((group) => {
+      const filteredItems = this.applyFiltersAndSort(group.items);
+      return {
+        ...group,
+        items: filteredItems,
+        count: filteredItems.length,
+      };
     });
-
-    if (sort === 'price_asc') {
-      return filtered.sort((a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER));
-    }
-    if (sort === 'price_desc') {
-      return filtered.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
-    }
-    return filtered.sort((a, b) => b.matchScore - a.matchScore);
   });
 
   ngOnInit(): void {
@@ -232,6 +323,7 @@ export class RecommendationsComponent implements OnInit {
           title: product.title,
           description: product.description,
           imageUrl: product.imageUrl,
+          imageType: product.imageType,
           price: product.price,
           priceStatus: product.priceStatus,
           currency: product.currency,
@@ -249,5 +341,26 @@ export class RecommendationsComponent implements OnInit {
       this.savingId.set(null);
     }
   }
-}
 
+  private applyFiltersAndSort(source: RecommendedProduct[]): RecommendedProduct[] {
+    const merchant = this.merchantFilter();
+    const category = this.categoryFilter();
+    const sort = this.sortBy();
+
+    const filtered = source.filter((item) => {
+      if (merchant !== 'ALL' && item.merchant !== merchant) return false;
+      if (category !== 'ALL' && item.category !== category) return false;
+      return true;
+    });
+
+    if (sort === 'price_asc') {
+      return [...filtered].sort(
+        (a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    if (sort === 'price_desc') {
+      return [...filtered].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+    }
+    return [...filtered].sort((a, b) => b.matchScore - a.matchScore);
+  }
+}

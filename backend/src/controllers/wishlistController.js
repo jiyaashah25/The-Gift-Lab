@@ -1,19 +1,20 @@
 import { getDb } from '../config/firebaseAdmin.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
-import { isValidMerchantUrl } from '../services/products/productNormalizer.js';
+import { isValidMerchantUrl, normalizeImageUrl } from '../services/products/productNormalizer.js';
 
 export async function getWishlist(req, res) {
   const db = getDb();
   const snapshot = await db
     .collection('wishlists')
     .where('userId', '==', req.user.uid)
-    .orderBy('createdAt', 'desc')
     .get();
 
-  const items = snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  const items = snapshot.docs
+    .map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
   return sendSuccess(res, items);
 }
@@ -38,9 +39,13 @@ export async function addToWishlist(req, res) {
     return sendSuccess(res, { id: doc.id, ...doc.data() }, 200);
   }
 
+  const { imageUrl, imageType } = normalizeImageUrl(item.imageUrl, item.imageType);
+
   const payload = {
     userId: req.user.uid,
     ...item,
+    imageUrl,
+    imageType,
     createdAt: new Date().toISOString(),
   };
 

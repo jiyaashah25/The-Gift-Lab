@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { env, isGeminiConfigured } from '../../config/env.js';
 
 const geminiOutputSchema = z.object({
-  categories: z.array(z.string().min(1)).min(1).max(8),
-  productTypes: z.array(z.string().min(1)).min(1).max(8),
-  keywords: z.array(z.string().min(1)).min(1).max(12),
+  categories: z.array(z.string().min(1)).min(1).max(10),
+  productTypes: z.array(z.string().min(1)).min(1).max(12),
+  keywords: z.array(z.string().min(1)).min(1).max(16),
+  keywordsByInterest: z.record(z.array(z.string().min(1)).min(1).max(5)).optional().default({}),
   considerations: z.array(z.string().min(1)).min(1).max(6),
   reasoning: z.string().min(5).max(500),
 });
@@ -16,22 +17,26 @@ const responseJsonSchema = {
     categories: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: '3 to 6 relevant gift categories matching the recipient profile.',
+      description: 'Gift categories strictly derived from the selected interests.',
     },
     productTypes: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: '3 to 6 generic purchasable product types (no made-up brand models or prices).',
+      description: 'Generic purchasable product types (no made-up brands, prices, or links).',
     },
     keywords: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: '5 to 10 concise e-commerce search keywords for Amazon and Flipkart.',
+      description: 'Concise e-commerce search keywords focused on the selected interests.',
+    },
+    keywordsByInterest: {
+      type: Type.OBJECT,
+      description: 'Mapping of each selected interest name to 2-4 targeted marketplace search keywords.',
     },
     considerations: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: '2 to 4 practical recipient-specific gifting considerations.',
+      description: 'Practical gifting considerations reflecting relationship, personality, age, and budget.',
     },
     reasoning: {
       type: Type.STRING,
@@ -42,23 +47,36 @@ const responseJsonSchema = {
 };
 
 function buildDeterministicFallback(preferences, reason) {
-  const interestKeywords = preferences.interests.map((item) => item.toLowerCase());
-  const personalityHint = preferences.personality[0]?.toLowerCase() || 'thoughtful';
+  const keywordsByInterest = {};
+  const allKeywords = [];
+
+  for (const interest of preferences.interests) {
+    const clean = interest.toLowerCase();
+    const interestTerms = [clean, `${clean} gift`];
+    if (preferences.personality.length > 0) {
+      interestTerms.push(`${preferences.personality[0].toLowerCase()} ${clean}`);
+    }
+    keywordsByInterest[interest] = interestTerms;
+    allKeywords.push(...interestTerms);
+  }
+
+  for (const sub of preferences.subInterests || []) {
+    allKeywords.push(sub.toLowerCase());
+  }
 
   return {
     intelligence: {
-      categories: preferences.interests.slice(0, 4),
-      productTypes: preferences.interests.map((interest) => `${interest} essentials`),
-      keywords: [
-        ...interestKeywords,
-        `${preferences.occasion.toLowerCase()} gift`,
-        `${personalityHint} gift`,
-      ].slice(0, 8),
+      categories: preferences.interests,
+      productTypes: (preferences.subInterests?.length ? preferences.subInterests : preferences.interests)
+        .slice(0, 8)
+        .map((item) => `${item} essentials`),
+      keywords: Array.from(new Set(allKeywords)).slice(0, 14),
+      keywordsByInterest,
       considerations: [
-        `Stay within ₹${preferences.minBudget}–₹${preferences.maxBudget} budget range.`,
-        `Align gift utility with ${preferences.personality.join(', ')} traits for a ${preferences.relationship}.`,
+        `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
+        `Tailor tone for a ${preferences.relationship} with ${preferences.personality.slice(0, 3).join(', ')} traits celebrating ${preferences.occasion}.`,
       ],
-      reasoning: `Selected categories directly from the recipient's stated interests (${preferences.interests.join(', ')}) and ${preferences.occasion} context.`,
+      reasoning: `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} (${preferences.personality.slice(0, 3).join(', ')}) on ${preferences.occasion}.`,
     },
     aiStatus: {
       provider: 'deterministic-fallback',
@@ -77,18 +95,28 @@ export async function interpretGiftPreferences(preferences) {
     );
   }
 
+  const subInterestsLine =
+    preferences.subInterests && preferences.subInterests.length > 0
+      ? `\n- Specific Subcategories / Focus: ${preferences.subInterests.join(', ')}`
+      : '';
+
+  const scopeRule = preferences.allowBroaderSuggestions
+    ? '- You may include complementary adjacent gift categories if helpful, while prioritizing the selected interests.'
+    : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
+
   const prompt = `
 You are an expert gift strategist for The Gift Lab.
-Analyze the recipient profile below and generate ONLY search intelligence (gift categories, generic product types, search keywords, considerations, and reasoning).
+Analyze the recipient profile below and generate ONLY search intelligence (gift categories, generic product types, per-interest search keywords, considerations, and reasoning).
 
 STRICT RULES:
 - DO NOT invent specific fictional products, prices, availability, or URLs.
-- Keep keywords practical for searching real retail marketplaces (Amazon India / Flipkart).
-- Respect the recipient's age group, relationship, occasion, personality, interests, and INR budget range.
+${scopeRule}
+- Keep keywords practical for searching real retail marketplaces (Amazon India / Flipkart), and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
+- Reflect the recipient's relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
 
 Recipient Profile:
 - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
-- Interests & Hobbies: ${preferences.interests.join(', ')}
+- Selected Interests (MUST respect): ${preferences.interests.join(', ')}${subInterestsLine}
 - Personality Traits: ${preferences.personality.join(', ')}
 - Relationship to Giver: ${preferences.relationship}
 - Occasion: ${preferences.occasion}
@@ -133,4 +161,3 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
     );
   }
 }
-
