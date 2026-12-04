@@ -411,6 +411,31 @@ function computeRelationshipAffinity(product, relationship) {
   return 0;
 }
 
+function computeSoftGenderSignal(product, gender) {
+  const normalized = String(gender || '').trim().toLowerCase();
+  if (!normalized || (normalized !== 'male' && normalized !== 'female' && normalized !== 'other')) {
+    return 0;
+  }
+
+  const explicitTags = normalizeTokens(product.genderTags || []);
+  if (explicitTags.length > 0) {
+    if (explicitTags.includes(normalized) || explicitTags.includes('unisex')) {
+      return 65;
+    }
+    return 35;
+  }
+
+  const blob = `${product.title} ${product.description}`.toLowerCase();
+  if (normalized === 'male') {
+    if (/\b(men's|for men|mens)\b/.test(blob)) return 65;
+    if (/\b(women's|for women|womens)\b/.test(blob)) return 40;
+  } else if (normalized === 'female') {
+    if (/\b(women's|for women|womens)\b/.test(blob)) return 65;
+    if (/\b(men's|for men|mens)\b/.test(blob)) return 40;
+  }
+  return 50;
+}
+
 function buildMatchExplanation(product, preferences, matchedInterests, relationshipAffinity) {
   const reasons = [];
 
@@ -503,6 +528,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
 
     const matchScore = Math.round(Math.max(0, Math.min(100, rawFinal)));
     const relationshipAffinity = computeRelationshipAffinity(product, preferences.relationship);
+    const softGenderSignal = computeSoftGenderSignal(product, preferences.gender);
 
     const scoreBreakdown = {
       interest: interestScore,
@@ -524,16 +550,18 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
         relationshipAffinity
       ),
       _relAffinity: relationshipAffinity,
+      _softGender: softGenderSignal,
     });
   }
 
   scored.sort((a, b) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
     if (b._relAffinity !== a._relAffinity) return b._relAffinity - a._relAffinity;
+    if (b._softGender !== a._softGender) return b._softGender - a._softGender;
     return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
   });
 
-  return scored.map(({ _relAffinity, ...clean }) => clean);
+  return scored.map(({ _relAffinity, _softGender, ...clean }) => clean);
 }
 
 /**

@@ -72,7 +72,7 @@ export async function searchFlipkartProducts(intelligence, preferences) {
   }
 
   try {
-    const interestsToQuery = preferences.interests.slice(0, 5);
+    const interestsToQuery = preferences.interests;
     const batches = await Promise.all(
       interestsToQuery.map((interest) => {
         const terms = intelligence?.keywordsByInterest?.[interest] || [interest];

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -6,211 +6,538 @@ import { AuthService } from '../../core/services/auth.service';
   selector: 'app-landing',
   standalone: true,
   imports: [RouterLink],
+  styles: [
+    `
+      :host {
+        display: block;
+        background-color: #f8f3ec;
+        color: #35251f;
+      }
+
+      @keyframes editorialFadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .hero-enter {
+        animation: editorialFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .hero-enter-delay-1 {
+        animation: editorialFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+      }
+
+      .hero-enter-delay-2 {
+        animation: editorialFadeUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+      }
+
+      [data-reveal] {
+        opacity: 0;
+        transform: translateY(20px);
+        transition:
+          opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      [data-reveal='visible'] {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .hero-enter,
+        .hero-enter-delay-1,
+        .hero-enter-delay-2 {
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+
+        [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+          transition: none !important;
+        }
+      }
+    `,
+  ],
   template: `
-    <div class="bg-[#faf8f5]">
-      <!-- Hero Section -->
-      <section class="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 lg:px-8 lg:pt-20 lg:pb-24">
-        <div class="grid items-center gap-12 lg:grid-cols-12">
-          <div class="lg:col-span-7">
-            <span
-              class="inline-flex items-center gap-2 rounded-full border border-[#f2d0c4] bg-[#fdf5f2] px-3.5 py-1 text-xs font-semibold tracking-wide text-[#a53517]"
-            >
-              AI Preference Intelligence • Real Verified Products
-            </span>
-
-            <h1
-              class="mt-5 font-['Fraunces'] text-4xl leading-[1.12] font-semibold tracking-tight text-[#1a1816] sm:text-5xl lg:text-6xl"
-            >
-              Thoughtful gifts, matched with science and soul.
-            </h1>
-
-            <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#453f3a] sm:text-lg">
-              Stop scrolling endless generic gift lists. Tell The Gift Lab about someone’s age,
-              hobbies, personality, and your budget — our Gemini AI translates their profile into
-              search intelligence and ranks real, purchasable gifts from Amazon and Flipkart.
+    <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
+      <!-- 1. Editorial Masthead Hero -->
+      <section class="mx-auto max-w-7xl px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:px-8 lg:pt-14 lg:pb-24">
+        <!-- Typographic Top Spread -->
+        <div class="grid items-end gap-6 border-b border-[#B99B83]/45 pb-8 lg:grid-cols-12 lg:gap-12 lg:pb-10">
+          <div class="lg:col-span-8">
+            <p class="hero-enter text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              AI Preference Intelligence · Verified Retail Discovery
             </p>
-
-            <div class="mt-8 flex flex-wrap items-center gap-4">
-              <a
-                [routerLink]="auth.isAuthenticated() ? '/quiz' : '/signup'"
-                class="rounded-xl bg-[#df5b33] px-6 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-[#c84520]"
-              >
-                Find the Perfect Gift
-              </a>
-              @if (!auth.isAuthenticated()) {
-                <a
-                  routerLink="/login"
-                  class="rounded-xl border border-[#dfd7cd] bg-white px-6 py-3.5 text-base font-semibold text-[#1a1816] transition hover:bg-[#f5efe8]"
-                >
-                  Log in to Your Lab
-                </a>
-              } @else {
-                <a
-                  routerLink="/dashboard"
-                  class="rounded-xl border border-[#dfd7cd] bg-white px-6 py-3.5 text-base font-semibold text-[#1a1816] transition hover:bg-[#f5efe8]"
-                >
-                  Open Dashboard
-                </a>
-              }
-            </div>
-
-            <div class="mt-8 flex flex-wrap gap-6 text-xs font-medium text-[#786f67]">
-              <span>✓ Zero AI-invented fake products</span>
-              <span>✓ Transparent 40/25/20/15 compatibility score</span>
-              <span>✓ Direct Amazon &amp; Flipkart product links</span>
-            </div>
+            <h1
+              class="hero-enter-delay-1 mt-4 font-['Fraunces'] text-[2.25rem] leading-[1.04] font-normal tracking-[-0.025em] text-[#35251F] sm:text-5xl lg:text-[4.4rem]"
+            >
+              Thoughtful gifts, chosen with
+              <em class="font-normal italic text-[#795747]">quiet certainty.</em>
+            </h1>
           </div>
 
-          <!-- Editorial Preview Card -->
-          <div class="lg:col-span-5">
-            <div class="rounded-3xl border border-[#e8e2da] bg-white p-6 shadow-sm">
-              <div class="flex items-center justify-between border-b border-[#f0eae1] pb-4">
-                <div>
-                  <p class="text-xs font-semibold tracking-wider text-[#786f67] uppercase">
-                    Sample Match Preview
-                  </p>
-                  <p class="mt-0.5 font-['Fraunces'] text-lg font-semibold text-[#1a1816]">
-                    For a Creative Photographer, 24
-                  </p>
-                </div>
-                <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-bold text-[#3d6b52]">
-                  94% Match
-                </span>
-              </div>
+          <div class="hero-enter-delay-1 lg:col-span-4 lg:pb-1">
+            <p class="text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+              Tell us who they are — their temperament, interests, occasion, and your budget. We pair
+              Gemini intelligence with real, verified listings from Amazon and Flipkart.
+            </p>
 
-              <div class="mt-4 flex gap-4 rounded-2xl bg-[#faf8f5] p-4">
-                <img
-                  src="/assets/gifts/photography.svg"
-                  alt="Instant camera illustration"
-                  class="h-24 w-28 shrink-0 rounded-xl bg-white object-contain p-2"
-                />
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="rounded-full bg-[#1a1816] px-2 py-0.5 text-[10px] font-semibold text-white">
-                      Amazon
-                    </span>
-                    <span class="text-[11px] font-medium text-[#786f67]">Photography</span>
+            <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+              @if (!auth.authReady()) {
+                <span
+                  class="h-12 w-full animate-pulse bg-[#E9DCCE] sm:w-48"
+                  aria-hidden="true"
+                ></span>
+                <span
+                  class="h-6 w-32 animate-pulse bg-[#E9DCCE]/70"
+                  aria-hidden="true"
+                ></span>
+              } @else {
+                <a
+                  [routerLink]="auth.isAuthenticated() ? '/quiz' : '/signup'"
+                  class="inline-flex min-h-12 items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3.5 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98]"
+                >
+                  Find the Perfect Gift
+                </a>
+                @if (!auth.isAuthenticated()) {
+                  <a
+                    routerLink="/login"
+                    class="inline-flex min-h-10 items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747] sm:justify-start"
+                  >
+                    Log in to Your Lab →
+                  </a>
+                } @else {
+                  <a
+                    routerLink="/dashboard"
+                    class="inline-flex min-h-10 items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747] sm:justify-start"
+                  >
+                    Open Dashboard →
+                  </a>
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Asymmetric Diptych Photography Spread -->
+        <div class="hero-enter-delay-2 mt-8 grid items-start gap-6 lg:mt-10 lg:grid-cols-12 lg:gap-8">
+          <div class="group overflow-hidden lg:col-span-8">
+            <img
+              src="/assets/landing/discovery-showcase.jpg"
+              alt="Stacked linen and espresso gift boxes tied with chocolate ribbon beside ceramic vase, leather notebook, and brass tray on travertine stone"
+              class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] sm:aspect-[16/10]"
+            />
+          </div>
+
+          <div class="flex flex-col justify-between bg-[#E9DCCE] p-5 sm:p-6 lg:col-span-4 lg:p-7">
+            <div class="group overflow-hidden bg-[#F8F3EC]">
+              <img
+                src="/assets/landing/hero-gifting.jpg"
+                alt="Kraft and linen gift box wrapped in dark brown ribbon with a warm cream wax seal"
+                class="aspect-[16/10] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.03] lg:aspect-[4/3.6]"
+              />
+            </div>
+
+            <div class="mt-5 border-t border-[#B99B83]/50 pt-4">
+              <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                Weighted Precision
+              </p>
+              <p class="mt-2 font-['Fraunces'] text-lg leading-snug font-normal text-[#35251F]">
+                40% interest · 25% personality · 20% occasion · 15% budget.
+              </p>
+              <p class="mt-2 text-xs leading-relaxed text-[#795747]">
+                Zero invented items. Every recommendation points directly to an authentic store listing.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Personalisation Atelier Section -->
+      <section class="border-y border-[#B99B83]/40 bg-[#E9DCCE] py-16 sm:py-20 lg:py-24" data-reveal>
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div class="lg:col-span-5">
+              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                Personalisation Without Guesswork
+              </p>
+              <h2 class="mt-3 font-['Fraunces'] text-3xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
+                Curated around their <em class="italic text-[#795747]">true</em> sensibilities.
+              </h2>
+              <p class="mt-4 text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+                Rather than drowning you in unrelated trending gadgets, The Gift Lab keeps every
+                search strictly anchored to the recipient’s real interests while weighing nuance across
+                relationship and personality.
+              </p>
+
+              <dl class="mt-8 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45 text-sm">
+                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                  <dt class="font-['Fraunces'] text-base text-[#35251F]">Relationships</dt>
+                  <dd class="text-xs tracking-wide text-[#795747]">
+                    33 distinct roles, from partner to mentor
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                  <dt class="font-['Fraunces'] text-base text-[#35251F]">Personality Nuance</dt>
+                  <dd class="text-xs tracking-wide text-[#795747]">
+                    39 traits, zero arbitrary selection caps
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                  <dt class="font-['Fraunces'] text-base text-[#35251F]">Strict Filtering</dt>
+                  <dd class="text-xs tracking-wide text-[#795747]">
+                    25 interest categories + budget ceiling
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="group overflow-hidden lg:col-span-7">
+              <img
+                src="/assets/landing/personal-gifting-moment.jpg"
+                alt="Hands tying a chocolate-brown grosgrain ribbon around an ivory linen gift box over oak wood"
+                class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] sm:aspect-[16/10]"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. How It Works (Architectural Three-Column Hairline Sequence) -->
+      <section class="bg-[#F8F3EC] py-16 sm:py-20 lg:py-24" data-reveal>
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="flex flex-col justify-between gap-4 border-b border-[#B99B83]/45 pb-6 md:flex-row md:items-end">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                How It Works
+              </p>
+              <h2 class="mt-2 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F] sm:text-4xl">
+                Three calm steps from profile to present.
+              </h2>
+            </div>
+            <a
+              [routerLink]="auth.isAuthenticated() ? '/quiz' : '/signup'"
+              class="inline-flex items-center self-start border-b border-[#35251F] pb-0.5 text-xs font-medium tracking-wider text-[#35251F] uppercase transition hover:text-[#795747] md:self-auto"
+            >
+              Take the 4-Step Quiz →
+            </a>
+          </div>
+
+          <div class="mt-10 grid gap-8 md:grid-cols-3 md:gap-0">
+            <div class="md:pr-8">
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">I.</span>
+              <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
+                Define the Recipient
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#795747]">
+                Choose age group, gender, relationship, interests, focus tags, personality traits,
+                occasion, and your INR budget ceiling.
+              </p>
+            </div>
+
+            <div class="border-t border-[#B99B83]/40 pt-8 md:border-t-0 md:border-l md:px-8 md:pt-0">
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">II.</span>
+              <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
+                AI Search Strategy
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#795747]">
+                Google Gemini converts recipient context into focused retail search terms per
+                interest — never inventing fake items, prices, or links.
+              </p>
+            </div>
+
+            <div class="border-t border-[#B99B83]/40 pt-8 md:border-t-0 md:border-l md:pl-8 md:pt-0">
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">III.</span>
+              <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
+                Grouped Ranked Picks
+              </h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#795747]">
+                Verified products from Amazon, Flipkart, and our curated catalogue are scored
+                0–100% and organized cleanly under each selected interest.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Gift Discovery & Smart Recommendations Showcase -->
+      <section class="border-y border-[#B99B83]/40 bg-[#FFFFFF] py-16 sm:py-20 lg:py-24" data-reveal>
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div class="group overflow-hidden lg:col-span-6">
+              <img
+                src="/assets/landing/curated-objects.jpg"
+                alt="Minimalist objects curated for gifting: ceramic mug, classic camera, leather journal, and brass keepsake box on warm linen"
+                class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] lg:aspect-[5/4]"
+                loading="lazy"
+              />
+            </div>
+
+            <div class="lg:col-span-6">
+              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                Gift Discovery &amp; Smart Matching
+              </p>
+              <h2 class="mt-3 font-['Fraunces'] text-3xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
+                Real stores. Transparent math. Zero filler.
+              </h2>
+              <p class="mt-4 text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+                Every recommended product explains why it fits and separates live merchant prices
+                from indicative catalogue estimates. Products outside your budget or selected
+                interests never appear.
+              </p>
+
+              <!-- Editorial Compatibility Ledger -->
+              <div class="mt-7 border border-[#E9DCCE] bg-[#F8F3EC] p-5 sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#B99B83]/40 pb-3.5">
+                  <div>
+                    <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                      Sample Compatibility Ledger
+                    </p>
+                    <p class="mt-1 font-['Fraunces'] text-lg text-[#35251F]">
+                      Instant Camera &amp; Film — Creative Photographer
+                    </p>
                   </div>
-                  <h2 class="mt-1.5 font-['Fraunces'] text-base font-semibold text-[#1a1816]">
-                    Fujifilm Instax Mini 12 Instant Camera
-                  </h2>
-                  <p class="mt-1 text-xs text-[#453f3a]">
-                    Indicative ~₹7,499 • Matches Photography &amp; Creative traits for Birthday.
-                  </p>
+                  <span class="font-['Fraunces'] text-2xl font-medium text-[#35251F]">94%</span>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span class="block text-[#795747]">Interest (40%)</span>
+                    <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">100%</span>
+                  </div>
+                  <div>
+                    <span class="block text-[#795747]">Personality (25%)</span>
+                    <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">95%</span>
+                  </div>
+                  <div>
+                    <span class="block text-[#795747]">Occasion (20%)</span>
+                    <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">100%</span>
+                  </div>
+                  <div>
+                    <span class="block text-[#795747]">Budget (15%)</span>
+                    <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">86%</span>
+                  </div>
                 </div>
               </div>
 
-              <div class="mt-4 grid grid-cols-4 gap-2 text-center text-[11px]">
-                <div class="rounded-xl bg-[#fdf5f2] p-2">
-                  <span class="block text-[#786f67]">Interest</span>
-                  <strong class="text-[#a53517]">100%</strong>
-                </div>
-                <div class="rounded-xl bg-[#f3f7f4] p-2">
-                  <span class="block text-[#786f67]">Personality</span>
-                  <strong class="text-[#3d6b52]">95%</strong>
-                </div>
-                <div class="rounded-xl bg-[#faf8f5] p-2">
-                  <span class="block text-[#786f67]">Occasion</span>
-                  <strong class="text-[#1a1816]">100%</strong>
-                </div>
-                <div class="rounded-xl bg-[#faf8f5] p-2">
-                  <span class="block text-[#786f67]">Budget</span>
-                  <strong class="text-[#1a1816]">86%</strong>
-                </div>
+              <div class="mt-6">
+                <a
+                  [routerLink]="auth.isAuthenticated() ? '/recommendations' : '/quiz'"
+                  class="inline-flex items-center border-b border-[#35251F] pb-0.5 text-sm font-medium text-[#35251F] transition hover:text-[#795747]"
+                >
+                  Explore Recommendations →
+                </a>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- How It Works -->
-      <section class="border-y border-[#e8e2da] bg-white py-16">
+      <!-- 5. Studio Features & Gift Card Studio Composition -->
+      <section class="bg-[#F8F3EC] py-16 sm:py-20 lg:py-24" data-reveal>
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="max-w-2xl">
-            <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">How It Works</p>
-            <h2 class="mt-2 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">
-              From recipient personality to verified checkout in three steps.
+            <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              Beyond Recommendations
+            </p>
+            <h2 class="mt-2 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F] sm:text-4xl">
+              An integrated studio for thoughtful planning.
             </h2>
           </div>
 
-          <div class="mt-10 grid gap-6 md:grid-cols-3">
-            <div class="rounded-2xl border border-[#e8e2da] bg-[#faf8f5] p-6">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#fbe8e1] text-sm font-bold text-[#a53517]">1</span>
-              <h3 class="mt-4 font-['Fraunces'] text-xl font-semibold text-[#1a1816]">Complete the Gift Quiz</h3>
-              <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-                Share age group, interests, personality traits, occasion, relationship, and your exact budget range.
+          <!-- Editorial Index Rows (Wishlist, Shared Plans, Occasion Reminders) -->
+          <div class="mt-10 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45">
+            <a
+              routerLink="/wishlist"
+              class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
+            >
+              <div class="md:col-span-4">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                  01 · Saved Wishlist
+                </span>
+                <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                  Bookmark &amp; Compare
+                </h3>
+              </div>
+              <p class="text-sm leading-relaxed text-[#795747] md:col-span-6">
+                Keep promising recommendations saved in Firestore with match scores, pricing clarity,
+                and direct Amazon or Flipkart links ready whenever you decide.
               </p>
+              <span class="text-xs font-medium tracking-wider text-[#35251F] uppercase transition group-hover:translate-x-1 md:col-span-2 md:text-right">
+                Open Wishlist →
+              </span>
+            </a>
+
+            <a
+              routerLink="/plans"
+              class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
+            >
+              <div class="md:col-span-4">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                  02 · Shared Gift Plans
+                </span>
+                <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                  Collaborate with Friends
+                </h3>
+              </div>
+              <p class="text-sm leading-relaxed text-[#795747] md:col-span-6">
+                Create shared gift plans, invite friends by email or invite link, pool product links,
+                and check off chosen gifts without spoiling the surprise.
+              </p>
+              <span class="text-xs font-medium tracking-wider text-[#35251F] uppercase transition group-hover:translate-x-1 md:col-span-2 md:text-right">
+                Open Plans →
+              </span>
+            </a>
+
+            <a
+              routerLink="/occasions"
+              class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
+            >
+              <div class="md:col-span-4">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                  03 · Occasion Reminders
+                </span>
+                <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                  Dates Worth Remembering
+                </h3>
+              </div>
+              <p class="text-sm leading-relaxed text-[#795747] md:col-span-6">
+                Track birthdays, anniversaries, graduations, and festivals in Firestore with
+                custom lead-time reminders surfaced cleanly in your Dashboard.
+              </p>
+              <span class="text-xs font-medium tracking-wider text-[#35251F] uppercase transition group-hover:translate-x-1 md:col-span-2 md:text-right">
+                Occasions →
+              </span>
+            </a>
+          </div>
+
+          <!-- Gift Card Studio Editorial Feature -->
+          <div class="mt-14 grid items-center gap-8 bg-[#E9DCCE] p-5 sm:p-8 lg:grid-cols-12 lg:gap-12 lg:p-10">
+            <div class="lg:col-span-5">
+              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                04 · Gift Card Studio
+              </p>
+              <h3 class="mt-3 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F]">
+                Finish every gift with a personal note.
+              </h3>
+              <p class="mt-3.5 text-sm leading-relaxed text-[#795747]">
+                Craft a shareable digital greeting card across four distinct editorial themes and
+                send a private link alongside your gift.
+              </p>
+
+              <div class="mt-5 flex items-center gap-2.5 text-xs text-[#795747]">
+                <span class="h-4 w-4 bg-[#35251F]" title="Midnight Gold"></span>
+                <span class="h-4 w-4 bg-[#795747]" title="Mocha"></span>
+                <span class="h-4 w-4 bg-[#B99B83]" title="Beige"></span>
+                <span class="h-4 w-4 border border-[#795747]/40 bg-[#F8F3EC]" title="Ivory"></span>
+                <span class="ml-1">Four curated stationery finishes</span>
+              </div>
+
+              <div class="mt-7">
+                <a
+                  routerLink="/gift-cards"
+                  class="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-3 text-xs font-medium tracking-wider text-[#FFFFFF] uppercase transition duration-200 hover:bg-[#795747] active:scale-[0.98]"
+                >
+                  Open Gift Card Studio
+                </a>
+              </div>
             </div>
-            <div class="rounded-2xl border border-[#e8e2da] bg-[#faf8f5] p-6">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#fbe8e1] text-sm font-bold text-[#a53517]">2</span>
-              <h3 class="mt-4 font-['Fraunces'] text-xl font-semibold text-[#1a1816]">Gemini Search Intelligence</h3>
-              <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-                Google Gemini generates structured gift categories and merchant search keywords — never invented products.
-              </p>
-            </div>
-            <div class="rounded-2xl border border-[#e8e2da] bg-[#faf8f5] p-6">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#fbe8e1] text-sm font-bold text-[#a53517]">3</span>
-              <h3 class="mt-4 font-['Fraunces'] text-xl font-semibold text-[#1a1816]">Weighted Match &amp; Buy</h3>
-              <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-                Real products from Amazon, Flipkart, and our verified catalogue are scored 0–100% and linked directly to merchants.
-              </p>
+
+            <div class="group overflow-hidden lg:col-span-7">
+              <img
+                src="/assets/landing/gift-card-moment.jpg"
+                alt="Cotton stationery greeting card, brass pen, wax seal, and ribboned gift box on warm wood"
+                class="aspect-[16/10] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025]"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Features Grid -->
-      <section class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div class="max-w-2xl">
-          <p class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">Everything Included</p>
-          <h2 class="mt-2 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">
-            Built for every celebration, solo or with friends.
+      <!-- 6. Full-Bleed Deep Chocolate Closing CTA -->
+      <section class="bg-[#35251F] py-16 text-[#F8F3EC] sm:py-24" data-reveal>
+        <div class="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <p class="text-[11px] font-medium tracking-[0.24em] text-[#B99B83] uppercase">
+            Begin Finding Today
+          </p>
+          <h2 class="mt-4 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#FFFFFF] sm:text-5xl">
+            Give something unmistakably <em class="italic text-[#E9DCCE]">theirs.</em>
           </h2>
-        </div>
+          <p class="mx-auto mt-5 max-w-xl text-sm leading-relaxed text-[#E9DCCE] sm:text-base">
+            Complete our concise four-step quiz and receive transparent, strictly matched
+            recommendations in seconds.
+          </p>
 
-        <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Explainable Matching</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Every gift shows its exact 40% Interest, 25% Personality, 20% Occasion, and 15% Budget score breakdown.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Shared Gift Planner</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Invite friends or family via email or share link to brainstorm gift ideas and track picks together.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Occasions &amp; Reminders</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Save birthdays and anniversaries in Firestore and stay ahead with scheduled reminder checks.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Saved Wishlist</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Bookmark promising gifts with verified merchant links so you can compare options anytime.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Digital Greeting Cards</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Craft and share custom digital greeting cards with four curated themes and shareable URLs.
-            </p>
-          </div>
-          <div class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Verified Pricing Honesty</h3>
-            <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">
-              Live merchant prices are clearly distinguished from indicative curated prices — zero guesswork.
-            </p>
+          <div class="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
+            @if (!auth.authReady()) {
+              <span
+                class="h-12 w-full animate-pulse bg-[#795747]/60 sm:w-52"
+                aria-hidden="true"
+              ></span>
+            } @else {
+              <a
+                [routerLink]="auth.isAuthenticated() ? '/quiz' : '/signup'"
+                class="inline-flex min-h-12 w-full items-center justify-center rounded-[2px] bg-[#F8F3EC] px-8 py-3.5 text-sm font-medium tracking-wide text-[#35251F] transition duration-200 hover:bg-[#E9DCCE] active:scale-[0.98] sm:w-auto"
+              >
+                Find the Perfect Gift
+              </a>
+              <a
+                [routerLink]="auth.isAuthenticated() ? '/dashboard' : '/login'"
+                class="inline-flex min-h-10 items-center justify-center border-b border-[#B99B83]/70 pb-0.5 text-sm font-medium text-[#F8F3EC] transition hover:border-[#FFFFFF] hover:text-[#E9DCCE]"
+              >
+                {{ auth.isAuthenticated() ? 'Go to Dashboard →' : 'Sign In →' }}
+              </a>
+            }
           </div>
         </div>
       </section>
     </div>
   `,
 })
-export class LandingComponent {
+export class LandingComponent implements AfterViewInit {
   readonly auth = inject(AuthService);
-}
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
 
+  ngAfterViewInit(): void {
+    const root = this.hostRef.nativeElement as HTMLElement;
+    const sections = Array.from(root.querySelectorAll('[data-reveal]'));
+    if (sections.length === 0) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') {
+      for (const el of sections) el.setAttribute('data-reveal', 'visible');
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-reveal', 'visible');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+    );
+
+    for (const el of sections) observer.observe(el);
+    this.destroyRef.onDestroy(() => observer.disconnect());
+  }
+}
