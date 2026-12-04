@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://the-gift-lab-api.onrender.com/api',
+  apiUrl: 'https://the-gift-lab.onrender.com/api',
   firebase: {
     apiKey: "AIzaSyCodE29Y80I1UEl8DCPP9c4HCbcRuJ-n8Q",
     authDomain: "thegiftlab-53b83.firebaseapp.com",
