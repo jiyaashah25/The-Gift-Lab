@@ -21,6 +21,7 @@ import giftCardRoutes from './routes/giftCardRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
