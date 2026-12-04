@@ -2,6 +2,16 @@ import crypto from 'node:crypto';
 import { getAdminAuth, getDb } from '../config/firebaseAdmin.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 
+function normalizePlan(id, data) {
+  return {
+    id,
+    ...data,
+    collaboratorIds: Array.isArray(data?.collaboratorIds) ? data.collaboratorIds : [],
+    collaborators: Array.isArray(data?.collaborators) ? data.collaborators : [],
+    ideas: Array.isArray(data?.ideas) ? data.ideas : [],
+  };
+}
+
 function isPlanMember(plan, uid) {
   if (!plan) return false;
   return plan.ownerId === uid || (Array.isArray(plan.collaboratorIds) && plan.collaboratorIds.includes(uid));
@@ -16,7 +26,7 @@ export async function getPlans(req, res) {
 
   const map = new Map();
   for (const doc of [...ownedSnap.docs, ...collabSnap.docs]) {
-    map.set(doc.id, { id: doc.id, ...doc.data() });
+    map.set(doc.id, normalizePlan(doc.id, doc.data()));
   }
 
   const plans = Array.from(map.values()).sort((a, b) =>
@@ -191,7 +201,7 @@ export async function joinPlanByInviteCode(req, res) {
   }
 
   const refreshed = await doc.ref.get();
-  return sendSuccess(res, { id: refreshed.id, ...refreshed.data() });
+  return sendSuccess(res, normalizePlan(refreshed.id, refreshed.data()));
 }
 
 export async function deletePlan(req, res) {

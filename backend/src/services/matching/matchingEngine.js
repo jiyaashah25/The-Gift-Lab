@@ -1,11 +1,14 @@
 /**
  * Custom Weighted Gift Matching Engine
  *
- * Formula:
+ * Formula (preserved):
  * Final Score = (0.40 * Interest Match) + (0.25 * Personality Match)
  *             + (0.20 * Occasion Match) + (0.15 * Budget Match)
  *
- * Every component and the final score are strictly normalized to 0..100.
+ * Strict interest validation:
+ * Every returned product MUST genuinely match at least one selected interest
+ * (unless allowBroaderSuggestions is explicitly enabled).
+ * Unrelated products are never returned just to pad results.
  */
 
 const AGE_GROUP_RANGES = {
@@ -16,43 +19,353 @@ const AGE_GROUP_RANGES = {
   seniors: [60, 100],
 };
 
+// Strict interest aliases & domain-specific terms (no generic filler words like "gift" or "wireless")
+const STRICT_INTEREST_MAP = {
+  'technology and gadgets': {
+    canonical: ['technology and gadgets', 'technology'],
+    domainTerms: ['smartwatch', 'power bank', 'earbuds', 'headphones', 'projector', 'speaker', 'mx master', 'mouse', 'keyboard'],
+  },
+  technology: {
+    canonical: ['technology', 'technology and gadgets'],
+    domainTerms: ['smartwatch', 'power bank', 'earbuds', 'headphones', 'projector', 'speaker', 'mx master', 'mouse', 'keyboard'],
+  },
+  gaming: {
+    canonical: ['gaming'],
+    domainTerms: ['gaming', 'dualsense', 'ps5', 'headset', 'mechanical keyboard', 'board game'],
+  },
+  'fashion and accessories': {
+    canonical: ['fashion and accessories', 'fashion'],
+    domainTerms: ['watch', 'wristwatch', 'backpack', 'pendant', 'necklace'],
+  },
+  fashion: {
+    canonical: ['fashion', 'fashion and accessories'],
+    domainTerms: ['watch', 'wristwatch', 'backpack', 'pendant'],
+  },
+  'beauty and skincare': {
+    canonical: ['beauty and skincare', 'beauty'],
+    domainTerms: ['skincare', 'ayurvedic', 'cleanser', 'hydration', 'serum', 'makeup', 'lipstick', 'kajal'],
+  },
+  beauty: {
+    canonical: ['beauty', 'beauty and skincare'],
+    domainTerms: ['skincare', 'ayurvedic', 'cleanser', 'makeup', 'lipstick', 'kajal'],
+  },
+  makeup: {
+    canonical: ['makeup'],
+    domainTerms: ['makeup', 'lipstick', 'kajal', 'mascara', 'eye kit', 'primer'],
+  },
+  'fitness and sports': {
+    canonical: ['fitness and sports', 'fitness', 'sports'],
+    domainTerms: ['yoga', 'exercise mat', 'badminton', 'racquet', 'fitness', 'workout', 'smartwatch'],
+  },
+  fitness: {
+    canonical: ['fitness', 'fitness and sports'],
+    domainTerms: ['yoga', 'exercise mat', 'workout', 'fitness', 'smartwatch'],
+  },
+  sports: {
+    canonical: ['sports', 'fitness and sports'],
+    domainTerms: ['badminton', 'racquet', 'sports'],
+  },
+  'books and literature': {
+    canonical: ['books and literature', 'books'],
+    domainTerms: ['paperback', 'hardcover', 'book', 'manga', 'ikigai', 'atomic habits', 'psychology of money'],
+  },
+  books: {
+    canonical: ['books', 'books and literature'],
+    domainTerms: ['paperback', 'hardcover', 'book', 'manga'],
+  },
+  'art and creativity': {
+    canonical: ['art and creativity', 'art'],
+    domainTerms: ['sketch book', 'sketchbook', 'drawing', 'lego', 'instant camera'],
+  },
+  art: {
+    canonical: ['art', 'art and creativity'],
+    domainTerms: ['sketch book', 'sketchbook', 'drawing', 'lego'],
+  },
+  'music and instruments': {
+    canonical: ['music and instruments', 'music'],
+    domainTerms: ['headphones', 'earbuds', 'earphones', 'speaker', 'bluetooth speaker', 'neckband'],
+  },
+  music: {
+    canonical: ['music', 'music and instruments'],
+    domainTerms: ['headphones', 'earbuds', 'earphones', 'speaker'],
+  },
+  photography: {
+    canonical: ['photography'],
+    domainTerms: ['camera', 'instant camera', 'instax', 'kodak mini shot', 'tripod', 'ring light', 'studio led', 'film pack'],
+  },
+  'travel and adventure': {
+    canonical: ['travel and adventure', 'travel'],
+    domainTerms: ['backpack', 'power bank', 'tyre inflator', 'portable speaker', 'tripod'],
+  },
+  travel: {
+    canonical: ['travel', 'travel and adventure'],
+    domainTerms: ['backpack', 'power bank', 'tyre inflator', 'portable speaker'],
+  },
+  'food and cooking': {
+    canonical: ['food and cooking'],
+    domainTerms: ['air fryer', 'chocolate', 'french press', 'tea sampler', 'kitchen'],
+  },
+  'coffee and tea': {
+    canonical: ['coffee and tea'],
+    domainTerms: ['french press', 'coffee maker', 'tea sampler', 'loose-leaf'],
+  },
+  'home decor': {
+    canonical: ['home decor'],
+    domainTerms: ['peace lily', 'indoor', 'orchid', 'botanical', 'air fryer', 'fire tv', 'projector'],
+  },
+  stationery: {
+    canonical: ['stationery'],
+    domainTerms: ['ballpoint pen', 'parker jotter', 'sketch book', 'sketchbook'],
+  },
+  jewellery: {
+    canonical: ['jewellery'],
+    domainTerms: ['sterling silver', 'pendant', 'necklace', 'watch'],
+  },
+  'movies and entertainment': {
+    canonical: ['movies and entertainment'],
+    domainTerms: ['fire tv', 'projector', 'board game', 'headphones'],
+  },
+  'anime and pop culture': {
+    canonical: ['anime and pop culture'],
+    domainTerms: ['demon slayer', 'manga', 'anime', 'dualsense', 'ps5'],
+  },
+  'cars and automobiles': {
+    canonical: ['cars and automobiles'],
+    domainTerms: ['tyre', 'car & bike', 'air compressor'],
+  },
+  pets: {
+    canonical: ['pets'],
+    domainTerms: ['dog toy', 'pet parent', 'heads up for tails'],
+  },
+  'gardening and nature': {
+    canonical: ['gardening and nature'],
+    domainTerms: ['peace lily', 'indoor', 'plant', 'botanical'],
+  },
+  'diy and crafts': {
+    canonical: ['diy and crafts'],
+    domainTerms: ['building set', 'lego', 'sketch book', 'sketchbook', 'film pack'],
+  },
+  'luxury and lifestyle': {
+    canonical: ['luxury and lifestyle'],
+    domainTerms: ['forest essentials', 'ayurvedic', 'sterling silver', 'ferrero rocher', 'mx master', 'vahdam', 'casio vintage'],
+  },
+  'experiences and activities': {
+    canonical: ['experiences and activities'],
+    domainTerms: ['board game', 'monopoly', 'instant camera', 'projector', 'badminton', 'speaker'],
+  },
+  'personalised gifts': {
+    canonical: ['personalised gifts'],
+    domainTerms: ['instant camera', 'instax', 'kodak mini shot', 'sterling silver', 'pendant', 'parker jotter'],
+  },
+};
+
+// Maps all 39 personality traits into canonical product personalityTags + semantic keywords
+const PERSONALITY_TRAIT_MAP = {
+  creative: ['creative', 'artistic', 'diy enthusiast'],
+  artistic: ['artistic', 'creative'],
+  adventurous: ['adventurous', 'experience-seeker', 'spontaneous', 'travel enthusiast'],
+  introverted: ['introverted', 'homebody', 'calm', 'bookworm'],
+  extroverted: ['extroverted', 'social butterfly', 'playful'],
+  ambitious: ['ambitious', 'practical', 'organised', 'intellectual'],
+  intellectual: ['intellectual', 'bookworm', 'curious', 'minimalist'],
+  practical: ['practical', 'organised', 'minimalist'],
+  minimalist: ['minimalist', 'calm', 'practical'],
+  'luxury-loving': ['luxury-loving', 'sentimental', 'fashion-conscious'],
+  'tech-savvy': ['tech-savvy', 'gamer', 'practical'],
+  'fashion-conscious': ['fashion-conscious', 'trendy', 'luxury-loving'],
+  trendy: ['trendy', 'fashion-conscious', 'playful'],
+  traditional: ['traditional', 'sentimental', 'calm'],
+  sentimental: ['sentimental', 'romantic', 'traditional'],
+  romantic: ['romantic', 'sentimental', 'luxury-loving'],
+  funny: ['funny', 'playful', 'extroverted'],
+  playful: ['playful', 'funny', 'gamer', 'extroverted'],
+  sporty: ['sporty', 'fitness enthusiast', 'competitive', 'adventurous'],
+  'fitness enthusiast': ['fitness enthusiast', 'sporty', 'practical'],
+  bookworm: ['bookworm', 'intellectual', 'introverted', 'calm'],
+  'music lover': ['music lover', 'trendy', 'extroverted'],
+  foodie: ['foodie', 'homebody', 'luxury-loving'],
+  'travel enthusiast': ['travel enthusiast', 'adventurous', 'experience-seeker'],
+  'nature lover': ['nature lover', 'eco-conscious', 'calm'],
+  'social butterfly': ['social butterfly', 'extroverted', 'playful'],
+  homebody: ['homebody', 'introverted', 'calm'],
+  organised: ['organised', 'practical', 'minimalist'],
+  spontaneous: ['spontaneous', 'adventurous', 'experience-seeker'],
+  curious: ['curious', 'intellectual', 'creative'],
+  competitive: ['competitive', 'gamer', 'sporty'],
+  calm: ['calm', 'minimalist', 'spiritual', 'nature lover'],
+  spiritual: ['spiritual', 'calm', 'traditional'],
+  'eco-conscious': ['eco-conscious', 'nature lover', 'minimalist'],
+  collector: ['collector', 'sentimental', 'creative'],
+  gamer: ['gamer', 'tech-savvy', 'competitive'],
+  'beauty enthusiast': ['beauty enthusiast', 'fashion-conscious', 'trendy'],
+  'diy enthusiast': ['diy enthusiast', 'creative', 'artistic'],
+  'experience-seeker': ['experience-seeker', 'adventurous', 'spontaneous'],
+};
+
+// Maps all 33 relationship options (+ legacy labels) to tone & gift affinities
+const RELATIONSHIP_PROFILE_MAP = {
+  mother: { tags: ['mother', 'parent'], tones: ['sentimental', 'calm', 'homebody', 'traditional', 'nature lover'] },
+  father: { tags: ['father', 'parent'], tones: ['practical', 'minimalist', 'tech-savvy', 'traditional'] },
+  parent: { tags: ['parent', 'mother', 'father'], tones: ['practical', 'sentimental', 'homebody', 'calm'] },
+  sister: { tags: ['sister', 'sibling'], tones: ['trendy', 'creative', 'fashion-conscious', 'playful', 'beauty enthusiast'] },
+  brother: { tags: ['brother', 'sibling'], tones: ['tech-savvy', 'gamer', 'sporty', 'practical', 'trendy'] },
+  sibling: { tags: ['sibling', 'sister', 'brother'], tones: ['playful', 'trendy', 'practical', 'creative'] },
+  wife: { tags: ['wife', 'partner', 'partner / spouse'], tones: ['romantic', 'sentimental', 'luxury-loving', 'beauty enthusiast'] },
+  husband: { tags: ['husband', 'partner', 'partner / spouse'], tones: ['romantic', 'practical', 'tech-savvy', 'luxury-loving'] },
+  girlfriend: { tags: ['girlfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'sentimental', 'trendy', 'creative', 'beauty enthusiast'] },
+  boyfriend: { tags: ['boyfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'tech-savvy', 'gamer', 'trendy', 'adventurous'] },
+  'fiancé / fiancée': { tags: ['fiancé / fiancée', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
+  partner: { tags: ['partner', 'partner / spouse', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'practical'] },
+  'partner / spouse': { tags: ['partner / spouse', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
+  'best friend': { tags: ['best friend', 'close friend', 'friend'], tones: ['playful', 'sentimental', 'trendy', 'creative', 'experience-seeker'] },
+  'close friend': { tags: ['close friend', 'best friend', 'friend'], tones: ['sentimental', 'playful', 'creative', 'practical'] },
+  friend: { tags: ['friend', 'best friend', 'close friend'], tones: ['practical', 'trendy', 'playful'] },
+  'female friend': { tags: ['female friend', 'friend', 'best friend'], tones: ['trendy', 'creative', 'beauty enthusiast', 'sentimental'] },
+  'male friend': { tags: ['male friend', 'friend', 'best friend'], tones: ['tech-savvy', 'gamer', 'practical', 'sporty'] },
+  cousin: { tags: ['cousin', 'sibling'], tones: ['playful', 'trendy', 'creative'] },
+  'female cousin': { tags: ['female cousin', 'cousin'], tones: ['trendy', 'creative', 'beauty enthusiast'] },
+  'male cousin': { tags: ['male cousin', 'cousin'], tones: ['gamer', 'tech-savvy', 'sporty', 'playful'] },
+  daughter: { tags: ['daughter'], tones: ['creative', 'playful', 'trendy', 'sentimental'] },
+  son: { tags: ['son'], tones: ['playful', 'gamer', 'sporty', 'tech-savvy', 'creative'] },
+  grandmother: { tags: ['grandmother'], tones: ['sentimental', 'calm', 'traditional', 'homebody', 'spiritual'] },
+  grandfather: { tags: ['grandfather'], tones: ['traditional', 'calm', 'practical', 'bookworm'] },
+  aunt: { tags: ['aunt'], tones: ['sentimental', 'calm', 'traditional', 'luxury-loving'] },
+  uncle: { tags: ['uncle'], tones: ['practical', 'traditional', 'tech-savvy', 'foodie'] },
+  niece: { tags: ['niece'], tones: ['playful', 'creative', 'trendy'] },
+  nephew: { tags: ['nephew'], tones: ['playful', 'gamer', 'sporty', 'creative'] },
+  colleague: { tags: ['colleague'], tones: ['practical', 'minimalist', 'organised', 'ambitious'] },
+  boss: { tags: ['boss', 'mentor'], tones: ['luxury-loving', 'minimalist', 'practical', 'organised'] },
+  mentor: { tags: ['mentor', 'teacher', 'mentor / teacher'], tones: ['intellectual', 'minimalist', 'calm', 'sentimental'] },
+  teacher: { tags: ['teacher', 'mentor', 'mentor / teacher'], tones: ['sentimental', 'calm', 'practical', 'bookworm'] },
+  'mentor / teacher': { tags: ['mentor / teacher', 'mentor', 'teacher'], tones: ['intellectual', 'calm', 'sentimental'] },
+  classmate: { tags: ['classmate', 'friend'], tones: ['practical', 'trendy', 'playful', 'ambitious'] },
+  roommate: { tags: ['roommate', 'friend'], tones: ['practical', 'homebody', 'playful', 'foodie'] },
+  other: { tags: [], tones: ['practical', 'sentimental'] },
+};
+
 function normalizeTokens(values = []) {
   return values.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
 }
 
-function computeOverlapScore(userValues, productValues, aiKeywords = [], textBlob = '') {
-  const targetTokens = normalizeTokens(userValues);
-  const candidateTokens = new Set(normalizeTokens(productValues));
+/**
+ * Checks strictly whether a product matches a specific user-selected interest.
+ * Returns a match strength: 1.0 (direct canonical match), 0.75 (strict domain keyword match), or 0 (no match).
+ */
+export function matchProductToSingleInterest(product, rawInterest, subInterests = []) {
+  const token = String(rawInterest || '').trim().toLowerCase();
+  if (!token) return 0;
 
-  if (targetTokens.length === 0) return 0;
+  const productInterests = normalizeTokens(product.interests || []);
+  const textBlob = `${product.title} ${product.description} ${product.category}`.toLowerCase();
+  const entry = STRICT_INTEREST_MAP[token];
 
-  let directMatches = 0;
-  for (const token of targetTokens) {
-    if (candidateTokens.has(token)) {
-      directMatches += 1;
+  if (entry) {
+    if (entry.canonical.some((c) => productInterests.includes(c))) {
+      return 1;
+    }
+    const domainHits = entry.domainTerms.filter((term) => textBlob.includes(term)).length;
+    if (domainHits > 0) {
+      return 0.75;
+    }
+    return 0;
+  }
+
+  // Unknown/custom interest: require exact tag or exact phrase in product metadata
+  if (productInterests.includes(token)) return 1;
+  if (textBlob.includes(token)) return 0.75;
+
+  // Also check subInterests if relevant
+  const subMatch = normalizeTokens(subInterests).some((sub) => textBlob.includes(sub));
+  return subMatch ? 0.5 : 0;
+}
+
+function computeStrictInterestScore(preferences, product, aiKeywords = []) {
+  const userInterests = preferences.interests || [];
+  if (userInterests.length === 0) return { score: 0, matchedInterests: [] };
+
+  const matchedInterests = [];
+  let totalStrength = 0;
+
+  for (const interest of userInterests) {
+    const strength = matchProductToSingleInterest(product, interest, preferences.subInterests);
+    if (strength > 0) {
+      matchedInterests.push(interest);
+      totalStrength += strength;
+    }
+  }
+
+  // Strict check: if no selected interest matched, score is 0
+  if (matchedInterests.length === 0) {
+    return { score: 0, matchedInterests: [] };
+  }
+
+  // Score rewards matching selected interests (even matching 1 of 3 selected interests gets strong relevance)
+  let score =
+    userInterests.length === 1
+      ? totalStrength * 100
+      : 55 + (totalStrength / userInterests.length) * 45;
+
+  // Subcategory focus boost
+  const textBlob = `${product.title} ${product.description} ${product.category}`.toLowerCase();
+  const subHits = normalizeTokens(preferences.subInterests || []).filter((sub) =>
+    textBlob.includes(sub)
+  ).length;
+  if (subHits > 0) {
+    score = Math.min(100, score + Math.min(15, subHits * 8));
+  }
+
+  // Subtle boost from Gemini/search keywords
+  if (aiKeywords.length > 0) {
+    const kwHits = normalizeTokens(aiKeywords).filter((kw) => textBlob.includes(kw)).length;
+    if (kwHits > 0) {
+      score = Math.min(100, score + Math.min(10, kwHits * 3));
+    }
+  }
+
+  return {
+    score: Math.round(Math.max(0, Math.min(100, score))),
+    matchedInterests,
+  };
+}
+
+function computePersonalityScore(userPersonalities = [], product, relationship) {
+  const targetTokens = normalizeTokens(userPersonalities);
+  const productTraits = new Set(normalizeTokens(product.personalityTags || []));
+  const relKey = String(relationship || '').trim().toLowerCase();
+  const relProfile = RELATIONSHIP_PROFILE_MAP[relKey];
+
+  if (targetTokens.length === 0) {
+    return relProfile ? Math.round(computeRelationshipAffinity(product, relationship) * 0.6) : 0;
+  }
+
+  let matchedUnits = 0;
+  for (const trait of targetTokens) {
+    if (productTraits.has(trait)) {
+      matchedUnits += 1;
       continue;
     }
-    // Partial substring match across tags or category
-    const hasPartial = Array.from(candidateTokens).some(
-      (tag) => tag.includes(token) || token.includes(tag)
-    );
-    if (hasPartial) {
-      directMatches += 0.75;
+    const aliases = PERSONALITY_TRAIT_MAP[trait] || [trait];
+    if (aliases.some((alias) => productTraits.has(alias))) {
+      matchedUnits += 0.8;
     }
   }
 
-  let score = (directMatches / targetTokens.length) * 100;
+  const traitScore = Math.min(100, (matchedUnits / targetTokens.length) * 100);
+  const relationshipAffinity = relProfile ? computeRelationshipAffinity(product, relationship) : 0;
 
-  // Small boost up to +15 if AI-generated keywords match product title/description
-  if (aiKeywords.length > 0 && textBlob) {
-    const normalizedBlob = textBlob.toLowerCase();
-    const keywordHits = normalizeTokens(aiKeywords).filter((kw) => normalizedBlob.includes(kw)).length;
-    if (keywordHits > 0) {
-      score = Math.min(100, score + Math.min(15, keywordHits * 5));
-    }
-  }
+  // Blend relationship appropriateness into the 25% Personality & Recipient-Fit component
+  const blended = relProfile ? traitScore * 0.72 + relationshipAffinity * 0.28 : traitScore;
 
-  return Math.round(Math.max(0, Math.min(100, score)));
+  return Math.round(Math.max(0, Math.min(100, blended)));
+}
+
+function computeOccasionScore(occasion, product) {
+  const target = String(occasion || '').trim().toLowerCase();
+  const tags = normalizeTokens(product.occasionTags || []);
+  if (!target) return 0;
+  if (tags.includes(target)) return 100;
+  if (tags.some((t) => t.includes(target) || target.includes(t))) return 75;
+  return 0;
 }
 
 function computeBudgetScore(price, priceStatus, minBudget, maxBudget) {
@@ -63,13 +376,11 @@ function computeBudgetScore(price, priceStatus, minBudget, maxBudget) {
     return 0;
   }
   if (price >= minBudget && price <= maxBudget) {
-    // Prefer items nicely centered inside the user's comfortable range
     const span = Math.max(1, maxBudget - minBudget);
     const midpoint = minBudget + span * 0.6;
     const distance = Math.abs(price - midpoint) / span;
     return Math.round(Math.max(75, Math.min(100, 100 - distance * 25)));
   }
-  // Below minBudget: still affordable, slightly lower alignment score
   const ratio = minBudget > 0 ? price / minBudget : 1;
   return Math.round(Math.max(45, Math.min(80, 45 + ratio * 35)));
 }
@@ -84,46 +395,62 @@ function isAgeAppropriate(product, preferences) {
   return targetMax >= prodMin && targetMin <= prodMax;
 }
 
-function buildMatchExplanation(product, preferences, breakdown) {
+function computeRelationshipAffinity(product, relationship) {
+  const relKey = String(relationship || '').trim().toLowerCase();
+  if (!relKey) return 0;
+
+  const relTags = normalizeTokens(product.relationshipTags || []);
+  const profile = RELATIONSHIP_PROFILE_MAP[relKey];
+
+  if (relTags.includes(relKey)) return 100;
+  if (profile?.tags?.some((alias) => relTags.includes(alias))) return 80;
+
+  const productTraits = new Set(normalizeTokens(product.personalityTags || []));
+  if (profile?.tones?.some((tone) => productTraits.has(tone))) return 50;
+
+  return 0;
+}
+
+function buildMatchExplanation(product, preferences, matchedInterests, relationshipAffinity) {
   const reasons = [];
-  const userInterests = normalizeTokens(preferences.interests);
-  const matchedInterests = (product.interests || []).filter((tag) =>
-    userInterests.includes(tag.toLowerCase())
-  );
+
   if (matchedInterests.length > 0) {
-    reasons.push(`Matches ${matchedInterests.join(' & ')} interests`);
+    reasons.push(`Matches ${matchedInterests.slice(0, 3).join(' & ')}`);
   }
 
-  const userPersonality = normalizeTokens(preferences.personality);
-  const matchedPersonality = (product.personalityTags || []).filter((tag) =>
-    userPersonality.includes(tag.toLowerCase())
-  );
+  const productTraits = new Set(normalizeTokens(product.personalityTags || []));
+  const matchedPersonality = (preferences.personality || []).filter((raw) => {
+    const t = raw.trim().toLowerCase();
+    const aliases = PERSONALITY_TRAIT_MAP[t] || [t];
+    return productTraits.has(t) || aliases.some((a) => productTraits.has(a));
+  });
   if (matchedPersonality.length > 0) {
-    reasons.push(`suits a ${matchedPersonality.join(', ')} personality`);
+    reasons.push(`suits a ${matchedPersonality.slice(0, 2).join(', ')} personality`);
   }
 
   const matchedOccasion = (product.occasionTags || []).find(
     (occ) => occ.toLowerCase() === preferences.occasion.toLowerCase()
   );
   if (matchedOccasion) {
-    reasons.push(`well-suited for ${matchedOccasion}`);
+    reasons.push(`great for ${matchedOccasion}`);
+  }
+
+  if (relationshipAffinity >= 80 && preferences.relationship && preferences.relationship !== 'Other') {
+    reasons.push(`thoughtful fit for your ${preferences.relationship}`);
   }
 
   if (product.price !== null && product.price <= preferences.maxBudget) {
     if (product.price >= preferences.minBudget) {
-      reasons.push(`fits within your ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')} budget`);
+      reasons.push(
+        `fits ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}`
+      );
     } else {
-      reasons.push(`under your ₹${preferences.maxBudget.toLocaleString('en-IN')} budget ceiling`);
+      reasons.push(`under your ₹${preferences.maxBudget.toLocaleString('en-IN')} budget`);
     }
   }
 
   if (reasons.length === 0) {
-    return `Aligned across ${preferences.occasion} preferences (overall score ${Math.round(
-      0.4 * breakdown.interest +
-        0.25 * breakdown.personality +
-        0.2 * breakdown.occasion +
-        0.15 * breakdown.budget
-    )}%).`;
+    return `Aligned with your ${preferences.occasion} budget and recipient profile.`;
   }
 
   const first = reasons[0];
@@ -133,37 +460,34 @@ function buildMatchExplanation(product, preferences, breakdown) {
 
 export function scoreAndRankProducts(products, preferences, aiIntelligence = { keywords: [] }) {
   const scored = [];
+  const allowBroader = Boolean(preferences.allowBroaderSuggestions);
 
   for (const product of products) {
-    // Hard constraint: exclude verified/indicative products that exceed maxBudget
     if (product.price !== null && product.price > preferences.maxBudget) {
       continue;
     }
 
-    // Filter out items clearly mismatched for the recipient's age group
     if (!isAgeAppropriate(product, preferences)) {
       continue;
     }
 
-    const textBlob = `${product.title} ${product.description} ${product.category}`;
-
-    const interestScore = computeOverlapScore(
-      preferences.interests,
-      [...(product.interests || []), product.category],
-      aiIntelligence.keywords || [],
-      textBlob
+    const { score: interestScore, matchedInterests } = computeStrictInterestScore(
+      preferences,
+      product,
+      aiIntelligence.keywords || []
     );
 
-    const personalityScore = computeOverlapScore(
+    // STRICT INTEREST VALIDATION: Reject unrelated products unless allowBroaderSuggestions is true
+    if (!allowBroader && matchedInterests.length === 0) {
+      continue;
+    }
+
+    const personalityScore = computePersonalityScore(
       preferences.personality,
-      product.personalityTags || []
+      product,
+      preferences.relationship
     );
-
-    const occasionScore = computeOverlapScore(
-      [preferences.occasion],
-      product.occasionTags || []
-    );
-
+    const occasionScore = computeOccasionScore(preferences.occasion, product);
     const budgetScore = computeBudgetScore(
       product.price,
       product.priceStatus,
@@ -178,11 +502,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       0.15 * budgetScore;
 
     const matchScore = Math.round(Math.max(0, Math.min(100, rawFinal)));
-
-    // Only keep products with meaningful relevance (> 15)
-    if (matchScore < 15) {
-      continue;
-    }
+    const relationshipAffinity = computeRelationshipAffinity(product, preferences.relationship);
 
     const scoreBreakdown = {
       interest: interestScore,
@@ -193,12 +513,75 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
 
     scored.push({
       ...product,
+      matchedInterests,
+      primaryInterest: matchedInterests[0] || product.category,
       matchScore,
       scoreBreakdown,
-      matchExplanation: buildMatchExplanation(product, preferences, scoreBreakdown),
+      matchExplanation: buildMatchExplanation(
+        product,
+        preferences,
+        matchedInterests,
+        relationshipAffinity
+      ),
+      _relAffinity: relationshipAffinity,
     });
   }
 
-  return scored.sort((a, b) => b.matchScore - a.matchScore);
+  scored.sort((a, b) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (b._relAffinity !== a._relAffinity) return b._relAffinity - a._relAffinity;
+    return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
+  });
+
+  return scored.map(({ _relAffinity, ...clean }) => clean);
 }
 
+/**
+ * Groups scored recommendations by each selected interest (aiming for up to 6 per interest)
+ * while deduplicating products across interest sections so each card appears once.
+ */
+export function groupRecommendationsByInterest(scoredProducts, preferences, maxPerInterest = 6) {
+  const selectedInterests = preferences.interests || [];
+  const usedIds = new Set();
+
+  // Order interests with fewest matching candidates first so shared items help sparse interests too
+  const interestCandidates = selectedInterests.map((interest) => {
+    const candidates = scoredProducts.filter(
+      (item) =>
+        (item.matchedInterests || []).includes(interest) ||
+        matchProductToSingleInterest(item, interest, preferences.subInterests) > 0
+    );
+    return { interest, candidates };
+  });
+
+  const sortedOrder = [...interestCandidates].sort(
+    (a, b) => a.candidates.length - b.candidates.length
+  );
+
+  const groupedMap = new Map();
+
+  for (const { interest, candidates } of sortedOrder) {
+    const picked = [];
+    for (const item of candidates) {
+      if (usedIds.has(item.id)) continue;
+      picked.push({ ...item, primaryInterest: interest });
+      usedIds.add(item.id);
+      if (picked.length >= maxPerInterest) break;
+    }
+    groupedMap.set(interest, picked);
+  }
+
+  // Return in user's original selected interest order
+  return selectedInterests.map((interest) => {
+    const items = groupedMap.get(interest) || [];
+    return {
+      interest,
+      items,
+      count: items.length,
+      emptyReason:
+        items.length === 0
+          ? `No verified products matched "${interest}" within ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}.`
+          : null,
+    };
+  });
+}

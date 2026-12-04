@@ -1,20 +1,39 @@
 import { z } from 'zod';
 
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith('/assets/')) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Invalid product image URL or asset path.' }
+  );
+
 export const recommendRequestSchema = z
   .object({
     recipientName: z.string().max(80).optional().default(''),
     age: z.number().int().min(1).max(120).optional(),
     ageGroup: z.enum(['kids', 'teens', 'young_adults', 'adults', 'seniors']),
-    interests: z.array(z.string().min(1).max(50)).min(1, 'Select at least one interest').max(8),
+    interests: z.array(z.string().min(1).max(60)).min(1, 'Select at least one interest').max(10),
+    subInterests: z.array(z.string().min(1).max(60)).max(15).optional().default([]),
     personality: z
       .array(z.string().min(1).max(50))
       .min(1, 'Select at least one personality trait')
-      .max(5),
+      .max(8),
     relationship: z.string().min(2, 'Relationship is required').max(60),
     occasion: z.string().min(2, 'Occasion is required').max(60),
     minBudget: z.number().min(0, 'Minimum budget cannot be negative').max(1000000),
     maxBudget: z.number().positive('Maximum budget must be greater than 0').max(1000000),
     notes: z.string().max(300).optional().default(''),
+    allowBroaderSuggestions: z.boolean().optional().default(false),
   })
   .refine((data) => data.maxBudget >= data.minBudget, {
     message: 'Maximum budget must be greater than or equal to minimum budget.',
@@ -32,7 +51,8 @@ export const wishlistItemSchema = z.object({
   productId: z.string().min(1).max(120),
   title: z.string().min(2).max(200),
   description: z.string().max(600).optional().default(''),
-  imageUrl: z.string().url(),
+  imageUrl: imageUrlSchema.default('/assets/gifts/placeholder.svg'),
+  imageType: z.enum(['marketplace', 'category-illustration', 'placeholder']).optional(),
   price: z.number().nonnegative().nullable(),
   priceStatus: z.enum(['verified', 'indicative', 'unavailable']).default('verified'),
   currency: z.string().min(3).max(5).default('INR'),
@@ -91,4 +111,3 @@ export const giftCardCreateSchema = z.object({
   message: z.string().min(5).max(500),
   theme: z.enum(['terracotta-warm', 'botanical-sage', 'midnight-gold', 'berry-blush']).default('terracotta-warm'),
 });
-

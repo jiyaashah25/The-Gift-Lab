@@ -21,7 +21,8 @@ export async function getGiftCardById(req, res) {
   if (!snap.exists) {
     throw new AppError(404, 'NOT_FOUND', 'Gift card not found.');
   }
-  return sendSuccess(res, { id: snap.id, ...snap.data() });
+  const { userId: _hiddenOwnerId, ...publicCardData } = snap.data();
+  return sendSuccess(res, { id: snap.id, ...publicCardData });
 }
 
 export async function getMyGiftCards(req, res) {
@@ -29,11 +30,12 @@ export async function getMyGiftCards(req, res) {
   const snap = await db
     .collection('giftCards')
     .where('userId', '==', req.user.uid)
-    .orderBy('createdAt', 'desc')
-    .limit(20)
     .get();
 
-  const cards = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const cards = snap.docs
+    .map((doc) => ({ id: doc.id, ...doc.data() }))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 20);
   return sendSuccess(res, cards);
 }
 

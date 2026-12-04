@@ -88,7 +88,13 @@ import { firstValueFrom } from 'rxjs';
 
         <p class="mt-6 text-center text-xs text-[#453f3a]">
           Already have an account?
-          <a routerLink="/login" class="font-semibold text-[#df5b33] hover:underline">Log in</a>
+          <a
+            routerLink="/login"
+            [queryParams]="redirectParam() ? { redirect: redirectParam() } : null"
+            class="font-semibold text-[#df5b33] hover:underline"
+          >
+            Log in
+          </a>
         </p>
       </div>
     </div>
@@ -104,6 +110,7 @@ export class SignupComponent {
 
   readonly loading = signal(false);
   readonly errorMsg = signal('');
+  readonly redirectParam = signal(this.route.snapshot.queryParamMap.get('redirect'));
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],

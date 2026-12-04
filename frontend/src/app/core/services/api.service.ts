@@ -76,6 +76,7 @@ export class ApiService {
     title: string;
     description: string;
     imageUrl: string;
+    imageType?: 'marketplace' | 'category-illustration' | 'placeholder';
     price: number | null;
     priceStatus: 'verified' | 'indicative' | 'unavailable';
     currency: string;

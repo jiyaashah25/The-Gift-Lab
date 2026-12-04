@@ -1,7 +1,10 @@
 import { getDb, isFirebaseInitialized } from '../config/firebaseAdmin.js';
 import { interpretGiftPreferences } from '../services/gemini/geminiService.js';
 import { discoverProducts } from '../services/products/productDiscoveryService.js';
-import { scoreAndRankProducts } from '../services/matching/matchingEngine.js';
+import {
+  groupRecommendationsByInterest,
+  scoreAndRankProducts,
+} from '../services/matching/matchingEngine.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 export async function recommendGifts(req, res) {
@@ -10,11 +13,12 @@ export async function recommendGifts(req, res) {
   // 1. Interpret recipient preferences via Gemini AI (generates search intelligence, never fake products)
   const { intelligence, aiStatus } = await interpretGiftPreferences(preferences);
 
-  // 2. Discover real verified products via adapters + verified Firestore fallback
-  const { products, discoveryMeta } = await discoverProducts(intelligence.keywords, preferences);
+  // 2. Discover real verified products via per-interest adapters + verified Firestore fallback
+  const { products, discoveryMeta } = await discoverProducts(intelligence, preferences);
 
-  // 3. Score and rank with the custom weighted matching algorithm (40/25/20/15)
+  // 3. Score, strictly filter by selected interests, and group up to 6 per selected interest
   const recommendations = scoreAndRankProducts(products, preferences, intelligence);
+  const groupedRecommendations = groupRecommendationsByInterest(recommendations, preferences, 6);
 
   // 4. Persist search history in Firestore for authenticated user
   let searchId = null;
@@ -47,6 +51,7 @@ export async function recommendGifts(req, res) {
     preferences,
     intelligence,
     recommendations,
+    groupedRecommendations,
     meta: {
       aiStatus,
       discoveryMeta,
@@ -60,15 +65,15 @@ export async function getSearchHistory(req, res) {
   const snapshot = await db
     .collection('giftSearches')
     .where('userId', '==', req.user.uid)
-    .orderBy('createdAt', 'desc')
-    .limit(20)
     .get();
 
-  const history = snapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data(),
-  }));
+  const history = snapshot.docs
+    .map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }))
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 20);
 
   return sendSuccess(res, history);
 }
-

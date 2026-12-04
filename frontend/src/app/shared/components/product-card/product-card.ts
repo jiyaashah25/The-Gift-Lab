@@ -1,6 +1,8 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RecommendedProduct } from '../../../core/models/gift.models';
+
+const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
 
 @Component({
   selector: 'app-product-card',
@@ -12,8 +14,9 @@ import { RecommendedProduct } from '../../../core/models/gift.models';
     >
       <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#f5efe8]">
         <img
-          [src]="product().imageUrl"
+          [src]="displayImageUrl()"
           [alt]="product().title"
+          (error)="onImageError()"
           class="h-full w-full object-contain p-3"
           loading="lazy"
         />
@@ -38,6 +41,14 @@ import { RecommendedProduct } from '../../../core/models/gift.models';
         >
           {{ product().matchScore }}% Match
         </div>
+
+        @if (imageBadge()) {
+          <span
+            class="absolute right-3 bottom-2.5 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-medium text-[#786f67] shadow-2xs"
+          >
+            {{ imageBadge() }}
+          </span>
+        }
       </div>
 
       <div class="flex flex-1 flex-col p-5">
@@ -147,5 +158,28 @@ export class ProductCardComponent {
   readonly saveRequested = output<RecommendedProduct>();
 
   readonly showBreakdown = signal(false);
-}
+  readonly imageFailed = signal(false);
 
+  readonly displayImageUrl = computed(() => {
+    if (this.imageFailed()) return PLACEHOLDER_IMAGE;
+    const url = this.product().imageUrl?.trim();
+    return url || PLACEHOLDER_IMAGE;
+  });
+
+  readonly imageBadge = computed(() => {
+    if (this.imageFailed() || this.product().imageType === 'placeholder') {
+      return 'Image unavailable';
+    }
+    if (
+      this.product().imageType === 'category-illustration' ||
+      this.displayImageUrl().startsWith('/assets/gifts/')
+    ) {
+      return 'Category illustration';
+    }
+    return null;
+  });
+
+  onImageError(): void {
+    this.imageFailed.set(true);
+  }
+}

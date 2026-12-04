@@ -31,12 +31,14 @@ export interface GiftPreferences {
   age?: number;
   ageGroup: AgeGroup;
   interests: string[];
+  subInterests?: string[];
   personality: string[];
   relationship: string;
   occasion: string;
   minBudget: number;
   maxBudget: number;
   notes?: string;
+  allowBroaderSuggestions?: boolean;
 }
 
 export interface AiIntelligence {
@@ -59,6 +61,7 @@ export interface RecommendedProduct {
   title: string;
   description: string;
   imageUrl: string;
+  imageType?: 'marketplace' | 'category-illustration' | 'placeholder';
   price: number | null;
   priceStatus: 'verified' | 'indicative' | 'unavailable';
   currency: string;
@@ -74,6 +77,15 @@ export interface RecommendedProduct {
   matchScore: number;
   scoreBreakdown: ScoreBreakdown;
   matchExplanation: string;
+  matchedInterests?: string[];
+  primaryInterest?: string;
+}
+
+export interface InterestRecommendationGroup {
+  interest: string;
+  items: RecommendedProduct[];
+  count: number;
+  emptyReason: string | null;
 }
 
 export interface RecommendationMeta {
@@ -103,6 +115,7 @@ export interface RecommendationResult {
   preferences: GiftPreferences;
   intelligence: AiIntelligence;
   recommendations: RecommendedProduct[];
+  groupedRecommendations?: InterestRecommendationGroup[];
   meta: RecommendationMeta;
 }
 
@@ -131,6 +144,7 @@ export interface WishlistItem {
   title: string;
   description: string;
   imageUrl: string;
+  imageType?: 'marketplace' | 'category-illustration' | 'placeholder';
   price: number | null;
   priceStatus: 'verified' | 'indicative' | 'unavailable';
   currency: string;

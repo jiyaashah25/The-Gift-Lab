@@ -1,6 +1,62 @@
 import { env, isFlipkartConfigured } from '../../config/env.js';
 
-export async function searchFlipkartProducts(keywords, preferences) {
+async function fetchFlipkartForInterest(interest, queryTerms, preferences) {
+  const query = encodeURIComponent(queryTerms.slice(0, 2).join(' ') || interest);
+  const url = `https://affiliate-api.flipkart.net/affiliate/1.0/search.json?query=${query}&resultCount=6`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: {
+      'Fk-Affiliate-Id': env.flipkart.affiliateId,
+      'Fk-Affiliate-Token': env.flipkart.affiliateToken,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Flipkart API responded with HTTP ${response.status}`);
+  }
+
+  const json = await response.json();
+  const items = json?.products || [];
+  const nowIso = new Date().toISOString().slice(0, 10);
+
+  return items
+    .map((entry) => entry?.productBaseInfoV1)
+    .filter((info) => info?.productUrl && info?.title)
+    .map((info) => {
+      const priceAmount =
+        info?.flipkartSpecialPrice?.amount ?? info?.flipkartSellingPrice?.amount ?? null;
+      const imageUrls = info?.imageUrls || {};
+      const resolvedImage = imageUrls['400x400'] || imageUrls['200x200'] || '';
+      const imageUrl = resolvedImage || '/assets/gifts/placeholder.svg';
+
+      return {
+        id: `flipkart-${info.productId}`,
+        title: info.title,
+        description: info.productDescription || `Verified Flipkart listing for ${interest}.`,
+        category: info.categoryPath?.split('>')?.[0]?.trim() || interest,
+        interests: [interest],
+        personalityTags: preferences.personality,
+        occasionTags: [preferences.occasion],
+        minAge: 0,
+        maxAge: 120,
+        price: typeof priceAmount === 'number' ? priceAmount : null,
+        priceStatus: typeof priceAmount === 'number' ? 'verified' : 'unavailable',
+        currency: info?.flipkartSellingPrice?.currency || 'INR',
+        imageUrl,
+        imageType: resolvedImage ? 'marketplace' : 'placeholder',
+        productUrl: info.productUrl,
+        merchant: 'Flipkart',
+        availability: info.inStock ? 'in_stock' : 'check_merchant',
+        lastVerifiedAt: nowIso,
+        source: 'flipkart-api',
+      };
+    });
+}
+
+export async function searchFlipkartProducts(intelligence, preferences) {
   if (!isFlipkartConfigured()) {
     return {
       products: [],
@@ -14,68 +70,23 @@ export async function searchFlipkartProducts(keywords, preferences) {
     };
   }
 
-  const query = encodeURIComponent(keywords.slice(0, 3).join(' '));
-  const url = `https://affiliate-api.flipkart.net/affiliate/1.0/search.json?query=${query}&resultCount=8`;
-
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Fk-Affiliate-Id': env.flipkart.affiliateId,
-        'Fk-Affiliate-Token': env.flipkart.affiliateToken,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(8000),
-    });
+    const interestsToQuery = preferences.interests.slice(0, 5);
+    const batches = await Promise.all(
+      interestsToQuery.map((interest) => {
+        const terms = intelligence?.keywordsByInterest?.[interest] || [interest];
+        return fetchFlipkartForInterest(interest, terms, preferences);
+      })
+    );
 
-    if (!response.ok) {
-      throw new Error(`Flipkart API responded with HTTP ${response.status}`);
-    }
-
-    const json = await response.json();
-    const items = json?.products || [];
-    const nowIso = new Date().toISOString().slice(0, 10);
-
-    const products = items
-      .map((entry) => entry?.productBaseInfoV1)
-      .filter((info) => info?.productUrl && info?.title)
-      .map((info) => {
-        const priceAmount =
-          info?.flipkartSpecialPrice?.amount ?? info?.flipkartSellingPrice?.amount ?? null;
-        const imageUrls = info?.imageUrls || {};
-        const imageUrl =
-          imageUrls['400x400'] || imageUrls['200x200'] || '/assets/gifts/audio-tech.svg';
-
-        return {
-          id: `flipkart-${info.productId}`,
-          title: info.title,
-          description:
-            info.productDescription || 'Verified Flipkart listing matching your search keywords.',
-          category: info.categoryPath?.split('>')?.[0]?.trim() || 'General Gift',
-          interests: preferences.interests,
-          personalityTags: preferences.personality,
-          occasionTags: [preferences.occasion],
-          minAge: 0,
-          maxAge: 120,
-          price: typeof priceAmount === 'number' ? priceAmount : null,
-          priceStatus: typeof priceAmount === 'number' ? 'verified' : 'unavailable',
-          currency: info?.flipkartSellingPrice?.currency || 'INR',
-          imageUrl,
-          productUrl: info.productUrl,
-          merchant: 'Flipkart',
-          availability: info.inStock ? 'in_stock' : 'check_merchant',
-          lastVerifiedAt: nowIso,
-          source: 'flipkart-api',
-        };
-      });
-
+    const allResults = batches.flat();
     return {
-      products,
+      products: allResults,
       status: {
         provider: 'flipkart',
         configured: true,
         used: true,
-        count: products.length,
+        count: allResults.length,
         reason: null,
       },
     };
@@ -91,4 +102,3 @@ export async function searchFlipkartProducts(keywords, preferences) {
     };
   }
 }
-

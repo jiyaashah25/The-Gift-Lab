@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { DigitalGiftCard, GiftCardTheme } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
@@ -10,29 +10,56 @@ import { ToastService } from '../../core/services/toast.service';
 @Component({
   selector: 'app-gift-cards',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   template: `
     <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      @if (viewedCard(); as card) {
-        <!-- Shared Public Greeting Card View -->
+      @if (isPublicView()) {
         <div class="mx-auto max-w-2xl">
-          <div [class]="cardThemeClasses(card.theme)" class="rounded-3xl p-8 shadow-lg sm:p-12">
-            <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
-              {{ card.occasion }} Greeting
-            </p>
-            <h1 class="mt-3 font-['Fraunces'] text-3xl font-semibold sm:text-4xl">
-              Dear {{ card.recipientName }},
-            </h1>
-            <p class="mt-6 text-base leading-relaxed whitespace-pre-line sm:text-lg">
-              {{ card.message }}
-            </p>
-            <p class="mt-8 font-['Fraunces'] text-xl font-medium">
-              Warmly, {{ card.senderName }}
-            </p>
-            <p class="mt-8 border-t border-current/20 pt-4 text-[11px] opacity-75">
-              {{ card.disclaimer }}
-            </p>
-          </div>
+          @if (loadingCard()) {
+            <div class="h-72 animate-pulse rounded-3xl border border-[#e8e2da] bg-white p-10">
+              <div class="h-4 w-32 rounded bg-[#efe9e0]"></div>
+              <div class="mt-4 h-8 w-56 rounded bg-[#f5efe8]"></div>
+              <div class="mt-6 h-20 w-full rounded bg-[#f5efe8]"></div>
+            </div>
+          } @else if (cardError()) {
+            <div class="rounded-3xl border border-[#f1b8ad] bg-[#fdf2f0] p-8 text-center text-[#8c2718]">
+              <h1 class="font-['Fraunces'] text-2xl font-semibold">Gift Card Unavailable</h1>
+              <p class="mt-2 text-sm">{{ cardError() }}</p>
+              <a
+                routerLink="/"
+                class="mt-6 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#1a1816] shadow-xs"
+              >
+                Go to The Gift Lab
+              </a>
+            </div>
+          } @else if (viewedCard(); as card) {
+            <!-- Shared Public Greeting Card View -->
+            <div [class]="cardThemeClasses(card.theme) + ' rounded-3xl p-8 shadow-lg sm:p-12'">
+              <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
+                {{ card.occasion }} Greeting
+              </p>
+              <h1 class="mt-3 font-['Fraunces'] text-3xl font-semibold sm:text-4xl">
+                Dear {{ card.recipientName }},
+              </h1>
+              <p class="mt-6 text-base leading-relaxed whitespace-pre-line sm:text-lg">
+                {{ card.message }}
+              </p>
+              <p class="mt-8 font-['Fraunces'] text-xl font-medium">
+                Warmly, {{ card.senderName }}
+              </p>
+              <p class="mt-8 border-t border-current/20 pt-4 text-[11px] opacity-75">
+                {{ card.disclaimer }}
+              </p>
+            </div>
+            <div class="mt-6 text-center">
+              <a
+                [routerLink]="auth.isAuthenticated() ? '/gift-cards' : '/'"
+                class="text-xs font-semibold text-[#df5b33] hover:underline"
+              >
+                {{ auth.isAuthenticated() ? '← Back to Gift Card Studio' : 'Create your own personalized gift & card →' }}
+              </a>
+            </div>
+          }
         </div>
       } @else {
         <div class="max-w-2xl">
@@ -120,7 +147,7 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Live Preview -->
           <div class="lg:col-span-7">
             <p class="mb-2.5 text-xs font-semibold tracking-wider text-[#786f67] uppercase">Live Card Preview</p>
-            <div [class]="cardThemeClasses(form.controls.theme.value)" class="rounded-3xl p-8 shadow-md sm:p-10">
+            <div [class]="cardThemeClasses(form.controls.theme.value) + ' rounded-3xl p-8 shadow-md sm:p-10'">
               <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
                 {{ form.controls.occasion.value || 'Celebration' }} Greeting
               </p>
@@ -143,18 +170,26 @@ import { ToastService } from '../../core/services/toast.service';
                 <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Your Recent Cards</h3>
                 <div class="mt-3 space-y-2.5">
                   @for (card of myCards(); track card.id) {
-                    <div class="flex items-center justify-between gap-3 rounded-xl bg-[#faf8f5] p-3 text-sm">
-                      <div>
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#faf8f5] p-3 text-sm">
+                      <div class="min-w-0 flex-1">
                         <p class="font-semibold text-[#1a1816]">To {{ card.recipientName }} ({{ card.occasion }})</p>
                         <p class="line-clamp-1 text-xs text-[#786f67]">{{ card.message }}</p>
                       </div>
-                      <button
-                        type="button"
-                        (click)="copyShareLink(card.id)"
-                        class="shrink-0 rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#1a1816]"
-                      >
-                        Copy Link
-                      </button>
+                      <div class="flex shrink-0 items-center gap-2">
+                        <a
+                          [routerLink]="['/gift-cards', card.id]"
+                          class="rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33]"
+                        >
+                          Open ↗
+                        </a>
+                        <button
+                          type="button"
+                          (click)="copyShareLink(card.id)"
+                          class="rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#1a1816]"
+                        >
+                          Copy Link
+                        </button>
+                      </div>
                     </div>
                   }
                 </div>
@@ -169,11 +204,14 @@ import { ToastService } from '../../core/services/toast.service';
 export class GiftCardsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ApiService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
 
   readonly saving = signal(false);
+  readonly isPublicView = signal(false);
+  readonly loadingCard = signal(false);
+  readonly cardError = signal('');
   readonly viewedCard = signal<DigitalGiftCard | null>(null);
   readonly myCards = signal<DigitalGiftCard[]>([]);
 
@@ -193,23 +231,38 @@ export class GiftCardsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const cardId = this.route.snapshot.paramMap.get('id');
-    if (cardId) {
-      this.api.getGiftCardById(cardId).subscribe({
-        next: (card) => this.viewedCard.set(card),
-        error: () => this.toast.error('Gift card could not be found.'),
-      });
-      return;
-    }
+    this.route.paramMap.subscribe((params) => {
+      const cardId = params.get('id');
+      if (cardId) {
+        this.isPublicView.set(true);
+        this.loadingCard.set(true);
+        this.cardError.set('');
+        this.viewedCard.set(null);
 
-    if (this.auth.isAuthenticated()) {
-      this.api.getMyGiftCards().subscribe({
-        next: (cards) => this.myCards.set(cards),
-        error: () => {
-          // Non-blocking
-        },
-      });
-    }
+        this.api.getGiftCardById(cardId).subscribe({
+          next: (card) => {
+            this.viewedCard.set(card);
+            this.loadingCard.set(false);
+          },
+          error: (err) => {
+            const msg = err instanceof Error ? err.message : 'Gift card could not be found.';
+            this.cardError.set(msg);
+            this.loadingCard.set(false);
+          },
+        });
+        return;
+      }
+
+      this.isPublicView.set(false);
+      if (this.auth.isAuthenticated()) {
+        this.api.getMyGiftCards().subscribe({
+          next: (cards) => this.myCards.set(cards),
+          error: () => {
+            // Non-blocking
+          },
+        });
+      }
+    });
   }
 
   cardThemeClasses(theme: GiftCardTheme): string {
@@ -253,4 +306,3 @@ export class GiftCardsComponent implements OnInit {
     }
   }
 }
-

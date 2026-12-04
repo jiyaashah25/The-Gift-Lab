@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AgeGroup, GiftPreferences } from '../../core/models/gift.models';
@@ -7,10 +7,25 @@ import { ApiService } from '../../core/services/api.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
 
+interface InterestGroup {
+  group: string;
+  items: Array<{ label: string; subcategories: string[] }>;
+}
+
+interface RelationshipGroup {
+  group: string;
+  options: string[];
+}
+
+interface PersonalityGroup {
+  group: string;
+  items: Array<{ label: string; hint: string }>;
+}
+
 @Component({
   selector: 'app-gift-quiz',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FormsModule],
   template: `
     <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
       <div class="rounded-3xl border border-[#e8e2da] bg-white p-6 shadow-sm sm:p-10">
@@ -27,14 +42,14 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-8">
-          <!-- Step 1: Recipient & Age -->
+          <!-- Step 1: Recipient, Age & Relationship -->
           @if (currentStep() === 1) {
             <div>
               <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
                 Who are we shopping for?
               </h1>
               <p class="mt-1.5 text-sm text-[#453f3a]">
-                Tell us their age group and your relationship so our matches feel personal.
+                Tell us their age group and your exact relationship so gift tone and picks match naturally.
               </p>
 
               <div class="mt-6 space-y-5">
@@ -88,55 +103,178 @@ import { ToastService } from '../../core/services/toast.service';
                   </div>
                 </div>
 
+                <!-- Expanded Relationship Picker -->
                 <div>
-                  <span class="block text-xs font-semibold text-[#453f3a]">Relationship *</span>
-                  <div class="mt-2 flex flex-wrap gap-2">
-                    @for (rel of relationships; track rel) {
-                      <button
-                        type="button"
-                        (click)="form.controls.relationship.setValue(rel)"
-                        class="rounded-full border px-4 py-2 text-xs font-medium transition"
-                        [class]="
-                          form.controls.relationship.value === rel
-                            ? 'border-[#df5b33] bg-[#df5b33] text-white'
-                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                        "
-                      >
-                        {{ rel }}
-                      </button>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#453f3a]">
+                      Relationship *
+                      <span class="ml-1 font-normal text-[#786f67]">
+                        ({{ form.controls.relationship.value }})
+                      </span>
+                    </span>
+                    <input
+                      type="search"
+                      [ngModel]="relationshipQuery()"
+                      (ngModelChange)="relationshipQuery.set($event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="Filter relationships..."
+                      class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
+                    />
+                  </div>
+
+                  <div class="mt-2.5 max-h-60 space-y-3.5 overflow-y-auto rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
+                    @for (group of filteredRelationshipGroups(); track group.group) {
+                      <div>
+                        <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
+                          {{ group.group }}
+                        </p>
+                        <div class="mt-1.5 flex flex-wrap gap-1.5">
+                          @for (rel of group.options; track rel) {
+                            <button
+                              type="button"
+                              (click)="selectRelationship(rel)"
+                              class="rounded-full border px-3 py-1.5 text-xs font-medium transition"
+                              [class]="
+                                form.controls.relationship.value === rel
+                                  ? 'border-[#df5b33] bg-[#df5b33] text-white'
+                                  : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                              "
+                            >
+                              {{ rel }}
+                            </button>
+                          }
+                        </div>
+                      </div>
                     }
                   </div>
+
+                  @if (form.controls.relationship.value === 'Other') {
+                    <div class="mt-2.5">
+                      <input
+                        type="text"
+                        [ngModel]="customRelationship()"
+                        (ngModelChange)="customRelationship.set($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        placeholder="Specify relationship (optional, e.g. Neighbor, Client)..."
+                        class="w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
+                      />
+                    </div>
+                  }
                 </div>
               </div>
             </div>
           }
 
-          <!-- Step 2: Interests -->
+          <!-- Step 2: Expanded Interests & Subcategories -->
           @if (currentStep() === 2) {
             <div>
-              <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                What do they love doing?
-              </h1>
-              <p class="mt-1.5 text-sm text-[#453f3a]">
-                Pick 1 to 6 interests &amp; hobbies (Interests carry 40% of the compatibility score).
-              </p>
+              <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                <div>
+                  <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
+                    What do they love doing?
+                  </h1>
+                  <p class="mt-1.5 text-sm text-[#453f3a]">
+                    Select 1 to 8 interests (40% of compatibility score). Results stay focused strictly on these interests.
+                  </p>
+                </div>
+                <span class="shrink-0 rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
+                  {{ selectedInterests().length }} / 8 selected
+                </span>
+              </div>
 
-              <div class="mt-6 flex flex-wrap gap-2.5">
-                @for (interest of interestOptions; track interest) {
+              <!-- Search / Filter Box -->
+              <div class="mt-5 flex items-center gap-2">
+                <input
+                  type="search"
+                  [ngModel]="interestQuery()"
+                  (ngModelChange)="interestQuery.set($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                  placeholder="Search interests (e.g. coffee, anime, pets, jewellery, gaming)..."
+                  class="w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
+                />
+                @if (interestQuery()) {
                   <button
                     type="button"
-                    (click)="toggleSelection('interests', interest, 6)"
-                    class="rounded-xl border px-4 py-2.5 text-sm font-medium transition"
-                    [class]="
-                      selectedInterests().includes(interest)
-                        ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517] shadow-2xs'
-                        : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                    "
+                    (click)="interestQuery.set('')"
+                    class="shrink-0 rounded-xl border border-[#dfd7cd] px-3 py-2.5 text-xs font-semibold text-[#453f3a]"
                   >
-                    {{ interest }}
+                    Clear
                   </button>
                 }
               </div>
+
+              <!-- Selected Chips Summary -->
+              @if (selectedInterests().length > 0) {
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  @for (sel of selectedInterests(); track sel) {
+                    <button
+                      type="button"
+                      (click)="toggleSelection('interests', sel, 8)"
+                      class="rounded-full bg-[#df5b33] px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      {{ sel }} ✕
+                    </button>
+                  }
+                </div>
+              }
+
+              <!-- Grouped Interest Categories -->
+              <div class="mt-5 max-h-[22rem] space-y-5 overflow-y-auto pr-1">
+                @if (filteredInterestGroups().length === 0) {
+                  <p class="rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
+                    No interest matches "{{ interestQuery() }}". Try clearing the filter.
+                  </p>
+                } @else {
+                  @for (group of filteredInterestGroups(); track group.group) {
+                    <div>
+                      <h2 class="text-xs font-semibold tracking-wider text-[#786f67] uppercase">
+                        {{ group.group }}
+                      </h2>
+                      <div class="mt-2 flex flex-wrap gap-2">
+                        @for (item of group.items; track item.label) {
+                          <button
+                            type="button"
+                            (click)="toggleSelection('interests', item.label, 8)"
+                            class="rounded-xl border px-3.5 py-2 text-xs font-medium transition sm:text-sm"
+                            [class]="
+                              selectedInterests().includes(item.label)
+                                ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517] shadow-2xs'
+                                : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
+                            "
+                          >
+                            {{ item.label }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+
+              <!-- Optional Subcategories for Selected Interests -->
+              @if (availableSubcategories().length > 0) {
+                <div class="mt-5 rounded-2xl border border-[#eee7de] bg-[#faf8f5] p-4">
+                  <p class="text-xs font-semibold text-[#3d6b52]">
+                    Optional focus tags (refine keywords further)
+                  </p>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    @for (sub of availableSubcategories(); track sub) {
+                      <button
+                        type="button"
+                        (click)="toggleSubInterest(sub)"
+                        class="rounded-full border px-3 py-1 text-xs font-medium transition"
+                        [class]="
+                          selectedSubInterests().includes(sub)
+                            ? 'border-[#3d6b52] bg-[#3d6b52] text-white'
+                            : 'border-[#dfd7cd] bg-white text-[#453f3a] hover:bg-[#f3f7f4]'
+                        "
+                      >
+                        + {{ sub }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
 
               @if (stepError()) {
                 <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
@@ -144,33 +282,75 @@ import { ToastService } from '../../core/services/toast.service';
             </div>
           }
 
-          <!-- Step 3: Personality & Occasion -->
+          <!-- Step 3: Expanded Personality & Occasion -->
           @if (currentStep() === 3) {
             <div>
-              <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                Personality &amp; Occasion
-              </h1>
-              <p class="mt-1.5 text-sm text-[#453f3a]">
-                Select up to 4 personality traits and the occasion you are celebrating.
-              </p>
-
-              <div class="mt-6 space-y-6">
+              <div class="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <span class="block text-xs font-semibold text-[#453f3a]">Personality Traits (1–4) *</span>
-                  <div class="mt-2.5 flex flex-wrap gap-2.5">
-                    @for (trait of personalityOptions; track trait) {
-                      <button
-                        type="button"
-                        (click)="toggleSelection('personality', trait, 4)"
-                        class="rounded-xl border px-4 py-2 text-sm font-medium transition"
-                        [class]="
-                          selectedPersonality().includes(trait)
-                            ? 'border-[#3d6b52] bg-[#f3f7f4] font-semibold text-[#224733]'
-                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                        "
-                      >
-                        {{ trait }}
-                      </button>
+                  <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
+                    Personality &amp; Occasion
+                  </h1>
+                  <p class="mt-1.5 text-sm text-[#453f3a]">
+                    Pick 1 to 6 personality traits and the occasion you are celebrating.
+                  </p>
+                </div>
+                <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-semibold text-[#224733]">
+                  {{ selectedPersonality().length }} / 6 traits
+                </span>
+              </div>
+
+              <div class="mt-5 space-y-6">
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[#453f3a]">Personality Traits *</span>
+                    <input
+                      type="search"
+                      [ngModel]="personalityQuery()"
+                      (ngModelChange)="personalityQuery.set($event)"
+                      [ngModelOptions]="{ standalone: true }"
+                      placeholder="Filter traits (e.g. romantic, bookworm, calm)..."
+                      class="w-56 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#3d6b52] focus:bg-white"
+                    />
+                  </div>
+
+                  @if (selectedPersonality().length > 0) {
+                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                      @for (trait of selectedPersonality(); track trait) {
+                        <button
+                          type="button"
+                          (click)="toggleSelection('personality', trait, 6)"
+                          class="rounded-full bg-[#3d6b52] px-3 py-1 text-xs font-semibold text-white"
+                        >
+                          {{ trait }} ✕
+                        </button>
+                      }
+                    </div>
+                  }
+
+                  <div class="mt-3 max-h-64 space-y-4 overflow-y-auto rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
+                    @for (group of filteredPersonalityGroups(); track group.group) {
+                      <div>
+                        <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
+                          {{ group.group }}
+                        </p>
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                          @for (trait of group.items; track trait.label) {
+                            <button
+                              type="button"
+                              (click)="toggleSelection('personality', trait.label, 6)"
+                              class="rounded-xl border px-3 py-2 text-left transition"
+                              [class]="
+                                selectedPersonality().includes(trait.label)
+                                  ? 'border-[#3d6b52] bg-[#f3f7f4] text-[#224733]'
+                                  : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                              "
+                            >
+                              <span class="block text-xs font-semibold">{{ trait.label }}</span>
+                              <span class="block text-[11px] text-[#786f67]">{{ trait.hint }}</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
                     }
                   </div>
                 </div>
@@ -264,6 +444,18 @@ import { ToastService } from '../../core/services/toast.service';
                 ></textarea>
               </div>
 
+              <label class="mt-4 flex items-start gap-2.5 rounded-xl border border-[#eee7de] bg-[#faf8f5] p-3 text-xs text-[#453f3a]">
+                <input
+                  type="checkbox"
+                  formControlName="allowBroaderSuggestions"
+                  class="mt-0.5 h-4 w-4 accent-[#3d6b52]"
+                />
+                <span>
+                  <strong class="text-[#1a1816]">Allow broader complementary suggestions</strong>
+                  (Leave unchecked to strictly show gifts matching your selected interests only.)
+                </span>
+              </label>
+
               @if (stepError()) {
                 <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
               }
@@ -324,6 +516,10 @@ export class GiftQuizComponent {
   readonly currentStep = signal(1);
   readonly submitting = signal(false);
   readonly stepError = signal('');
+  readonly interestQuery = signal('');
+  readonly relationshipQuery = signal('');
+  readonly personalityQuery = signal('');
+  readonly customRelationship = signal('');
   readonly progressPercent = computed(() => Math.round((this.currentStep() / 4) * 100));
 
   readonly ageGroups: Array<{ value: AgeGroup; label: string; range: string }> = [
@@ -334,40 +530,147 @@ export class GiftQuizComponent {
     { value: 'seniors', label: 'Senior', range: '60+ yrs' },
   ];
 
-  readonly relationships = [
-    'Best Friend',
-    'Partner / Spouse',
-    'Sibling',
-    'Parent',
-    'Colleague',
-    'Mentor / Teacher',
-    'Other',
+  readonly relationshipGroups: RelationshipGroup[] = [
+    {
+      group: 'Immediate Family',
+      options: ['Mother', 'Father', 'Sister', 'Brother', 'Daughter', 'Son'],
+    },
+    {
+      group: 'Partner & Romance',
+      options: ['Wife', 'Husband', 'Girlfriend', 'Boyfriend', 'Fiancé / Fiancée', 'Partner'],
+    },
+    {
+      group: 'Extended Family',
+      options: [
+        'Grandmother',
+        'Grandfather',
+        'Aunt',
+        'Uncle',
+        'Cousin',
+        'Female Cousin',
+        'Male Cousin',
+        'Niece',
+        'Nephew',
+      ],
+    },
+    {
+      group: 'Friends',
+      options: ['Best Friend', 'Close Friend', 'Friend', 'Female Friend', 'Male Friend'],
+    },
+    {
+      group: 'Work, School & Daily Life',
+      options: ['Colleague', 'Boss', 'Mentor', 'Teacher', 'Classmate', 'Roommate', 'Other'],
+    },
   ];
 
-  readonly interestOptions = [
-    'Technology',
-    'Fashion',
-    'Beauty',
-    'Books',
-    'Gaming',
-    'Sports',
-    'Art',
-    'Music',
-    'Travel',
-    'Fitness',
-    'Photography',
-    'Home decor',
+  readonly interestGroups: InterestGroup[] = [
+    {
+      group: 'Tech, Gaming & Screen',
+      items: [
+        { label: 'Technology and Gadgets', subcategories: ['Audio & ANC', 'Smartwatches', 'Power Banks', 'Desk Gear'] },
+        { label: 'Gaming', subcategories: ['Gaming Headsets', 'Mechanical Keyboards', 'Gaming Mice', 'Console Controllers'] },
+        { label: 'Movies and Entertainment', subcategories: ['Streaming Devices', 'Home Projectors', 'Game Nights'] },
+        { label: 'Anime and Pop Culture', subcategories: ['Manga', 'Collectibles'] },
+        { label: 'Cars and Automobiles', subcategories: ['Car Gadgets', 'Road Trip Gear'] },
+      ],
+    },
+    {
+      group: 'Style, Beauty & Luxury',
+      items: [
+        { label: 'Fashion and Accessories', subcategories: ['Watches', 'Backpacks & Bags'] },
+        { label: 'Beauty and Skincare', subcategories: ['Clean Skincare', 'Ayurvedic Self-Care'] },
+        { label: 'Makeup', subcategories: ['Lip & Cheek Combos', 'Eye Makeup'] },
+        { label: 'Jewellery', subcategories: ['Sterling Silver', 'Minimalist Pendants'] },
+        { label: 'Luxury and Lifestyle', subcategories: ['Premium Gift Boxes', 'Elevated Classics'] },
+      ],
+    },
+    {
+      group: 'Creative, Books & Keepsakes',
+      items: [
+        { label: 'Books and Literature', subcategories: ['Self-Growth', 'Mindfulness', 'Finance & Mindset', 'Manga'] },
+        { label: 'Art and Creativity', subcategories: ['Sketching', 'Botanical Building'] },
+        { label: 'Music and Instruments', subcategories: ['ANC Headphones', 'Portable Speakers', 'Earbuds & Neckbands'] },
+        { label: 'Photography', subcategories: ['Instant Cameras', 'Tripods & Mounts', 'Studio & Ring Lights', 'Photo Film'] },
+        { label: 'Stationery', subcategories: ['Fine Pens', 'Artist Sketchbooks'] },
+        { label: 'DIY and Crafts', subcategories: ['Model Kits', 'Sketch & Craft'] },
+        { label: 'Personalised Gifts', subcategories: ['Photo Keepsakes', 'Meaningful Tokens'] },
+      ],
+    },
+    {
+      group: 'Lifestyle, Food & Outdoors',
+      items: [
+        { label: 'Fitness and Sports', subcategories: ['Yoga & Mobility', 'Racket Sports', 'Fitness Wearables'] },
+        { label: 'Travel and Adventure', subcategories: ['Daypacks', 'Portable Power & Sound'] },
+        { label: 'Food and Cooking', subcategories: ['Kitchen Appliances', 'Chocolates & Gourmet'] },
+        { label: 'Coffee and Tea', subcategories: ['French Press Coffee', 'Artisanal Loose-Leaf Tea'] },
+        { label: 'Home Decor', subcategories: ['Indoor Plants', 'Desk Decor', 'Home Entertainment'] },
+        { label: 'Gardening and Nature', subcategories: ['Indoor Air Plants', 'Botanical Sets'] },
+        { label: 'Pets', subcategories: ['Dog Toys & Comfort', 'Pet Care'] },
+        { label: 'Experiences and Activities', subcategories: ['Outdoor Sound', 'Board Games', 'Instant Photos'] },
+      ],
+    },
   ];
 
-  readonly personalityOptions = [
-    'Creative',
-    'Practical',
-    'Adventurous',
-    'Minimalist',
-    'Sentimental',
-    'Trendy',
-    'Introverted',
-    'Extroverted',
+  readonly personalityGroups: PersonalityGroup[] = [
+    {
+      group: 'Creative & Aesthetic',
+      items: [
+        { label: 'Creative', hint: 'Loves making, designing, or expressing ideas' },
+        { label: 'Artistic', hint: 'Drawn to visual beauty, art, and craft' },
+        { label: 'Fashion-conscious', hint: 'Cares about personal style and aesthetics' },
+        { label: 'Trendy', hint: 'Enjoys current releases and modern design' },
+        { label: 'Beauty enthusiast', hint: 'Enjoys skincare, makeup, and self-care' },
+        { label: 'DIY enthusiast', hint: 'Likes hands-on building and crafting' },
+        { label: 'Luxury-loving', hint: 'Appreciates premium finishes and gift sets' },
+        { label: 'Minimalist', hint: 'Prefers clean, clutter-free essentials' },
+      ],
+    },
+    {
+      group: 'Interests & Passions',
+      items: [
+        { label: 'Tech-savvy', hint: 'Always excited by smart gadgets and gear' },
+        { label: 'Gamer', hint: 'Loves console, PC, or tabletop gaming' },
+        { label: 'Bookworm', hint: 'Never without a book or reading list' },
+        { label: 'Music lover', hint: 'Lives with headphones or speakers on' },
+        { label: 'Foodie', hint: 'Enjoys gourmet flavors, coffee, tea, or cooking' },
+        { label: 'Travel enthusiast', hint: 'Always planning the next trip or getaway' },
+        { label: 'Nature lover', hint: 'Finds joy in plants, outdoors, and greenery' },
+        { label: 'Fitness enthusiast', hint: 'Prioritizes workouts, yoga, and wellness' },
+        { label: 'Sporty', hint: 'Active and loves playing sports' },
+        { label: 'Collector', hint: 'Treasures editions, series, and keepsakes' },
+      ],
+    },
+    {
+      group: 'Social & Energy',
+      items: [
+        { label: 'Introverted', hint: 'Recharges with quiet, solo activities' },
+        { label: 'Extroverted', hint: 'Energized by friends, parties, and groups' },
+        { label: 'Social butterfly', hint: 'Loves hosting and group hangouts' },
+        { label: 'Homebody', hint: 'Happiest making home cozy and inviting' },
+        { label: 'Adventurous', hint: 'Seeks thrills, outdoors, and new places' },
+        { label: 'Experience-seeker', hint: 'Prefers memories and activities over clutter' },
+        { label: 'Spontaneous', hint: 'Loves surprises and unplanned fun' },
+        { label: 'Playful', hint: 'Lighthearted and young at heart' },
+        { label: 'Funny', hint: 'Appreciates humor and witty moments' },
+        { label: 'Competitive', hint: 'Enjoys challenges, games, and winning' },
+      ],
+    },
+    {
+      group: 'Mindset & Values',
+      items: [
+        { label: 'Practical', hint: 'Values useful items used every day' },
+        { label: 'Organised', hint: 'Loves neat setups, planners, and structure' },
+        { label: 'Ambitious', hint: 'Driven toward career or personal goals' },
+        { label: 'Intellectual', hint: 'Enjoys deep ideas, learning, and strategy' },
+        { label: 'Curious', hint: 'Always exploring new skills and topics' },
+        { label: 'Sentimental', hint: 'Treasures emotional meaning and memories' },
+        { label: 'Romantic', hint: 'Appreciates heartfelt, affectionate gestures' },
+        { label: 'Traditional', hint: 'Values timeless classics and heritage' },
+        { label: 'Calm', hint: 'Drawn to peaceful, mindful, soothing gifts' },
+        { label: 'Spiritual', hint: 'Mindful, reflective, and inner-peace oriented' },
+        { label: 'Eco-conscious', hint: 'Prefers sustainable, natural, lasting choices' },
+      ],
+    },
   ];
 
   readonly occasionOptions = [
@@ -394,15 +697,83 @@ export class GiftQuizComponent {
     ageGroup: ['young_adults' as AgeGroup, Validators.required],
     relationship: ['Best Friend', Validators.required],
     interests: [[] as string[], Validators.required],
+    subInterests: [[] as string[]],
     personality: [[] as string[], Validators.required],
     occasion: ['Birthday', Validators.required],
     minBudget: [500, [Validators.required, Validators.min(0)]],
     maxBudget: [8000, [Validators.required, Validators.min(100)]],
     notes: [''],
+    allowBroaderSuggestions: [false],
   });
+
+  readonly filteredRelationshipGroups = computed(() => {
+    const q = this.relationshipQuery().trim().toLowerCase();
+    if (!q) return this.relationshipGroups;
+    return this.relationshipGroups
+      .map((g) => ({
+        group: g.group,
+        options: g.options.filter((opt) => opt.toLowerCase().includes(q)),
+      }))
+      .filter((g) => g.options.length > 0);
+  });
+
+  readonly filteredInterestGroups = computed(() => {
+    const q = this.interestQuery().trim().toLowerCase();
+    if (!q) return this.interestGroups;
+
+    return this.interestGroups
+      .map((group) => ({
+        group: group.group,
+        items: group.items.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            item.subcategories.some((sub) => sub.toLowerCase().includes(q))
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  });
+
+  readonly filteredPersonalityGroups = computed(() => {
+    const q = this.personalityQuery().trim().toLowerCase();
+    if (!q) return this.personalityGroups;
+
+    return this.personalityGroups
+      .map((group) => ({
+        group: group.group,
+        items: group.items.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  });
+
+  readonly availableSubcategories = computed(() => {
+    const selected = new Set(this.selectedInterests());
+    const subs = new Set<string>();
+    for (const group of this.interestGroups) {
+      for (const item of group.items) {
+        if (selected.has(item.label)) {
+          for (const sub of item.subcategories) subs.add(sub);
+        }
+      }
+    }
+    return Array.from(subs);
+  });
+
+  selectRelationship(rel: string): void {
+    this.form.controls.relationship.setValue(rel);
+    if (rel !== 'Other') {
+      this.customRelationship.set('');
+    }
+  }
 
   selectedInterests(): string[] {
     return this.form.controls.interests.value || [];
+  }
+
+  selectedSubInterests(): string[] {
+    return this.form.controls.subInterests.value || [];
   }
 
   selectedPersonality(): string[] {
@@ -422,6 +793,24 @@ export class GiftQuizComponent {
       return;
     }
     this.form.controls[field].setValue(current);
+
+    if (field === 'interests') {
+      const validSubs = new Set(this.availableSubcategories());
+      this.form.controls.subInterests.setValue(
+        this.selectedSubInterests().filter((sub) => validSubs.has(sub))
+      );
+    }
+  }
+
+  toggleSubInterest(sub: string): void {
+    const current = [...this.selectedSubInterests()];
+    const index = current.indexOf(sub);
+    if (index >= 0) {
+      current.splice(index, 1);
+    } else if (current.length < 10) {
+      current.push(sub);
+    }
+    this.form.controls.subInterests.setValue(current);
   }
 
   applyBudgetPreset(min: number, max: number): void {
@@ -461,17 +850,24 @@ export class GiftQuizComponent {
       return;
     }
 
+    const resolvedRelationship =
+      raw.relationship === 'Other' && this.customRelationship().trim().length >= 2
+        ? this.customRelationship().trim()
+        : raw.relationship || 'Friend';
+
     const payload: GiftPreferences = {
       recipientName: raw.recipientName?.trim() || '',
       age: raw.age ? Number(raw.age) : undefined,
       ageGroup: raw.ageGroup || 'young_adults',
       interests: raw.interests || [],
+      subInterests: raw.subInterests || [],
       personality: raw.personality || [],
-      relationship: raw.relationship || 'Friend',
+      relationship: resolvedRelationship,
       occasion: raw.occasion || 'Birthday',
       minBudget: minB,
       maxBudget: maxB,
       notes: raw.notes?.trim() || '',
+      allowBroaderSuggestions: Boolean(raw.allowBroaderSuggestions),
     };
 
     this.submitting.set(true);
@@ -489,4 +885,3 @@ export class GiftQuizComponent {
     }
   }
 }
-
