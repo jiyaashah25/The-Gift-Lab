@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { env, isGeminiConfigured } from '../../config/env.js';
 
 const geminiOutputSchema = z.object({
-  categories: z.array(z.string().min(1)).min(1).max(10),
-  productTypes: z.array(z.string().min(1)).min(1).max(12),
-  keywords: z.array(z.string().min(1)).min(1).max(16),
-  keywordsByInterest: z.record(z.array(z.string().min(1)).min(1).max(5)).optional().default({}),
-  considerations: z.array(z.string().min(1)).min(1).max(6),
-  reasoning: z.string().min(5).max(500),
+  categories: z.array(z.string().min(1)).min(1),
+  productTypes: z.array(z.string().min(1)).min(1),
+  keywords: z.array(z.string().min(1)).min(1),
+  keywordsByInterest: z.record(z.array(z.string().min(1)).min(1)).optional().default({}),
+  considerations: z.array(z.string().min(1)).min(1),
+  reasoning: z.string().min(5).max(800),
 });
 
 const responseJsonSchema = {
@@ -67,16 +67,16 @@ function buildDeterministicFallback(preferences, reason) {
   return {
     intelligence: {
       categories: preferences.interests,
-      productTypes: (preferences.subInterests?.length ? preferences.subInterests : preferences.interests)
-        .slice(0, 8)
-        .map((item) => `${item} essentials`),
-      keywords: Array.from(new Set(allKeywords)).slice(0, 14),
+      productTypes: (preferences.subInterests?.length ? preferences.subInterests : preferences.interests).map(
+        (item) => `${item} essentials`
+      ),
+      keywords: Array.from(new Set(allKeywords)),
       keywordsByInterest,
       considerations: [
         `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
-        `Tailor tone for a ${preferences.relationship} with ${preferences.personality.slice(0, 3).join(', ')} traits celebrating ${preferences.occasion}.`,
+        `Tailor tone for a ${preferences.gender || 'recipient'} ${preferences.relationship} with ${preferences.personality.join(', ')} traits celebrating ${preferences.occasion}.`,
       ],
-      reasoning: `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} (${preferences.personality.slice(0, 3).join(', ')}) on ${preferences.occasion}.`,
+      reasoning: `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
     },
     aiStatus: {
       provider: 'deterministic-fallback',
@@ -112,10 +112,12 @@ STRICT RULES:
 - DO NOT invent specific fictional products, prices, availability, or URLs.
 ${scopeRule}
 - Keep keywords practical for searching real retail marketplaces (Amazon India / Flipkart), and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
-- Reflect the recipient's relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
+- Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
+- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests.
 
 Recipient Profile:
 - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
+- Recipient Gender: ${preferences.gender}
 - Selected Interests (MUST respect): ${preferences.interests.join(', ')}${subInterestsLine}
 - Personality Traits: ${preferences.personality.join(', ')}
 - Relationship to Giver: ${preferences.relationship}

@@ -45,8 +45,11 @@ type ViewMode = 'grouped' | 'all';
                 ({{ result()!.preferences.occasion }})
               </h1>
               <p class="mt-1 text-xs font-medium text-[#786f67]">
-                Relationship: {{ result()!.preferences.relationship }} • Traits:
-                {{ result()!.preferences.personality.join(', ') }} • Budget:
+                Relationship: {{ result()!.preferences.relationship }}
+                @if (result()!.preferences.gender) {
+                  • Gender: {{ result()!.preferences.gender }}
+                }
+                • Traits: {{ result()!.preferences.personality.join(', ') }} • Budget:
                 ₹{{ result()!.preferences.minBudget }}–₹{{ result()!.preferences.maxBudget }}
               </p>
               <p class="mt-2.5 max-w-3xl text-sm leading-relaxed text-[#453f3a]">

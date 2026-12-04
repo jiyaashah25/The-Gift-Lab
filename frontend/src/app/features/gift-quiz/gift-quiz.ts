@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AgeGroup, GiftPreferences } from '../../core/models/gift.models';
+import { AgeGroup, GiftPreferences, RecipientGender } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -103,52 +104,92 @@ interface PersonalityGroup {
                   </div>
                 </div>
 
-                <!-- Expanded Relationship Picker -->
+                <!-- Compulsory Gender Selector (3 exact options) -->
+                <div>
+                  <span class="block text-xs font-semibold text-[#453f3a]">
+                    What is the recipient's gender? *
+                  </span>
+                  <div class="mt-2 grid grid-cols-3 gap-2.5">
+                    @for (option of genderOptions; track option) {
+                      <button
+                        type="button"
+                        (click)="selectGender(option)"
+                        class="rounded-xl border px-3 py-2.5 text-center text-xs font-medium transition"
+                        [class]="
+                          formValues().gender === option
+                            ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517]'
+                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
+                        "
+                      >
+                        {{ option }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Expanded Relationship Picker (No Scroll) -->
                 <div>
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-semibold text-[#453f3a]">
                       Relationship *
                       <span class="ml-1 font-normal text-[#786f67]">
-                        ({{ form.controls.relationship.value }})
+                        ({{ formValues().relationship }})
                       </span>
                     </span>
-                    <input
-                      type="search"
-                      [ngModel]="relationshipQuery()"
-                      (ngModelChange)="relationshipQuery.set($event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      placeholder="Filter relationships..."
-                      class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
-                    />
+                    <div class="flex items-center gap-1.5">
+                      <input
+                        type="search"
+                        [ngModel]="relationshipQuery()"
+                        (ngModelChange)="relationshipQuery.set($event)"
+                        [ngModelOptions]="{ standalone: true }"
+                        placeholder="Filter relationships..."
+                        class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
+                      />
+                      @if (relationshipQuery()) {
+                        <button
+                          type="button"
+                          (click)="relationshipQuery.set('')"
+                          class="rounded-lg border border-[#dfd7cd] px-2 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
+                        >
+                          Clear
+                        </button>
+                      }
+                    </div>
                   </div>
 
-                  <div class="mt-2.5 max-h-60 space-y-3.5 overflow-y-auto rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
-                    @for (group of filteredRelationshipGroups(); track group.group) {
-                      <div>
-                        <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
-                          {{ group.group }}
-                        </p>
-                        <div class="mt-1.5 flex flex-wrap gap-1.5">
-                          @for (rel of group.options; track rel) {
-                            <button
-                              type="button"
-                              (click)="selectRelationship(rel)"
-                              class="rounded-full border px-3 py-1.5 text-xs font-medium transition"
-                              [class]="
-                                form.controls.relationship.value === rel
-                                  ? 'border-[#df5b33] bg-[#df5b33] text-white'
-                                  : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
-                              "
-                            >
-                              {{ rel }}
-                            </button>
-                          }
+                  <div class="mt-2.5 space-y-3.5 rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
+                    @if (filteredRelationshipGroups().length === 0) {
+                      <p class="text-xs text-[#786f67]">
+                        No relationships match "{{ relationshipQuery() }}".
+                      </p>
+                    } @else {
+                      @for (group of filteredRelationshipGroups(); track group.group) {
+                        <div>
+                          <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
+                            {{ group.group }}
+                          </p>
+                          <div class="mt-1.5 flex flex-wrap gap-1.5">
+                            @for (rel of group.options; track rel) {
+                              <button
+                                type="button"
+                                (click)="selectRelationship(rel)"
+                                class="rounded-full border px-3 py-1.5 text-xs font-medium transition"
+                                [class]="
+                                  formValues().relationship === rel
+                                    ? 'border-[#df5b33] bg-[#df5b33] text-white'
+                                    : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                                "
+                              >
+                                {{ rel }}
+                              </button>
+                            }
+                          </div>
                         </div>
-                      </div>
+                      }
                     }
                   </div>
 
-                  @if (form.controls.relationship.value === 'Other') {
+                  @if (formValues().relationship === 'Other') {
                     <div class="mt-2.5">
                       <input
                         type="text"
@@ -162,10 +203,14 @@ interface PersonalityGroup {
                   }
                 </div>
               </div>
+
+              @if (stepError()) {
+                <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
+              }
             </div>
           }
 
-          <!-- Step 2: Expanded Interests & Subcategories -->
+          <!-- Step 2: Unlimited Interests & Subcategories (Original Chip Format, No Scroll) -->
           @if (currentStep() === 2) {
             <div>
               <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -174,23 +219,23 @@ interface PersonalityGroup {
                     What do they love doing?
                   </h1>
                   <p class="mt-1.5 text-sm text-[#453f3a]">
-                    Select 1 to 8 interests (40% of compatibility score). Results stay focused strictly on these interests.
+                    Select as many interests as fit (40% of compatibility score). Results stay focused strictly on these interests.
                   </p>
                 </div>
                 <span class="shrink-0 rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
-                  {{ selectedInterests().length }} / 8 selected
+                  {{ selectedInterests().length }} selected
                 </span>
               </div>
 
-              <!-- Search / Filter Box -->
-              <div class="mt-5 flex items-center gap-2">
+              <!-- Search / Filter Box + Bulk Actions -->
+              <div class="mt-5 flex flex-wrap items-center gap-2">
                 <input
                   type="search"
                   [ngModel]="interestQuery()"
                   (ngModelChange)="interestQuery.set($event)"
                   [ngModelOptions]="{ standalone: true }"
                   placeholder="Search interests (e.g. coffee, anime, pets, jewellery, gaming)..."
-                  class="w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
+                  class="min-w-[12rem] flex-1 rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
                 />
                 @if (interestQuery()) {
                   <button
@@ -201,6 +246,22 @@ interface PersonalityGroup {
                     Clear
                   </button>
                 }
+                <button
+                  type="button"
+                  (click)="selectAllInterests()"
+                  class="shrink-0 rounded-xl border border-[#df5b33]/40 bg-[#fdf5f2] px-3 py-2.5 text-xs font-semibold text-[#a53517] hover:bg-[#fae8e2]"
+                >
+                  Select All
+                </button>
+                @if (selectedInterests().length > 0) {
+                  <button
+                    type="button"
+                    (click)="clearAllInterests()"
+                    class="shrink-0 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2.5 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
+                  >
+                    Clear All
+                  </button>
+                }
               </div>
 
               <!-- Selected Chips Summary -->
@@ -209,7 +270,7 @@ interface PersonalityGroup {
                   @for (sel of selectedInterests(); track sel) {
                     <button
                       type="button"
-                      (click)="toggleSelection('interests', sel, 8)"
+                      (click)="toggleSelection('interests', sel)"
                       class="rounded-full bg-[#df5b33] px-3 py-1 text-xs font-semibold text-white"
                     >
                       {{ sel }} ✕
@@ -218,8 +279,8 @@ interface PersonalityGroup {
                 </div>
               }
 
-              <!-- Grouped Interest Categories -->
-              <div class="mt-5 max-h-[22rem] space-y-5 overflow-y-auto pr-1">
+              <!-- Grouped Interest Categories (Original Chip Format, No Scroll) -->
+              <div class="mt-5 space-y-5">
                 @if (filteredInterestGroups().length === 0) {
                   <p class="rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
                     No interest matches "{{ interestQuery() }}". Try clearing the filter.
@@ -234,7 +295,7 @@ interface PersonalityGroup {
                         @for (item of group.items; track item.label) {
                           <button
                             type="button"
-                            (click)="toggleSelection('interests', item.label, 8)"
+                            (click)="toggleSelection('interests', item.label)"
                             class="rounded-xl border px-3.5 py-2 text-xs font-medium transition sm:text-sm"
                             [class]="
                               selectedInterests().includes(item.label)
@@ -254,9 +315,29 @@ interface PersonalityGroup {
               <!-- Optional Subcategories for Selected Interests -->
               @if (availableSubcategories().length > 0) {
                 <div class="mt-5 rounded-2xl border border-[#eee7de] bg-[#faf8f5] p-4">
-                  <p class="text-xs font-semibold text-[#3d6b52]">
-                    Optional focus tags (refine keywords further)
-                  </p>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-[#3d6b52]">
+                      Optional focus tags (refine keywords further)
+                    </p>
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="selectAllSubInterests()"
+                        class="rounded-lg border border-[#3d6b52]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#224733] hover:bg-[#f3f7f4]"
+                      >
+                        Select All
+                      </button>
+                      @if (selectedSubInterests().length > 0) {
+                        <button
+                          type="button"
+                          (click)="clearAllSubInterests()"
+                          class="rounded-lg border border-[#dfd7cd] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
+                        >
+                          Clear All
+                        </button>
+                      }
+                    </div>
+                  </div>
                   <div class="mt-2 flex flex-wrap gap-2">
                     @for (sub of availableSubcategories(); track sub) {
                       <button
@@ -282,7 +363,7 @@ interface PersonalityGroup {
             </div>
           }
 
-          <!-- Step 3: Expanded Personality & Occasion -->
+          <!-- Step 3: Expanded Personality & Occasion (Original 2-Col Format, No Scroll) -->
           @if (currentStep() === 3) {
             <div>
               <div class="flex flex-wrap items-end justify-between gap-2">
@@ -291,26 +372,51 @@ interface PersonalityGroup {
                     Personality &amp; Occasion
                   </h1>
                   <p class="mt-1.5 text-sm text-[#453f3a]">
-                    Pick 1 to 6 personality traits and the occasion you are celebrating.
+                    Pick all personality traits that describe them and the occasion you are celebrating.
                   </p>
                 </div>
                 <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-semibold text-[#224733]">
-                  {{ selectedPersonality().length }} / 6 traits
+                  {{ selectedPersonality().length }} selected
                 </span>
               </div>
 
               <div class="mt-5 space-y-6">
                 <div>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[#453f3a]">Personality Traits *</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="mr-auto text-xs font-semibold text-[#453f3a]">Personality Traits *</span>
                     <input
                       type="search"
                       [ngModel]="personalityQuery()"
                       (ngModelChange)="personalityQuery.set($event)"
                       [ngModelOptions]="{ standalone: true }"
                       placeholder="Filter traits (e.g. romantic, bookworm, calm)..."
-                      class="w-56 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#3d6b52] focus:bg-white"
+                      class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#3d6b52] focus:bg-white sm:w-56"
                     />
+                    @if (personalityQuery()) {
+                      <button
+                        type="button"
+                        (click)="personalityQuery.set('')"
+                        class="rounded-lg border border-[#dfd7cd] px-2 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
+                      >
+                        Clear
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      (click)="selectAllPersonalities()"
+                      class="rounded-lg border border-[#3d6b52]/40 bg-[#f3f7f4] px-2.5 py-1 text-xs font-semibold text-[#224733] hover:bg-[#e5efe8]"
+                    >
+                      Select All
+                    </button>
+                    @if (selectedPersonality().length > 0) {
+                      <button
+                        type="button"
+                        (click)="clearAllPersonalities()"
+                        class="rounded-lg border border-[#dfd7cd] bg-white px-2.5 py-1 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
+                      >
+                        Clear All
+                      </button>
+                    }
                   </div>
 
                   @if (selectedPersonality().length > 0) {
@@ -318,7 +424,7 @@ interface PersonalityGroup {
                       @for (trait of selectedPersonality(); track trait) {
                         <button
                           type="button"
-                          (click)="toggleSelection('personality', trait, 6)"
+                          (click)="toggleSelection('personality', trait)"
                           class="rounded-full bg-[#3d6b52] px-3 py-1 text-xs font-semibold text-white"
                         >
                           {{ trait }} ✕
@@ -327,30 +433,36 @@ interface PersonalityGroup {
                     </div>
                   }
 
-                  <div class="mt-3 max-h-64 space-y-4 overflow-y-auto rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
-                    @for (group of filteredPersonalityGroups(); track group.group) {
-                      <div>
-                        <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
-                          {{ group.group }}
-                        </p>
-                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                          @for (trait of group.items; track trait.label) {
-                            <button
-                              type="button"
-                              (click)="toggleSelection('personality', trait.label, 6)"
-                              class="rounded-xl border px-3 py-2 text-left transition"
-                              [class]="
-                                selectedPersonality().includes(trait.label)
-                                  ? 'border-[#3d6b52] bg-[#f3f7f4] text-[#224733]'
-                                  : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
-                              "
-                            >
-                              <span class="block text-xs font-semibold">{{ trait.label }}</span>
-                              <span class="block text-[11px] text-[#786f67]">{{ trait.hint }}</span>
-                            </button>
-                          }
+                  <div class="mt-3 space-y-4 rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
+                    @if (filteredPersonalityGroups().length === 0) {
+                      <p class="text-xs text-[#786f67]">
+                        No traits match "{{ personalityQuery() }}".
+                      </p>
+                    } @else {
+                      @for (group of filteredPersonalityGroups(); track group.group) {
+                        <div>
+                          <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
+                            {{ group.group }}
+                          </p>
+                          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            @for (trait of group.items; track trait.label) {
+                              <button
+                                type="button"
+                                (click)="toggleSelection('personality', trait.label)"
+                                class="rounded-xl border px-3 py-2 text-left transition"
+                                [class]="
+                                  selectedPersonality().includes(trait.label)
+                                    ? 'border-[#3d6b52] bg-[#f3f7f4] text-[#224733]'
+                                    : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                                "
+                              >
+                                <span class="block text-xs font-semibold">{{ trait.label }}</span>
+                                <span class="block text-[11px] text-[#786f67]">{{ trait.hint }}</span>
+                              </button>
+                            }
+                          </div>
                         </div>
-                      </div>
+                      }
                     }
                   </div>
                 </div>
@@ -530,6 +642,8 @@ export class GiftQuizComponent {
     { value: 'seniors', label: 'Senior', range: '60+ yrs' },
   ];
 
+  readonly genderOptions: RecipientGender[] = ['Male', 'Female', 'Other'];
+
   readonly relationshipGroups: RelationshipGroup[] = [
     {
       group: 'Immediate Family',
@@ -695,6 +809,7 @@ export class GiftQuizComponent {
     recipientName: [''],
     age: [null as number | null],
     ageGroup: ['young_adults' as AgeGroup, Validators.required],
+    gender: [null as RecipientGender | null, Validators.required],
     relationship: ['Best Friend', Validators.required],
     interests: [[] as string[], Validators.required],
     subInterests: [[] as string[]],
@@ -705,6 +820,14 @@ export class GiftQuizComponent {
     notes: [''],
     allowBroaderSuggestions: [false],
   });
+
+  readonly formValues = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  readonly selectedInterests = computed(() => this.formValues().interests || []);
+  readonly selectedSubInterests = computed(() => this.formValues().subInterests || []);
+  readonly selectedPersonality = computed(() => this.formValues().personality || []);
 
   readonly filteredRelationshipGroups = computed(() => {
     const q = this.relationshipQuery().trim().toLowerCase();
@@ -761,6 +884,11 @@ export class GiftQuizComponent {
     return Array.from(subs);
   });
 
+  selectGender(option: RecipientGender): void {
+    this.stepError.set('');
+    this.form.controls.gender.setValue(option);
+  }
+
   selectRelationship(rel: string): void {
     this.form.controls.relationship.setValue(rel);
     if (rel !== 'Other') {
@@ -768,38 +896,33 @@ export class GiftQuizComponent {
     }
   }
 
-  selectedInterests(): string[] {
-    return this.form.controls.interests.value || [];
-  }
-
-  selectedSubInterests(): string[] {
-    return this.form.controls.subInterests.value || [];
-  }
-
-  selectedPersonality(): string[] {
-    return this.form.controls.personality.value || [];
-  }
-
-  toggleSelection(field: 'interests' | 'personality', item: string, maxItems: number): void {
+  toggleSelection(field: 'interests' | 'personality', item: string): void {
     this.stepError.set('');
     const current = [...(this.form.controls[field].value || [])];
     const index = current.indexOf(item);
     if (index >= 0) {
       current.splice(index, 1);
-    } else if (current.length < maxItems) {
-      current.push(item);
     } else {
-      this.stepError.set(`You can select up to ${maxItems} items here.`);
-      return;
+      current.push(item);
     }
     this.form.controls[field].setValue(current);
 
     if (field === 'interests') {
-      const validSubs = new Set(this.availableSubcategories());
-      this.form.controls.subInterests.setValue(
-        this.selectedSubInterests().filter((sub) => validSubs.has(sub))
-      );
+      this.pruneInvalidSubInterests();
     }
+  }
+
+  selectAllInterests(): void {
+    this.stepError.set('');
+    const visibleLabels = this.filteredInterestGroups().flatMap((g) => g.items.map((i) => i.label));
+    const merged = Array.from(new Set([...this.selectedInterests(), ...visibleLabels]));
+    this.form.controls.interests.setValue(merged);
+  }
+
+  clearAllInterests(): void {
+    this.stepError.set('');
+    this.form.controls.interests.setValue([]);
+    this.form.controls.subInterests.setValue([]);
   }
 
   toggleSubInterest(sub: string): void {
@@ -807,10 +930,42 @@ export class GiftQuizComponent {
     const index = current.indexOf(sub);
     if (index >= 0) {
       current.splice(index, 1);
-    } else if (current.length < 10) {
+    } else {
       current.push(sub);
     }
     this.form.controls.subInterests.setValue(current);
+  }
+
+  selectAllSubInterests(): void {
+    const merged = Array.from(
+      new Set([...this.selectedSubInterests(), ...this.availableSubcategories()])
+    );
+    this.form.controls.subInterests.setValue(merged);
+  }
+
+  clearAllSubInterests(): void {
+    this.form.controls.subInterests.setValue([]);
+  }
+
+  selectAllPersonalities(): void {
+    this.stepError.set('');
+    const visibleLabels = this.filteredPersonalityGroups().flatMap((g) =>
+      g.items.map((i) => i.label)
+    );
+    const merged = Array.from(new Set([...this.selectedPersonality(), ...visibleLabels]));
+    this.form.controls.personality.setValue(merged);
+  }
+
+  clearAllPersonalities(): void {
+    this.stepError.set('');
+    this.form.controls.personality.setValue([]);
+  }
+
+  private pruneInvalidSubInterests(): void {
+    const validSubs = new Set(this.availableSubcategories());
+    this.form.controls.subInterests.setValue(
+      this.selectedSubInterests().filter((sub) => validSubs.has(sub))
+    );
   }
 
   applyBudgetPreset(min: number, max: number): void {
@@ -822,6 +977,10 @@ export class GiftQuizComponent {
     this.stepError.set('');
     const step = this.currentStep();
 
+    if (step === 1 && !this.form.controls.gender.value) {
+      this.stepError.set("Please select the recipient's gender to continue.");
+      return;
+    }
     if (step === 2 && this.selectedInterests().length === 0) {
       this.stepError.set('Please select at least one interest to continue.');
       return;
@@ -842,6 +1001,10 @@ export class GiftQuizComponent {
   async onSubmit(): Promise<void> {
     this.stepError.set('');
     const raw = this.form.getRawValue();
+    if (!raw.gender) {
+      this.stepError.set("Please select the recipient's gender.");
+      return;
+    }
     const minB = Number(raw.minBudget ?? 0);
     const maxB = Number(raw.maxBudget ?? 0);
 
@@ -859,6 +1022,7 @@ export class GiftQuizComponent {
       recipientName: raw.recipientName?.trim() || '',
       age: raw.age ? Number(raw.age) : undefined,
       ageGroup: raw.ageGroup || 'young_adults',
+      ...(raw.gender ? { gender: raw.gender } : {}),
       interests: raw.interests || [],
       subInterests: raw.subInterests || [],
       personality: raw.personality || [],

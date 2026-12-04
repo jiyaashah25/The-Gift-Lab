@@ -4,15 +4,19 @@ import {
   Auth,
   GoogleAuthProvider,
   User,
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   updateProfile,
 } from 'firebase/auth';
 import { environment } from '../../../environments/environment';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -23,7 +27,12 @@ export class AuthService {
 
   readonly user = signal<User | null>(null);
   readonly authReady = signal(false);
-  readonly isAuthenticated = computed(() => this.user() !== null);
+  readonly authLoading = computed(() => !this.authReady());
+  readonly authStatus = computed<AuthStatus>(() => {
+    if (!this.authReady()) return 'loading';
+    return this.user() !== null ? 'authenticated' : 'unauthenticated';
+  });
+  readonly isAuthenticated = computed(() => this.authReady() && this.user() !== null);
   readonly isFirebaseConfigured = computed(() => {
     const key = environment.firebase.apiKey;
     return Boolean(key && !key.includes('YOUR_FIREBASE'));
@@ -44,12 +53,27 @@ export class AuthService {
       this.app = getApps().length ? getApps()[0] : initializeApp(environment.firebase);
       this.auth = getAuth(this.app);
 
-      onAuthStateChanged(this.auth, (firebaseUser) => {
-        this.user.set(firebaseUser);
+      setPersistence(this.auth, browserLocalPersistence).catch(() => {
+        // Fallback silently if browser storage restricts explicit persistence
+      });
+
+      const resolveReady = () => {
         if (!this.authReady()) {
           this.authReady.set(true);
           this.readyResolver?.();
         }
+      };
+
+      onAuthStateChanged(this.auth, (firebaseUser) => {
+        this.user.set(firebaseUser);
+        resolveReady();
+      });
+
+      this.auth.authStateReady().then(() => {
+        if (this.auth) {
+          this.user.set(this.auth.currentUser);
+        }
+        resolveReady();
       });
     } catch (err) {
       console.error('[AuthService] Firebase initialization failed:', err);
@@ -64,7 +88,7 @@ export class AuthService {
 
   async getIdToken(): Promise<string | null> {
     await this.waitForAuthReady();
-    const current = this.user();
+    const current = this.auth?.currentUser ?? this.user();
     if (!current) return null;
     try {
       return await current.getIdToken();
@@ -79,6 +103,8 @@ export class AuthService {
     }
     try {
       const credential = await signInWithEmailAndPassword(this.auth, email, password);
+      this.user.set(credential.user);
+      this.authReady.set(true);
       return credential.user;
     } catch (err) {
       throw new Error(this.formatAuthError(err));
@@ -109,6 +135,8 @@ export class AuthService {
     try {
       const provider = new GoogleAuthProvider();
       const credential = await signInWithPopup(this.auth, provider);
+      this.user.set(credential.user);
+      this.authReady.set(true);
       return credential.user;
     } catch (err) {
       throw new Error(this.formatAuthError(err));
