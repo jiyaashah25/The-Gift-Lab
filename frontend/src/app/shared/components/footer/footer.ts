@@ -57,6 +57,12 @@ export class FooterComponent {
 
   private checkIsLanding(url: string): boolean {
     const clean = (url || '/').split('?')[0].split('#')[0];
-    return clean === '' || clean === '/' || clean === '/dashboard';
+    return (
+      clean === '' ||
+      clean === '/' ||
+      clean === '/dashboard' ||
+      clean === '/login' ||
+      clean === '/signup'
+    );
   }
 }
