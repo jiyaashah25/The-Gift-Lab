@@ -26,12 +26,6 @@ export type MerchantName =
   | 'H&M'
   | 'Tira'
   | 'Savana'
-  | 'Blue Tokai'
-  | 'Sleepy Owl'
-  | 'Snitch'
-  | 'Mokobara'
-  | 'Bombay Shaving Company'
-  | 'Mamaearth'
   | 'Curated'
   | (string & {});
 
@@ -61,12 +55,6 @@ const MERCHANT_BADGE_CLASSES: Record<string, string> = {
   'H&M': 'bg-[#cd2026] text-white',
   Tira: 'bg-[#b4366b] text-white',
   Savana: 'bg-[#6d4c7d] text-white',
-  'Blue Tokai': 'bg-[#2f4a3a] text-white',
-  'Sleepy Owl': 'bg-[#3b3a6b] text-white',
-  Snitch: 'bg-[#1f1f1f] text-white',
-  Mokobara: 'bg-[#5a6b4a] text-white',
-  'Bombay Shaving Company': 'bg-[#8a2f2f] text-white',
-  Mamaearth: 'bg-[#2f7a56] text-white',
 };
 
 export function getMerchantBadgeClass(merchant: string): string {
@@ -273,8 +261,11 @@ export interface Occasion {
   occasionDate: string;
   reminderEnabled: boolean;
   remindDaysBefore: number;
+  reminderOffsets?: number[];
+  isRecurring?: boolean;
+  nextOccurrenceDate?: string;
   notes: string;
-  daysLeft?: number;
+  daysLeft?: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -292,3 +283,4 @@ export interface DigitalGiftCard {
   disclaimer: string;
   createdAt: string;
 }
+
