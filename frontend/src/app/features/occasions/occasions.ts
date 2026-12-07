@@ -14,11 +14,11 @@ type OccasionFilter = 'all' | 'upcoming' | 'past';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, ConfirmDialogComponent],
   template: `
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">Occasion Calendar</p>
-          <h1 class="mt-1 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">
+          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
             Occasions &amp; Reminders
           </h1>
           <p class="mt-1 text-sm text-[#453f3a]">
@@ -28,19 +28,19 @@ type OccasionFilter = 'all' | 'upcoming' | 'past';
         <button
           type="button"
           (click)="toggleForm()"
-          class="rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520]"
+          class="min-h-[44px] w-full shrink-0 rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520] sm:w-auto"
         >
           {{ showForm() ? 'Close Form' : '+ Add Occasion' }}
         </button>
       </div>
 
       @if (errorMsg()) {
-        <div class="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
           <span>{{ errorMsg() }}</span>
           <button
             type="button"
             (click)="loadOccasions()"
-            class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#8c2718] shadow-xs"
+            class="min-h-[40px] rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8c2718] shadow-xs"
           >
             Retry
           </button>
@@ -100,7 +100,7 @@ type OccasionFilter = 'all' | 'upcoming' | 'past';
                 class="mt-1 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2 text-sm"
               />
             </div>
-            <div class="flex items-center gap-2 pt-5">
+            <div class="flex items-center gap-2 pt-1 sm:pt-5">
               <input
                 id="remEnabled"
                 type="checkbox"
@@ -122,18 +122,18 @@ type OccasionFilter = 'all' | 'upcoming' | 'past';
             </div>
           </div>
 
-          <div class="mt-5 flex justify-end gap-3">
+          <div class="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
             <button
               type="button"
               (click)="resetForm()"
-              class="rounded-xl border border-[#dfd7cd] px-4 py-2 text-sm font-medium text-[#453f3a]"
+              class="min-h-[44px] w-full rounded-xl border border-[#dfd7cd] px-4 py-2 text-sm font-medium text-[#453f3a] sm:w-auto"
             >
               Cancel
             </button>
             <button
               type="submit"
               [disabled]="saving()"
-              class="rounded-xl bg-[#3d6b52] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2f5440]"
+              class="min-h-[44px] w-full rounded-xl bg-[#3d6b52] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2f5440] sm:w-auto"
             >
               {{ saving() ? 'Saving...' : editingId() ? 'Update Occasion' : 'Save Occasion' }}
             </button>
@@ -238,21 +238,21 @@ type OccasionFilter = 'all' | 'upcoming' | 'past';
               <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#f0eae1] pt-3">
                 <a
                   routerLink="/quiz"
-                  class="rounded-lg bg-[#fdf5f2] px-3 py-1.5 text-xs font-semibold text-[#a53517]"
+                  class="inline-flex min-h-[38px] items-center rounded-lg bg-[#fdf5f2] px-3 py-1.5 text-xs font-semibold text-[#a53517]"
                 >
                   Find Gift →
                 </a>
                 <button
                   type="button"
                   (click)="onEdit(occ)"
-                  class="rounded-lg border border-[#dfd7cd] px-3 py-1.5 text-xs font-medium text-[#453f3a]"
+                  class="min-h-[38px] rounded-lg border border-[#dfd7cd] px-3 py-1.5 text-xs font-medium text-[#453f3a]"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   (click)="confirmDeleteId.set(occ.id)"
-                  class="rounded-lg px-3 py-1.5 text-xs font-medium text-[#8c2718] hover:bg-[#fdf2f0]"
+                  class="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-[#8c2718] hover:bg-[#fdf2f0]"
                 >
                   Delete
                 </button>

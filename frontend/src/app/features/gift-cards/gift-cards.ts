@@ -12,7 +12,7 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       @if (isPublicView()) {
         <div class="mx-auto max-w-2xl">
           @if (loadingCard()) {
@@ -34,11 +34,11 @@ import { ToastService } from '../../core/services/toast.service';
             </div>
           } @else if (viewedCard(); as card) {
             <!-- Shared Public Greeting Card View -->
-            <div [class]="cardThemeClasses(card.theme) + ' rounded-3xl p-8 shadow-lg sm:p-12'">
+            <div [class]="cardThemeClasses(card.theme) + ' rounded-3xl p-6 shadow-lg sm:p-12'">
               <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
                 {{ card.occasion }} Greeting
               </p>
-              <h1 class="mt-3 font-['Fraunces'] text-3xl font-semibold sm:text-4xl">
+              <h1 class="mt-3 font-['Fraunces'] text-2xl break-words font-semibold sm:text-4xl">
                 Dear {{ card.recipientName }},
               </h1>
               <p class="mt-6 text-base leading-relaxed whitespace-pre-line sm:text-lg">
@@ -64,7 +64,7 @@ import { ToastService } from '../../core/services/toast.service';
       } @else {
         <div class="max-w-2xl">
           <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">Personal Touch</p>
-          <h1 class="mt-1 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">
+          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
             Digital Greeting Card Studio
           </h1>
           <p class="mt-1.5 text-sm text-[#453f3a]">
@@ -77,7 +77,7 @@ import { ToastService } from '../../core/services/toast.service';
           <form
             [formGroup]="form"
             (ngSubmit)="onCreateCard()"
-            class="space-y-4 rounded-3xl border border-[#e8e2da] bg-white p-6 lg:col-span-5"
+            class="space-y-4 rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-6 lg:col-span-5"
           >
             <div>
               <label class="block text-xs font-semibold text-[#453f3a]">Recipient Name *</label>
@@ -113,7 +113,7 @@ import { ToastService } from '../../core/services/toast.service';
                   <button
                     type="button"
                     (click)="form.controls.theme.setValue(t.value)"
-                    class="rounded-xl border px-3 py-2 text-xs font-semibold transition"
+                    class="min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition"
                     [class]="
                       form.controls.theme.value === t.value
                         ? 'border-[#1a1816] bg-[#1a1816] text-white'
@@ -147,11 +147,11 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Live Preview -->
           <div class="lg:col-span-7">
             <p class="mb-2.5 text-xs font-semibold tracking-wider text-[#786f67] uppercase">Live Card Preview</p>
-            <div [class]="cardThemeClasses(form.controls.theme.value) + ' rounded-3xl p-8 shadow-md sm:p-10'">
+            <div [class]="cardThemeClasses(form.controls.theme.value) + ' rounded-3xl p-6 shadow-md sm:p-10'">
               <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
                 {{ form.controls.occasion.value || 'Celebration' }} Greeting
               </p>
-              <h2 class="mt-3 font-['Fraunces'] text-3xl font-semibold">
+              <h2 class="mt-3 font-['Fraunces'] text-2xl break-words font-semibold sm:text-3xl">
                 Dear {{ form.controls.recipientName.value || 'Friend' }},
               </h2>
               <p class="mt-5 min-h-[5rem] text-base leading-relaxed whitespace-pre-line">
@@ -175,17 +175,17 @@ import { ToastService } from '../../core/services/toast.service';
                         <p class="font-semibold text-[#1a1816]">To {{ card.recipientName }} ({{ card.occasion }})</p>
                         <p class="line-clamp-1 text-xs text-[#786f67]">{{ card.message }}</p>
                       </div>
-                      <div class="flex shrink-0 items-center gap-2">
+                      <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                         <a
                           [routerLink]="['/gift-cards', card.id]"
-                          class="rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33]"
+                          class="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33] sm:flex-none"
                         >
                           Open ↗
                         </a>
                         <button
                           type="button"
                           (click)="copyShareLink(card.id)"
-                          class="rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#1a1816]"
+                          class="min-h-[38px] flex-1 rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#1a1816] sm:flex-none"
                         >
                           Copy Link
                         </button>

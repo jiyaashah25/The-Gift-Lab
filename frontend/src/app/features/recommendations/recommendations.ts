@@ -16,7 +16,7 @@ type ViewMode = 'grouped' | 'all';
   standalone: true,
   imports: [RouterLink, FormsModule, ProductCardComponent],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       @if (!result()) {
         <div class="mx-auto max-w-xl rounded-3xl border border-[#e8e2da] bg-white p-10 text-center">
           <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
@@ -34,9 +34,9 @@ type ViewMode = 'grouped' | 'all';
         </div>
       } @else {
         <!-- AI Strategy Banner -->
-        <section class="rounded-3xl border border-[#e8e2da] bg-white p-6 sm:p-8">
+        <section class="rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-8">
           <div class="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-            <div>
+            <div class="min-w-0">
               <span class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">
                 AI Preference Intelligence
               </span>
@@ -44,7 +44,7 @@ type ViewMode = 'grouped' | 'all';
                 Gifts for {{ result()!.preferences.recipientName || result()!.preferences.relationship }}
                 ({{ result()!.preferences.occasion }})
               </h1>
-              <p class="mt-1 text-xs font-medium text-[#786f67]">
+              <p class="mt-1 text-xs break-words font-medium text-[#786f67]">
                 Relationship: {{ result()!.preferences.relationship }}
                 @if (result()!.preferences.gender) {
                   • Gender: {{ result()!.preferences.gender }}
@@ -58,7 +58,7 @@ type ViewMode = 'grouped' | 'all';
             </div>
             <a
               routerLink="/quiz"
-              class="shrink-0 rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-4 py-2.5 text-sm font-semibold text-[#1a1816] hover:bg-[#f2ece4]"
+              class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-4 py-2.5 text-sm font-semibold text-[#1a1816] hover:bg-[#f2ece4] md:w-auto"
             >
               Adjust Preferences
             </a>
@@ -104,13 +104,13 @@ type ViewMode = 'grouped' | 'all';
         </section>
 
         <!-- Filter, View Toggle & Sort Toolbar -->
-        <div class="mt-8 flex flex-col justify-between gap-4 rounded-2xl border border-[#e8e2da] bg-white p-4 lg:flex-row lg:items-center">
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="inline-flex rounded-xl border border-[#dfd7cd] bg-[#faf8f5] p-1">
+        <div class="mt-6 flex flex-col justify-between gap-3.5 rounded-2xl border border-[#e8e2da] bg-white p-4 sm:mt-8 lg:flex-row lg:items-center lg:gap-4">
+          <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <div class="inline-flex w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] p-1 sm:w-auto">
               <button
                 type="button"
                 (click)="viewMode.set('grouped')"
-                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                class="min-h-[38px] flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none"
                 [class]="
                   viewMode() === 'grouped'
                     ? 'bg-[#1a1816] text-white'
@@ -122,7 +122,7 @@ type ViewMode = 'grouped' | 'all';
               <button
                 type="button"
                 (click)="viewMode.set('all')"
-                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                class="min-h-[38px] flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none"
                 [class]="
                   viewMode() === 'all'
                     ? 'bg-[#1a1816] text-white'
@@ -133,12 +133,12 @@ type ViewMode = 'grouped' | 'all';
               </button>
             </div>
 
-            <label class="text-xs font-semibold text-[#453f3a]">
-              Merchant:
+            <label class="flex flex-col gap-1 text-xs font-semibold text-[#453f3a] sm:flex-row sm:items-center sm:gap-1.5">
+              <span>Merchant:</span>
               <select
                 [ngModel]="merchantFilter()"
                 (ngModelChange)="merchantFilter.set($event)"
-                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+                class="min-h-[40px] w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium sm:w-auto"
               >
                 <option value="ALL">All Merchants</option>
                 <option value="Amazon">Amazon</option>
@@ -146,12 +146,12 @@ type ViewMode = 'grouped' | 'all';
               </select>
             </label>
 
-            <label class="text-xs font-semibold text-[#453f3a]">
-              Category:
+            <label class="flex flex-col gap-1 text-xs font-semibold text-[#453f3a] sm:flex-row sm:items-center sm:gap-1.5">
+              <span>Category:</span>
               <select
                 [ngModel]="categoryFilter()"
                 (ngModelChange)="categoryFilter.set($event)"
-                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+                class="min-h-[40px] w-full max-w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium sm:w-auto"
               >
                 <option value="ALL">All Categories</option>
                 @for (cat of availableCategories(); track cat) {
@@ -161,14 +161,14 @@ type ViewMode = 'grouped' | 'all';
             </label>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
             <span class="text-xs text-[#786f67]">{{ filteredProducts().length }} results</span>
-            <label class="text-xs font-semibold text-[#453f3a]">
-              Sort:
+            <label class="flex flex-1 items-center justify-end gap-1.5 text-xs font-semibold text-[#453f3a] sm:flex-none">
+              <span>Sort:</span>
               <select
                 [ngModel]="sortBy()"
                 (ngModelChange)="sortBy.set($event)"
-                class="ml-1.5 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
+                class="min-h-[40px] max-w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
               >
                 <option value="match_desc">Highest Match</option>
                 <option value="price_asc">Price: Low to High</option>

@@ -180,19 +180,19 @@ import { AuthService } from '../../core/services/auth.service';
               </p>
 
               <dl class="mt-8 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45 text-sm">
-                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                <div class="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <dt class="font-['Fraunces'] text-base text-[#35251F]">Relationships</dt>
                   <dd class="text-xs tracking-wide text-[#795747]">
                     33 distinct roles, from partner to mentor
                   </dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                <div class="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <dt class="font-['Fraunces'] text-base text-[#35251F]">Personality Nuance</dt>
                   <dd class="text-xs tracking-wide text-[#795747]">
                     39 traits, zero arbitrary selection caps
                   </dd>
                 </div>
-                <div class="flex items-baseline justify-between gap-4 py-3.5">
+                <div class="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                   <dt class="font-['Fraunces'] text-base text-[#35251F]">Strict Filtering</dt>
                   <dd class="text-xs tracking-wide text-[#795747]">
                     25 interest categories + budget ceiling

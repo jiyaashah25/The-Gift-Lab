@@ -10,21 +10,21 @@ import { Component, input, output } from '@angular/core';
         role="dialog"
         aria-modal="true"
       >
-        <div class="w-full max-w-md rounded-2xl border border-[#e8e2da] bg-white p-6 shadow-xl">
+        <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e8e2da] bg-white p-5 shadow-xl sm:p-6">
           <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">{{ title() }}</h3>
           <p class="mt-2 text-sm leading-relaxed text-[#453f3a]">{{ message() }}</p>
-          <div class="mt-6 flex justify-end gap-3">
+          <div class="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
             <button
               type="button"
               (click)="cancelled.emit()"
-              class="rounded-xl border border-[#dfd7cd] bg-white px-4 py-2 text-sm font-medium text-[#453f3a] hover:bg-[#f5efe8]"
+              class="min-h-[44px] w-full rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-medium text-[#453f3a] hover:bg-[#f5efe8] sm:w-auto sm:py-2"
             >
               Cancel
             </button>
             <button
               type="button"
               (click)="confirmed.emit()"
-              class="rounded-xl bg-[#c84520] px-4 py-2 text-sm font-semibold text-white hover:bg-[#a53517]"
+              class="min-h-[44px] w-full rounded-xl bg-[#c84520] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#a53517] sm:w-auto sm:py-2"
             >
               {{ confirmLabel() }}
             </button>

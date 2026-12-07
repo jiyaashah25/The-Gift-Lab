@@ -53,7 +53,7 @@ import { ToastService } from '../../../core/services/toast.service';
         </a>
 
         @if (auth.isAuthenticated()) {
-          <nav class="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          <nav class="hidden items-center gap-0.5 md:flex lg:gap-1" aria-label="Primary navigation">
             @for (link of navLinks; track link.path) {
               <a
                 [routerLink]="link.path"
@@ -61,7 +61,7 @@ import { ToastService } from '../../../core/services/toast.service';
                   isLanding() ? 'bg-[#E9DCCE] text-[#35251F]' : 'bg-[#fbe8e1] text-[#a53517]'
                 "
                 [class]="
-                  'px-3 py-2 text-sm font-medium transition ' +
+                  'px-2.5 py-2 text-xs font-medium whitespace-nowrap transition lg:px-3 lg:text-sm ' +
                   (isLanding()
                     ? 'rounded-[2px] text-[#795747] hover:bg-[#E9DCCE]/60 hover:text-[#35251F]'
                     : 'rounded-lg text-[#453f3a] hover:bg-[#f2ece4]')
@@ -73,7 +73,7 @@ import { ToastService } from '../../../core/services/toast.service';
           </nav>
         }
 
-        <div class="hidden items-center gap-4 md:flex">
+        <div class="hidden items-center gap-2.5 md:flex lg:gap-4">
           @if (!auth.authReady()) {
             <span
               [class]="
@@ -83,7 +83,10 @@ import { ToastService } from '../../../core/services/toast.service';
             ></span>
           } @else if (auth.isAuthenticated()) {
             <span
-              [class]="'text-xs font-medium ' + (isLanding() ? 'text-[#795747]' : 'text-[#786f67]')"
+              [class]="
+                'max-w-[110px] truncate text-xs font-medium lg:max-w-[180px] ' +
+                (isLanding() ? 'text-[#795747]' : 'text-[#786f67]')
+              "
             >
               {{ auth.user()?.displayName || auth.user()?.email }}
             </span>
@@ -166,32 +169,57 @@ import { ToastService } from '../../../core/services/toast.service';
                 aria-hidden="true"
               ></span>
             } @else if (auth.isAuthenticated()) {
-              <a routerLink="/dashboard" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Dashboard</a>
-              <a routerLink="/quiz" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Gift Finder Quiz</a>
-              <a routerLink="/recommendations" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Latest Results</a>
-              <a routerLink="/wishlist" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Wishlist</a>
-              <a routerLink="/plans" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Shared Plans</a>
-              <a routerLink="/occasions" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Occasions</a>
-              <a routerLink="/gift-cards" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Gift Cards</a>
+              <p
+                [class]="
+                  'truncate px-3.5 py-1.5 text-xs font-medium ' +
+                  (isLanding() ? 'text-[#795747]' : 'text-[#786f67]')
+                "
+              >
+                Signed in as {{ auth.user()?.displayName || auth.user()?.email }}
+              </p>
+              @for (link of mobileNavLinks; track link.path) {
+                <a
+                  [routerLink]="link.path"
+                  (click)="mobileOpen.set(false)"
+                  [routerLinkActive]="
+                    isLanding() ? 'bg-[#E9DCCE] text-[#35251F]' : 'bg-[#fbe8e1] text-[#a53517]'
+                  "
+                  [class]="
+                    'flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium transition ' +
+                    (isLanding() ? 'hover:bg-[#E9DCCE]/50' : 'text-[#453f3a] hover:bg-[#f5efe8]')
+                  "
+                >
+                  {{ link.label }}
+                </a>
+              }
               <button
                 type="button"
                 (click)="onLogout()"
                 [class]="
-                  'mt-2 border px-3.5 py-2.5 text-left text-sm font-medium transition ' +
+                  'mt-2 min-h-[44px] border px-3.5 py-2.5 text-left text-sm font-medium transition ' +
                   (isLanding()
                     ? 'rounded-[2px] border-[#B99B83] bg-[#FFFFFF] text-[#35251F]'
-                    : 'rounded-lg border-[#dfd7cd] font-semibold text-[#a53517]')
+                    : 'rounded-lg border-[#dfd7cd] font-semibold text-[#a53517] hover:bg-[#fdf2f0]')
                 "
               >
                 Log out
               </button>
             } @else {
-              <a routerLink="/login" (click)="mobileOpen.set(false)" class="px-3 py-2.5 text-sm font-medium transition hover:bg-[#E9DCCE]/50">Log in</a>
+              <a
+                routerLink="/login"
+                (click)="mobileOpen.set(false)"
+                [class]="
+                  'flex min-h-[44px] items-center rounded-lg px-3.5 py-2.5 text-sm font-medium transition ' +
+                  (isLanding() ? 'hover:bg-[#E9DCCE]/50' : 'text-[#453f3a] hover:bg-[#f5efe8]')
+                "
+              >
+                Log in
+              </a>
               <a
                 routerLink="/signup"
                 (click)="mobileOpen.set(false)"
                 [class]="
-                  'mt-1 px-4 py-3 text-center text-sm font-medium text-white ' +
+                  'mt-1 flex min-h-[44px] items-center justify-center px-4 py-3 text-center text-sm font-medium text-white ' +
                   (isLanding() ? 'rounded-[2px] bg-[#35251F]' : 'rounded-lg bg-[#df5b33] font-semibold')
                 "
               >
@@ -213,6 +241,16 @@ export class NavbarComponent {
   readonly navLinks = [
     { path: '/dashboard', label: 'Dashboard' },
     { path: '/quiz', label: 'Gift Finder' },
+    { path: '/wishlist', label: 'Wishlist' },
+    { path: '/plans', label: 'Shared Plans' },
+    { path: '/occasions', label: 'Occasions' },
+    { path: '/gift-cards', label: 'Gift Cards' },
+  ];
+
+  readonly mobileNavLinks = [
+    { path: '/dashboard', label: 'Dashboard' },
+    { path: '/quiz', label: 'Gift Finder Quiz' },
+    { path: '/recommendations', label: 'Latest Results' },
     { path: '/wishlist', label: 'Wishlist' },
     { path: '/plans', label: 'Shared Plans' },
     { path: '/occasions', label: 'Occasions' },

@@ -28,8 +28,8 @@ interface PersonalityGroup {
   standalone: true,
   imports: [ReactiveFormsModule, FormsModule],
   template: `
-    <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-      <div class="rounded-3xl border border-[#e8e2da] bg-white p-6 shadow-sm sm:p-10">
+    <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <div class="rounded-3xl border border-[#e8e2da] bg-white p-5 shadow-sm sm:p-10">
         <!-- Progress Header -->
         <div class="flex items-center justify-between text-xs font-semibold text-[#786f67]">
           <span>STEP {{ currentStep() }} OF 4</span>
@@ -90,7 +90,7 @@ interface PersonalityGroup {
                       <button
                         type="button"
                         (click)="form.controls.ageGroup.setValue(group.value)"
-                        class="rounded-xl border px-3 py-2.5 text-left text-xs transition"
+                        class="min-h-[44px] rounded-xl border px-3 py-2.5 text-left text-xs transition"
                         [class]="
                           form.controls.ageGroup.value === group.value
                             ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517]'
@@ -109,12 +109,12 @@ interface PersonalityGroup {
                   <span class="block text-xs font-semibold text-[#453f3a]">
                     What is the recipient's gender? *
                   </span>
-                  <div class="mt-2 grid grid-cols-3 gap-2.5">
+                  <div class="mt-2 grid grid-cols-3 gap-2 sm:gap-2.5">
                     @for (option of genderOptions; track option) {
                       <button
                         type="button"
                         (click)="selectGender(option)"
-                        class="rounded-xl border px-3 py-2.5 text-center text-xs font-medium transition"
+                        class="min-h-[44px] rounded-xl border px-2 py-2.5 text-center text-xs font-medium transition sm:px-3"
                         [class]="
                           formValues().gender === option
                             ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517]'
@@ -136,20 +136,20 @@ interface PersonalityGroup {
                         ({{ formValues().relationship }})
                       </span>
                     </span>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex w-full items-center gap-1.5 sm:w-auto">
                       <input
                         type="search"
                         [ngModel]="relationshipQuery()"
                         (ngModelChange)="relationshipQuery.set($event)"
                         [ngModelOptions]="{ standalone: true }"
                         placeholder="Filter relationships..."
-                        class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
+                        class="min-h-[40px] min-w-0 flex-1 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-3 py-1.5 text-xs outline-none focus:border-[#df5b33] focus:bg-white sm:w-48 sm:flex-none"
                       />
                       @if (relationshipQuery()) {
                         <button
                           type="button"
                           (click)="relationshipQuery.set('')"
-                          class="rounded-lg border border-[#dfd7cd] px-2 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
+                          class="min-h-[40px] rounded-lg border border-[#dfd7cd] px-2.5 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
                         >
                           Clear
                         </button>
@@ -235,13 +235,13 @@ interface PersonalityGroup {
                   (ngModelChange)="interestQuery.set($event)"
                   [ngModelOptions]="{ standalone: true }"
                   placeholder="Search interests (e.g. coffee, anime, pets, jewellery, gaming)..."
-                  class="min-w-[12rem] flex-1 rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
+                  class="min-h-[44px] w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white sm:min-w-[12rem] sm:flex-1"
                 />
                 @if (interestQuery()) {
                   <button
                     type="button"
                     (click)="interestQuery.set('')"
-                    class="shrink-0 rounded-xl border border-[#dfd7cd] px-3 py-2.5 text-xs font-semibold text-[#453f3a]"
+                    class="min-h-[42px] shrink-0 rounded-xl border border-[#dfd7cd] px-3 py-2 text-xs font-semibold text-[#453f3a]"
                   >
                     Clear
                   </button>
@@ -249,7 +249,7 @@ interface PersonalityGroup {
                 <button
                   type="button"
                   (click)="selectAllInterests()"
-                  class="shrink-0 rounded-xl border border-[#df5b33]/40 bg-[#fdf5f2] px-3 py-2.5 text-xs font-semibold text-[#a53517] hover:bg-[#fae8e2]"
+                  class="min-h-[42px] shrink-0 rounded-xl border border-[#df5b33]/40 bg-[#fdf5f2] px-3 py-2 text-xs font-semibold text-[#a53517] hover:bg-[#fae8e2]"
                 >
                   Select All
                 </button>
@@ -257,7 +257,7 @@ interface PersonalityGroup {
                   <button
                     type="button"
                     (click)="clearAllInterests()"
-                    class="shrink-0 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2.5 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
+                    class="min-h-[42px] shrink-0 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
                   >
                     Clear All
                   </button>
@@ -383,20 +383,20 @@ interface PersonalityGroup {
               <div class="mt-5 space-y-6">
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="mr-auto text-xs font-semibold text-[#453f3a]">Personality Traits *</span>
+                    <span class="w-full text-xs font-semibold text-[#453f3a] sm:mr-auto sm:w-auto">Personality Traits *</span>
                     <input
                       type="search"
                       [ngModel]="personalityQuery()"
                       (ngModelChange)="personalityQuery.set($event)"
                       [ngModelOptions]="{ standalone: true }"
                       placeholder="Filter traits (e.g. romantic, bookworm, calm)..."
-                      class="w-48 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1 text-xs outline-none focus:border-[#3d6b52] focus:bg-white sm:w-56"
+                      class="min-h-[40px] min-w-0 flex-1 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-3 py-1.5 text-xs outline-none focus:border-[#3d6b52] focus:bg-white sm:w-56 sm:flex-none"
                     />
                     @if (personalityQuery()) {
                       <button
                         type="button"
                         (click)="personalityQuery.set('')"
-                        class="rounded-lg border border-[#dfd7cd] px-2 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
+                        class="min-h-[40px] rounded-lg border border-[#dfd7cd] px-2.5 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
                       >
                         Clear
                       </button>
@@ -404,7 +404,7 @@ interface PersonalityGroup {
                     <button
                       type="button"
                       (click)="selectAllPersonalities()"
-                      class="rounded-lg border border-[#3d6b52]/40 bg-[#f3f7f4] px-2.5 py-1 text-xs font-semibold text-[#224733] hover:bg-[#e5efe8]"
+                      class="min-h-[40px] rounded-lg border border-[#3d6b52]/40 bg-[#f3f7f4] px-3 py-1 text-xs font-semibold text-[#224733] hover:bg-[#e5efe8]"
                     >
                       Select All
                     </button>
@@ -412,7 +412,7 @@ interface PersonalityGroup {
                       <button
                         type="button"
                         (click)="clearAllPersonalities()"
-                        class="rounded-lg border border-[#dfd7cd] bg-white px-2.5 py-1 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
+                        class="min-h-[40px] rounded-lg border border-[#dfd7cd] bg-white px-3 py-1 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
                       >
                         Clear All
                       </button>
@@ -581,13 +581,13 @@ interface PersonalityGroup {
           }
 
           <!-- Navigation Buttons -->
-          <div class="mt-8 flex items-center justify-between border-t border-[#f0eae1] pt-6">
+          <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0eae1] pt-6">
             @if (currentStep() > 1) {
               <button
                 type="button"
                 (click)="prevStep()"
                 [disabled]="submitting()"
-                class="rounded-xl border border-[#dfd7cd] bg-white px-5 py-2.5 text-sm font-semibold text-[#453f3a] hover:bg-[#f5efe8]"
+                class="min-h-[44px] rounded-xl border border-[#dfd7cd] bg-white px-5 py-2.5 text-sm font-semibold text-[#453f3a] hover:bg-[#f5efe8]"
               >
                 ← Back
               </button>
@@ -599,7 +599,7 @@ interface PersonalityGroup {
               <button
                 type="button"
                 (click)="nextStep()"
-                class="rounded-xl bg-[#df5b33] px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#c84520]"
+                class="min-h-[44px] rounded-xl bg-[#df5b33] px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#c84520]"
               >
                 Continue →
               </button>
@@ -607,7 +607,7 @@ interface PersonalityGroup {
               <button
                 type="submit"
                 [disabled]="submitting()"
-                class="rounded-xl bg-[#3d6b52] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2f5440] disabled:opacity-60"
+                class="min-h-[44px] w-full rounded-xl bg-[#3d6b52] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2f5440] disabled:opacity-60 sm:w-auto"
               >
                 {{ submitting() ? 'Finding Best Matches...' : 'Find Personalized Gifts' }}
               </button>

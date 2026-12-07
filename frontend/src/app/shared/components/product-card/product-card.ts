@@ -20,7 +20,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           class="h-full w-full object-contain p-3"
           loading="lazy"
         />
-        <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+        <div class="absolute top-3 left-3 flex max-w-[65%] flex-wrap gap-1.5">
           <span
             class="rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide shadow-xs"
             [class]="
@@ -123,12 +123,12 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           </p>
         }
 
-        <div class="mt-auto flex items-center gap-2.5 pt-4">
+        <div class="mt-auto flex flex-wrap items-center gap-2.5 pt-4">
           <a
             [href]="product().productUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex flex-1 items-center justify-center rounded-xl bg-[#df5b33] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c84520]"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#df5b33] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#c84520]"
           >
             View on {{ product().merchant }} ↗
           </a>
@@ -136,7 +136,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             type="button"
             (click)="saveRequested.emit(product())"
             [disabled]="saved() || saving()"
-            class="rounded-xl border border-[#dfd7cd] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#453f3a] transition hover:bg-[#f5efe8] disabled:cursor-default disabled:border-[#b9d6c4] disabled:bg-[#f3f7f4] disabled:text-[#3d6b52]"
+            class="min-h-[44px] rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#453f3a] transition hover:bg-[#f5efe8] disabled:cursor-default disabled:border-[#b9d6c4] disabled:bg-[#f3f7f4] disabled:text-[#3d6b52]"
           >
             @if (saved()) {
               Saved ✓

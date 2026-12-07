@@ -9,8 +9,8 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
-      <div class="rounded-3xl border border-[#e8e2da] bg-white p-7 shadow-sm sm:p-8">
+    <div class="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-8 sm:py-12">
+      <div class="rounded-3xl border border-[#e8e2da] bg-white p-5 shadow-sm sm:p-8">
         <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">Welcome back</p>
         <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
           Sign in to The Gift Lab
@@ -64,7 +64,7 @@ import { ToastService } from '../../core/services/toast.service';
           <button
             type="submit"
             [disabled]="loading()"
-            class="w-full rounded-xl bg-[#df5b33] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#c84520] disabled:opacity-60"
+            class="min-h-[44px] w-full rounded-xl bg-[#df5b33] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#c84520] disabled:opacity-60"
           >
             {{ loading() ? 'Signing in...' : 'Sign In' }}
           </button>
@@ -80,7 +80,7 @@ import { ToastService } from '../../core/services/toast.service';
           type="button"
           (click)="onGoogleLogin()"
           [disabled]="loading()"
-          class="w-full rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#1a1816] transition hover:bg-[#f5efe8] disabled:opacity-60"
+          class="min-h-[44px] w-full rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-semibold text-[#1a1816] transition hover:bg-[#f5efe8] disabled:opacity-60"
         >
           Continue with Google
         </button>

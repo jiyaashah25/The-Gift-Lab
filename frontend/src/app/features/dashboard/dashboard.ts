@@ -17,13 +17,13 @@ import {
   standalone: true,
   imports: [RouterLink, DatePipe],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       @if (!auth.authReady()) {
         <div class="space-y-6" aria-label="Checking authentication session">
-          <div class="h-32 animate-pulse rounded-3xl border border-[#e8e2da] bg-white p-6 sm:p-8">
+          <div class="h-32 animate-pulse rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-8">
             <div class="h-4 w-28 rounded bg-[#efe9e0]"></div>
-            <div class="mt-3 h-7 w-64 rounded bg-[#f5efe8]"></div>
-            <div class="mt-2 h-4 w-80 rounded bg-[#f5efe8]"></div>
+            <div class="mt-3 h-7 w-48 max-w-full rounded bg-[#f5efe8] sm:w-64"></div>
+            <div class="mt-2 h-4 w-full max-w-80 rounded bg-[#f5efe8]"></div>
           </div>
           <div class="grid gap-6 md:grid-cols-2">
             @for (item of [1, 2, 3, 4]; track item) {
@@ -61,10 +61,10 @@ import {
         </div>
       } @else {
         <!-- Header -->
-        <div class="flex flex-col justify-between gap-4 rounded-3xl border border-[#e8e2da] bg-white p-6 sm:flex-row sm:items-center sm:p-8">
-          <div>
+        <div class="flex flex-col justify-between gap-4 rounded-3xl border border-[#e8e2da] bg-white p-5 sm:flex-row sm:items-center sm:p-8">
+          <div class="min-w-0">
             <p class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">Your Gift Lab</p>
-            <h1 class="mt-1 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">
+            <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
               Welcome back, {{ profile()?.name || auth.user()?.displayName || 'Gift Explorer' }}
             </h1>
             <p class="mt-1.5 text-sm text-[#453f3a]">
@@ -73,7 +73,7 @@ import {
           </div>
           <a
             routerLink="/quiz"
-            class="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#df5b33] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#c84520]"
+            class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center rounded-xl bg-[#df5b33] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#c84520] sm:w-auto"
           >
             + Start New Gift Search
           </a>
@@ -86,12 +86,12 @@ import {
         }
 
         @if (errorMsg()) {
-          <div class="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
             <span>{{ errorMsg() }}</span>
             <button
               type="button"
               (click)="loadDashboard(true)"
-              class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#8c2718] shadow-xs"
+              class="min-h-[40px] rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-[#8c2718] shadow-xs"
             >
               Retry
             </button>
@@ -132,10 +132,10 @@ import {
       } @else {
         <div class="mt-8 grid gap-6 lg:grid-cols-2">
           <!-- Recent Gift Searches -->
-          <section class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <div class="flex items-center justify-between">
+          <section class="rounded-2xl border border-[#e8e2da] bg-white p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">Recent Gift Searches</h2>
-              <a routerLink="/quiz" class="text-xs font-semibold text-[#df5b33] hover:underline">New search</a>
+              <a routerLink="/quiz" class="shrink-0 text-xs font-semibold text-[#df5b33] hover:underline">New search</a>
             </div>
             @if (searches().length === 0) {
               <p class="mt-4 rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
@@ -145,15 +145,15 @@ import {
               <div class="mt-4 space-y-3">
                 @for (search of searches().slice(0, 4); track search.id) {
                   <div class="rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm font-semibold text-[#1a1816]">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                      <span class="min-w-0 text-sm font-semibold text-[#1a1816]">
                         {{ search.preferences.occasion }} for {{ search.preferences.recipientName || search.preferences.relationship }}
                       </span>
-                      <span class="text-[11px] text-[#786f67]">
+                      <span class="shrink-0 text-[11px] text-[#786f67]">
                         {{ search.createdAt | date: 'mediumDate' }}
                       </span>
                     </div>
-                    <p class="mt-1 text-xs text-[#453f3a]">
+                    <p class="mt-1 text-xs break-words text-[#453f3a]">
                       Interests: {{ search.preferences.interests.join(', ') }} • Max ₹{{ search.preferences.maxBudget }}
                     </p>
                   </div>
@@ -163,12 +163,12 @@ import {
           </section>
 
           <!-- Saved Wishlist -->
-          <section class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <div class="flex items-center justify-between">
+          <section class="rounded-2xl border border-[#e8e2da] bg-white p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
                 Saved Wishlist ({{ wishlist().length }})
               </h2>
-              <a routerLink="/wishlist" class="text-xs font-semibold text-[#df5b33] hover:underline">View all</a>
+              <a routerLink="/wishlist" class="shrink-0 text-xs font-semibold text-[#df5b33] hover:underline">View all</a>
             </div>
             @if (wishlist().length === 0) {
               <p class="mt-4 rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
@@ -178,7 +178,7 @@ import {
               <div class="mt-4 space-y-3">
                 @for (item of wishlist().slice(0, 4); track item.id) {
                   <div class="flex items-center justify-between gap-3 rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3">
-                    <div class="min-w-0">
+                    <div class="min-w-0 flex-1">
                       <p class="truncate text-sm font-semibold text-[#1a1816]">{{ item.title }}</p>
                       <p class="text-xs text-[#786f67]">
                         {{ item.merchant }} • {{ item.price !== null ? '₹' + item.price : 'Check price' }}
@@ -188,7 +188,7 @@ import {
                       [href]="item.productUrl"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33] shadow-2xs hover:bg-[#fdf5f2]"
+                      class="inline-flex min-h-[38px] shrink-0 items-center rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33] shadow-2xs hover:bg-[#fdf5f2]"
                     >
                       Open ↗
                     </a>
@@ -199,12 +199,12 @@ import {
           </section>
 
           <!-- Upcoming Occasions -->
-          <section class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <div class="flex items-center justify-between">
+          <section class="rounded-2xl border border-[#e8e2da] bg-white p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
                 Upcoming Occasions ({{ occasions().length }})
               </h2>
-              <a routerLink="/occasions" class="text-xs font-semibold text-[#df5b33] hover:underline">Manage</a>
+              <a routerLink="/occasions" class="shrink-0 text-xs font-semibold text-[#df5b33] hover:underline">Manage</a>
             </div>
             @if (occasions().length === 0) {
               <p class="mt-4 rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
@@ -213,14 +213,14 @@ import {
             } @else {
               <div class="mt-4 space-y-3">
                 @for (occ of occasions().slice(0, 4); track occ.id) {
-                  <div class="flex items-center justify-between rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3.5">
-                    <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3.5">
+                    <div class="min-w-0">
                       <p class="text-sm font-semibold text-[#1a1816]">
                         {{ occ.recipientName }} — {{ occ.occasionType }}
                       </p>
                       <p class="text-xs text-[#786f67]">Date: {{ occ.occasionDate }}</p>
                     </div>
-                    <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#3d6b52]">
+                    <span class="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#3d6b52]">
                       {{ occ.reminderEnabled ? occ.remindDaysBefore + 'd alert' : 'No alert' }}
                     </span>
                   </div>
@@ -230,12 +230,12 @@ import {
           </section>
 
           <!-- Shared Gift Plans -->
-          <section class="rounded-2xl border border-[#e8e2da] bg-white p-6">
-            <div class="flex items-center justify-between">
+          <section class="rounded-2xl border border-[#e8e2da] bg-white p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
               <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
                 Shared Gift Plans ({{ plans().length }})
               </h2>
-              <a routerLink="/plans" class="text-xs font-semibold text-[#df5b33] hover:underline">Open planner</a>
+              <a routerLink="/plans" class="shrink-0 text-xs font-semibold text-[#df5b33] hover:underline">Open planner</a>
             </div>
             @if (plans().length === 0) {
               <p class="mt-4 rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
@@ -249,9 +249,9 @@ import {
                     [queryParams]="{ plan: plan.id }"
                     class="block rounded-xl border border-[#f0eae1] bg-[#faf8f5] p-3.5 transition hover:border-[#df5b33]/40"
                   >
-                    <div class="flex items-center justify-between">
-                      <p class="text-sm font-semibold text-[#1a1816]">{{ plan.title }}</p>
-                      <span class="text-xs font-medium text-[#3d6b52]">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p class="min-w-0 text-sm font-semibold text-[#1a1816]">{{ plan.title }}</p>
+                      <span class="shrink-0 text-xs font-medium text-[#3d6b52]">
                         {{ plan.ideas.length }} ideas
                       </span>
                     </div>

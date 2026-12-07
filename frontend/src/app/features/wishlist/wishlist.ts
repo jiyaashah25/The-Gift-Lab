@@ -12,24 +12,24 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
   standalone: true,
   imports: [RouterLink, CurrencyPipe, ConfirmDialogComponent],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">Saved Picks</p>
-          <h1 class="mt-1 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">Your Gift Wishlist</h1>
+          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">Your Gift Wishlist</h1>
         </div>
         <a
           routerLink="/quiz"
-          class="inline-flex items-center justify-center rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520]"
+          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520] sm:w-auto"
         >
           Find More Gifts
         </a>
       </div>
 
       @if (errorMsg()) {
-        <div class="mt-6 flex items-center justify-between rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
           <span>{{ errorMsg() }}</span>
-          <button type="button" (click)="loadWishlist()" class="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold">
+          <button type="button" (click)="loadWishlist()" class="min-h-[40px] rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold">
             Retry
           </button>
         </div>
@@ -91,19 +91,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   </span>
                 </p>
 
-                <div class="mt-auto flex gap-2.5 pt-5">
+                <div class="mt-auto flex flex-wrap gap-2.5 pt-5">
                   <a
                     [href]="item.productUrl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="flex-1 rounded-xl bg-[#df5b33] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#c84520]"
+                    class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#df5b33] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#c84520]"
                   >
                     View Product ↗
                   </a>
                   <button
                     type="button"
                     (click)="confirmDeleteId.set(item.id)"
-                    class="rounded-xl border border-[#dfd7cd] bg-white px-3.5 py-2.5 text-sm font-medium text-[#8c2718] hover:bg-[#fdf2f0]"
+                    class="min-h-[44px] rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-medium text-[#8c2718] hover:bg-[#fdf2f0]"
                   >
                     Remove
                   </button>

@@ -13,11 +13,11 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, ConfirmDialogComponent],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">Group Gifting</p>
-          <h1 class="mt-1 font-['Fraunces'] text-3xl font-semibold text-[#1a1816]">Shared Gift Planner</h1>
+          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">Shared Gift Planner</h1>
           <p class="mt-1 text-sm text-[#453f3a]">
             Create collaborative gift plans and invite friends via shareable link or email.
           </p>
@@ -25,7 +25,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         <button
           type="button"
           (click)="showCreateForm.set(!showCreateForm())"
-          class="rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520]"
+          class="min-h-[44px] w-full shrink-0 rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520] sm:w-auto"
         >
           {{ showCreateForm() ? 'Close Form' : '+ Create Gift Plan' }}
         </button>
@@ -111,7 +111,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             <button
               type="submit"
               [disabled]="saving()"
-              class="rounded-xl bg-[#3d6b52] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2f5440]"
+              class="min-h-[44px] w-full rounded-xl bg-[#3d6b52] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2f5440] sm:w-auto"
             >
               {{ saving() ? 'Creating...' : 'Create Plan' }}
             </button>
@@ -164,10 +164,10 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 
           <!-- Selected Plan Workspace -->
           @if (selectedPlan(); as plan) {
-            <section class="rounded-3xl border border-[#e8e2da] bg-white p-6 sm:p-8 lg:col-span-8">
+            <section class="rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-8 lg:col-span-8">
               <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#f0eae1] pb-5">
-                <div>
-                  <h2 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">{{ plan.title }}</h2>
+                <div class="min-w-0">
+                  <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816] sm:text-2xl">{{ plan.title }}</h2>
                   <p class="mt-1 text-sm text-[#453f3a]">
                     Recipient: <strong>{{ plan.recipientName }}</strong> • Occasion: {{ plan.occasion }}
                     @if (plan.budgetLimit > 0) {
@@ -179,11 +179,11 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   }
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="flex w-full flex-wrap gap-2 sm:w-auto">
                   <button
                     type="button"
                     (click)="copyInviteLink(plan)"
-                    class="rounded-xl border border-[#b9d6c4] bg-[#f3f7f4] px-3.5 py-2 text-xs font-semibold text-[#224733] hover:bg-[#e5f0e8]"
+                    class="min-h-[40px] flex-1 rounded-xl border border-[#b9d6c4] bg-[#f3f7f4] px-3.5 py-2 text-xs font-semibold text-[#224733] hover:bg-[#e5f0e8] sm:flex-none"
                   >
                     Copy Share Invite Link
                   </button>
@@ -191,7 +191,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     <button
                       type="button"
                       (click)="confirmDeletePlanId.set(plan.id)"
-                      class="rounded-xl border border-[#f1b8ad] bg-[#fdf2f0] px-3.5 py-2 text-xs font-semibold text-[#8c2718]"
+                      class="min-h-[40px] rounded-xl border border-[#f1b8ad] bg-[#fdf2f0] px-3.5 py-2 text-xs font-semibold text-[#8c2718]"
                     >
                       Delete Plan
                     </button>
@@ -216,16 +216,16 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 </div>
 
                 @if (plan.ownerId === auth.user()?.uid) {
-                  <form [formGroup]="inviteForm" (ngSubmit)="onInviteCollaborator(plan.id)" class="mt-3 flex gap-2">
+                  <form [formGroup]="inviteForm" (ngSubmit)="onInviteCollaborator(plan.id)" class="mt-3 flex flex-col gap-2 sm:flex-row">
                     <input
                       type="email"
                       formControlName="email"
                       placeholder="Invite registered user by email..."
-                      class="flex-1 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2 text-xs"
+                      class="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2 text-xs"
                     />
                     <button
                       type="submit"
-                      class="rounded-xl bg-[#1a1816] px-4 py-2 text-xs font-semibold text-white"
+                      class="min-h-[42px] shrink-0 rounded-xl bg-[#1a1816] px-4 py-2 text-xs font-semibold text-white"
                     >
                       Invite
                     </button>
@@ -264,7 +264,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 </div>
                 <button
                   type="submit"
-                  class="mt-3 rounded-xl bg-[#df5b33] px-4 py-2 text-xs font-semibold text-white hover:bg-[#c84520]"
+                  class="mt-3 min-h-[42px] w-full rounded-xl bg-[#df5b33] px-4 py-2 text-xs font-semibold text-white hover:bg-[#c84520] sm:w-auto"
                 >
                   + Add Idea
                 </button>
