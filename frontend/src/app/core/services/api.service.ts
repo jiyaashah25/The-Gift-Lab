@@ -9,6 +9,7 @@ import {
   GiftCardTheme,
   GiftPreferences,
   GiftSearchHistory,
+  MerchantName,
   Occasion,
   RecommendationResult,
   SharedPlan,
@@ -80,7 +81,7 @@ export class ApiService {
     price: number | null;
     priceStatus: 'verified' | 'indicative' | 'unavailable';
     currency: string;
-    merchant: 'Amazon' | 'Flipkart' | 'Curated';
+    merchant: MerchantName;
     productUrl: string;
     category: string;
     matchScore?: number;

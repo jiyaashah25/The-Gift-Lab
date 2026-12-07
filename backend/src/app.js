@@ -60,6 +60,7 @@ app.get('/api/health', (_req, res) => {
       geminiConfigured: isGeminiConfigured(),
       amazonApiConfigured: isAmazonConfigured(),
       flipkartApiConfigured: isFlipkartConfigured(),
+      shopifyStorefrontFeedsEnabled: true,
     },
   });
 });

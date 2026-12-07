@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SHOPIFY_STORES,
+  clearShopifyCache,
+  mapShopifyProductToGift,
+  searchShopifyStorefrontProducts,
+} from '../src/services/products/shopifyStorefrontAdapter.js';
+import { normalizeProduct } from '../src/services/products/productNormalizer.js';
+
+const sampleStoreConfig = SHOPIFY_STORES.find((s) => s.merchant === 'Chumbak');
+
+test('mapShopifyProductToGift converts Shopify JSON into verified marketplace product', () => {
+  const mapped = mapShopifyProductToGift(
+    {
+      id: 987654,
+      title: 'Chumbak Hibiscus Enamel Tea Kettle',
+      handle: 'hibiscus-enamel-tea-kettle',
+      product_type: 'Kitchen & Tea',
+      tags: ['Tea', 'Home Decor', 'Gift'],
+      body_html: '<p>Handcrafted <strong>floral kettle</strong> for chai lovers.</p>',
+      variants: [{ price: '2499.00', available: true }],
+      images: [{ src: 'http://cdn.shopify.com/s/files/sample-kettle.jpg' }],
+    },
+    sampleStoreConfig,
+    '2026-12-07'
+  );
+
+  assert.ok(mapped);
+  assert.equal(mapped.merchant, 'Chumbak');
+  assert.equal(mapped.price, 2499);
+  assert.equal(mapped.priceStatus, 'verified');
+  assert.equal(mapped.imageType, 'marketplace');
+  assert.equal(mapped.imageUrl, 'https://cdn.shopify.com/s/files/sample-kettle.jpg');
+  assert.equal(mapped.productUrl, 'https://www.chumbak.com/products/hibiscus-enamel-tea-kettle');
+  assert.ok(mapped.interests.includes('Coffee and Tea'));
+  assert.equal(mapped.description, 'Handcrafted floral kettle for chai lovers.');
+  assert.ok(normalizeProduct(mapped));
+});
+
+test('mapShopifyProductToGift filters out promo bundles, gift cards, and imageless products', () => {
+  assert.equal(
+    mapShopifyProductToGift(
+      {
+        id: 1,
+        title: 'Buy 5 @ 999',
+        handle: 'buy-5-999',
+        variants: [{ price: '999.00', available: true }],
+        images: [],
+      },
+      sampleStoreConfig
+    ),
+    null
+  );
+
+  assert.equal(
+    mapShopifyProductToGift(
+      {
+        id: 2,
+        title: 'Chumbak Digital Gift Card',
+        handle: 'gift-card',
+        variants: [{ price: '1000.00', available: true }],
+        images: [{ src: 'https://cdn.shopify.com/card.jpg' }],
+      },
+      sampleStoreConfig
+    ),
+    null
+  );
+});
+
+test('searchShopifyStorefrontProducts fetches, filters by interest, caches, and handles partial store failures', async () => {
+  clearShopifyCache();
+  let fetchCalls = 0;
+
+  const mockFetch = async (url) => {
+    fetchCalls += 1;
+    if (url.includes('westside.com')) {
+      return { ok: false, status: 429, headers: { get: () => 'text/html' } };
+    }
+    if (url.includes('giva.co')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json; charset=utf-8' },
+        json: async () => ({
+          products: [
+            {
+              id: 111,
+              title: 'GIVA Sterling Silver Minimal Ring',
+              handle: 'sterling-silver-minimal-ring',
+              product_type: 'Ring',
+              tags: ['Ring', 'Silver'],
+              body_html: '<p>Fine sterling silver ring</p>',
+              variants: [{ price: '1999.00', available: true }],
+              images: [{ src: 'https://cdn.shopify.com/giva-ring.jpg' }],
+            },
+          ],
+        }),
+      };
+    }
+    if (url.includes('crossword.in')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json; charset=utf-8' },
+        json: async () => ({
+          products: [
+            {
+              id: 222,
+              title: 'Atomic Mystery Paperback Novel',
+              handle: 'atomic-mystery-paperback-novel',
+              product_type: 'Book',
+              tags: ['Fiction'],
+              body_html: '<p>Gripping mystery book</p>',
+              variants: [{ price: '499.00', available: true }],
+              images: [{ src: 'https://cdn.shopify.com/book.jpg' }],
+            },
+          ],
+        }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ products: [] }),
+    };
+  };
+
+  const first = await searchShopifyStorefrontProducts(
+    {},
+    { interests: ['Jewellery'] },
+    { fetchImpl: mockFetch }
+  );
+
+  assert.equal(first.status.provider, 'shopify-storefront');
+  assert.equal(first.status.used, true);
+  assert.equal(first.status.activeStores, SHOPIFY_STORES.length - 1);
+  assert.equal(first.products.length, 1);
+  assert.equal(first.products[0].merchant, 'GIVA');
+  assert.equal(fetchCalls, SHOPIFY_STORES.length);
+
+  // Second request within TTL reuses cached store feeds without extra HTTP calls
+  const second = await searchShopifyStorefrontProducts(
+    {},
+    { interests: ['Books and Literature'] },
+    { fetchImpl: mockFetch }
+  );
+  assert.equal(fetchCalls, SHOPIFY_STORES.length);
+  assert.equal(second.products.length, 1);
+  assert.equal(second.products[0].merchant, 'Crossword');
+
+  clearShopifyCache();
+});

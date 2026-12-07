@@ -27,7 +27,7 @@ import { filter, map } from 'rxjs';
             The Gift Lab
           </p>
           <p [class]="'mt-1 text-xs ' + (isLanding() ? 'text-[#795747]' : 'text-[#786f67]')">
-            AI-assisted preference intelligence paired with verified Amazon &amp; Flipkart product listings.
+            AI-assisted preference intelligence paired with verified Indian marketplace listings.
           </p>
         </div>
         <div

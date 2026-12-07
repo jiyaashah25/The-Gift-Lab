@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
-import { RecommendedProduct } from '../../../core/models/gift.models';
+import { getMerchantBadgeClass, RecommendedProduct } from '../../../core/models/gift.models';
 
 const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
 
@@ -24,11 +24,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
         <div class="absolute top-3 left-3 flex max-w-[65%] flex-wrap gap-1.5">
           <span
             class="rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide shadow-xs"
-            [class]="
-              product().merchant === 'Amazon'
-                ? 'bg-[#1a1816] text-white'
-                : 'bg-[#2874f0] text-white'
-            "
+            [class]="merchantBadgeClass(product().merchant)"
           >
             {{ product().merchant }}
           </span>
@@ -157,6 +153,7 @@ export class ProductCardComponent {
   readonly saved = input(false);
   readonly saving = input(false);
   readonly saveRequested = output<RecommendedProduct>();
+  readonly merchantBadgeClass = getMerchantBadgeClass;
 
   readonly showBreakdown = signal(false);
   readonly failedImageUrl = signal<string | null>(null);

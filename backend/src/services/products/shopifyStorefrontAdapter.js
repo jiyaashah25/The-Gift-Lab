@@ -1,0 +1,379 @@
+import { matchProductToSingleInterest } from '../matching/matchingEngine.js';
+
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const STORE_TIMEOUT_MS = 5000;
+
+export const SHOPIFY_STORES = [
+  {
+    merchant: 'Chumbak',
+    baseUrl: 'https://www.chumbak.com',
+    feedPath: '/products.json?limit=25',
+    defaultPersonalityTags: ['Artistic', 'Creative', 'Playful', 'Homebody', 'Trendy'],
+    defaultOccasionTags: ['Birthday', 'Housewarming', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Best Friend', 'Close Friend', 'Friend', 'Sister', 'Girlfriend', 'Mother', 'Wife', 'Colleague'],
+  },
+  {
+    merchant: 'GIVA',
+    baseUrl: 'https://www.giva.co',
+    feedPath: '/products.json?limit=25',
+    fallbackInterests: ['Jewellery', 'Fashion and Accessories', 'Luxury and Lifestyle'],
+    fallbackCategory: 'Jewellery & Accessories',
+    defaultPersonalityTags: ['Stylish', 'Romantic', 'Sentimental', 'Luxury-loving', 'Minimalist'],
+    defaultOccasionTags: ['Birthday', 'Anniversary', "Valentine's Day", 'Festivals', 'Wedding', 'Other'],
+    defaultRelationshipTags: ['Girlfriend', 'Wife', 'Partner', 'Sister', 'Mother', 'Boyfriend', 'Husband', 'Best Friend'],
+  },
+  {
+    merchant: 'boAt',
+    baseUrl: 'https://www.boat-lifestyle.com',
+    feedPath: '/products.json?limit=25',
+    defaultPersonalityTags: ['Techie', 'Trendy', 'Practical', 'Music lover', 'Fitness enthusiast'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+  },
+  {
+    merchant: 'Crossword',
+    baseUrl: 'https://www.crossword.in',
+    feedPath: '/products.json?limit=25',
+    defaultPersonalityTags: ['Intellectual', 'Bookworm', 'Calm', 'Curious', 'Introverted'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Classmate', 'Brother', 'Sister', 'Father', 'Mother', 'Mentor', 'Teacher'],
+  },
+  {
+    merchant: 'Ugaoo',
+    baseUrl: 'https://www.ugaoo.com',
+    feedPath: '/collections/plants/products.json?limit=20',
+    fallbackInterests: ['Gardening and Nature', 'Home Decor'],
+    fallbackCategory: 'Gardening & Plants',
+    defaultPersonalityTags: ['Calm', 'Eco-conscious', 'Homebody', 'Nature lover', 'Practical'],
+    defaultOccasionTags: ['Birthday', 'Housewarming', 'Anniversary', 'Friendship Day', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Aunt', 'Uncle', 'Colleague', 'Friend', 'Teacher'],
+  },
+  {
+    merchant: 'Heads Up For Tails',
+    baseUrl: 'https://headsupfortails.com',
+    feedPath: '/products.json?limit=25',
+    fallbackInterests: ['Pets'],
+    fallbackCategory: 'Pet Care',
+    defaultPersonalityTags: ['Caring', 'Playful', 'Warm', 'Practical'],
+    defaultOccasionTags: ['Birthday', 'Friendship Day', 'Housewarming', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Close Friend', 'Sister', 'Brother', 'Partner', 'Colleague'],
+  },
+  {
+    merchant: 'Vahdam',
+    baseUrl: 'https://www.vahdam.in',
+    feedPath: '/products.json?limit=25',
+    defaultPersonalityTags: ['Foodie', 'Calm', 'Eco-conscious', 'Luxury-loving', 'Traditional'],
+    defaultOccasionTags: ['Birthday', 'Anniversary', 'Festivals', 'Housewarming', 'Other'],
+    defaultRelationshipTags: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Boss', 'Mentor', 'Teacher', 'Colleague'],
+  },
+  {
+    merchant: 'Westside',
+    baseUrl: 'https://www.westside.com',
+    feedPath: '/products.json?limit=25',
+    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist', 'Homebody'],
+    defaultOccasionTags: ['Birthday', 'Anniversary', 'Festivals', 'Housewarming', 'Friendship Day', 'Other'],
+    defaultRelationshipTags: ['Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Close Friend', 'Mother', 'Partner', 'Friend'],
+  },
+];
+
+const KEYWORD_RULES = [
+  {
+    pattern: /\b(dog|cat|pet|puppy|kitten|catnip|collar|leash|harness|treats|carrier)\b/i,
+    interests: ['Pets'],
+    category: 'Pet Care',
+  },
+  {
+    pattern: /\b(plant|planter|lily|palm|fern|jade|succulent|bonsai|watering can|grow bag|anthurium)\b/i,
+    interests: ['Gardening and Nature', 'Home Decor'],
+    category: 'Gardening & Plants',
+  },
+  {
+    pattern: /\b(ring|earring|bracelet|pendant|necklace|anklet|chain|mangalsutra|solitaire)\b/i,
+    interests: ['Jewellery', 'Fashion and Accessories', 'Luxury and Lifestyle'],
+    category: 'Jewellery & Accessories',
+  },
+  {
+    pattern: /\b(tea|chai|matcha|infusion|loose[- ]leaf|kettle|coffee|espresso|mug|tumbler)\b/i,
+    interests: ['Coffee and Tea', 'Food and Cooking'],
+    category: 'Coffee & Tea',
+  },
+  {
+    pattern: /\b(smartwatch)\b/i,
+    interests: ['Technology and Gadgets', 'Fitness and Sports', 'Fashion and Accessories'],
+    category: 'Tech & Wearables',
+  },
+  {
+    pattern: /\b(headphone|rockerz|earbud|airdopes|earphone|neckband|speaker|stone|audio)\b/i,
+    interests: ['Music and Instruments', 'Technology and Gadgets'],
+    category: 'Audio & Tech',
+  },
+  {
+    pattern: /\b(power bank|charger|mouse|keyboard|cable|projector|adapter)\b/i,
+    interests: ['Technology and Gadgets', 'Travel and Adventure'],
+    category: 'Tech & Accessories',
+  },
+  {
+    pattern: /\b(book|novel|paperback|hardcover|crossword|thriller|author|edition|manga)\b/i,
+    interests: ['Books and Literature', 'Books'],
+    category: 'Books & Literature',
+  },
+  {
+    pattern: /\b(doll|lego|puzzle|playset|board game|monopoly)\b/i,
+    interests: ['Experiences and Activities', 'Art and Creativity'],
+    category: 'Toys & Games',
+  },
+  {
+    pattern: /\b(watch|wristwatch|bag|tote|backpack|handbag|sling|wallet|hoodie|shirt|dress|scarf|kurta)\b/i,
+    interests: ['Fashion and Accessories'],
+    category: 'Fashion & Accessories',
+  },
+  {
+    pattern: /\b(perfume|parfum|fragrance|eau de|serum|skincare|cream|lipstick|makeup|cleanser|mist)\b/i,
+    interests: ['Beauty and Skincare', 'Makeup'],
+    category: 'Beauty & Skincare',
+  },
+  {
+    pattern: /\b(cushion|lamp|candle|vase|decor|frame|bedsheet|dinnerware|tableware|mug set)\b/i,
+    interests: ['Home Decor'],
+    category: 'Home Decor',
+  },
+];
+
+let cacheState = {
+  fetchedAt: 0,
+  products: [],
+  storeStatuses: [],
+};
+let inflightRefresh = null;
+
+export function clearShopifyCache() {
+  cacheState = { fetchedAt: 0, products: [], storeStatuses: [] };
+  inflightRefresh = null;
+}
+
+function stripHtml(html) {
+  if (typeof html !== 'string') return '';
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function classifyProduct(raw, storeConfig) {
+  const title = String(raw?.title || '').trim();
+  if (!title || /^buy\s+\d+\s*@/i.test(title) || /\bgift card\b/i.test(title)) {
+    return null;
+  }
+
+  const tagsText = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
+  const signalText = `${title} ${raw?.product_type || ''} ${tagsText}`;
+
+  const matchedInterests = new Set();
+  let matchedCategory = null;
+
+  for (const rule of KEYWORD_RULES) {
+    if (rule.pattern.test(signalText)) {
+      rule.interests.forEach((interest) => matchedInterests.add(interest));
+      if (!matchedCategory) matchedCategory = rule.category;
+    }
+  }
+
+  if (/\btravel\b/i.test(signalText) || /\bcarrier\b/i.test(signalText)) {
+    matchedInterests.add('Travel and Adventure');
+  }
+  if (/\bgift\b/i.test(signalText) && matchedInterests.has('Coffee and Tea')) {
+    matchedInterests.add('Home Decor');
+  }
+
+  if (matchedInterests.size === 0) {
+    if (storeConfig.fallbackInterests?.length) {
+      storeConfig.fallbackInterests.forEach((i) => matchedInterests.add(i));
+      matchedCategory = storeConfig.fallbackCategory || 'Gift';
+    } else {
+      return null;
+    }
+  }
+
+  return {
+    interests: [...matchedInterests],
+    category: matchedCategory || 'Gift',
+  };
+}
+
+export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().toISOString().slice(0, 10)) {
+  if (!raw || !raw.title || !raw.handle) return null;
+
+  const variants = Array.isArray(raw.variants) ? raw.variants : [];
+  const chosenVariant =
+    variants.find((v) => v?.available !== false && Number(v?.price) > 0) ||
+    variants.find((v) => Number(v?.price) > 0);
+  if (!chosenVariant) return null;
+
+  const price = Number(chosenVariant.price);
+  if (!Number.isFinite(price) || price <= 0) return null;
+
+  const imageSrc = raw.images?.[0]?.src;
+  if (typeof imageSrc !== 'string' || !imageSrc.trim()) return null;
+
+  const classification = classifyProduct(raw, storeConfig);
+  if (!classification) return null;
+
+  const cleanDesc = stripHtml(raw.body_html).slice(0, 180);
+  const titleLower = String(raw.title).toLowerCase();
+  const isChildToy = /\b(doll|barbie|playset|kids)\b/i.test(titleLower);
+
+  return {
+    id: `shopify-${storeConfig.merchant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${raw.id || raw.handle}`,
+    title: String(raw.title).trim(),
+    description: cleanDesc || `Live ${storeConfig.merchant} storefront listing.`,
+    category: classification.category,
+    interests: classification.interests,
+    personalityTags: storeConfig.defaultPersonalityTags,
+    occasionTags: storeConfig.defaultOccasionTags,
+    relationshipTags: storeConfig.defaultRelationshipTags,
+    minAge: isChildToy ? 3 : 14,
+    maxAge: isChildToy ? 14 : 75,
+    price: Math.round(price),
+    priceStatus: 'verified',
+    currency: 'INR',
+    imageUrl: imageSrc.trim().replace(/^http:\/\//i, 'https://'),
+    imageType: 'marketplace',
+    productUrl: `${storeConfig.baseUrl}/products/${String(raw.handle).trim()}`,
+    merchant: storeConfig.merchant,
+    availability: chosenVariant.available === false ? 'check_merchant' : 'in_stock',
+    lastVerifiedAt: nowIso,
+    source: 'shopify-storefront-api',
+  };
+}
+
+async function fetchStoreCatalog(storeConfig, fetchImpl) {
+  const endpoint = `${storeConfig.baseUrl}${storeConfig.feedPath}`;
+  const response = await fetchImpl(endpoint, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'TheGiftLab/1.0 (+https://thegiftlab.app)',
+    },
+    signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`${storeConfig.merchant} returned HTTP ${response.status}`);
+  }
+
+  const contentType = response.headers?.get?.('content-type') || '';
+  if (contentType && !contentType.includes('json')) {
+    throw new Error(`${storeConfig.merchant} returned non-JSON response (${contentType})`);
+  }
+
+  const data = await response.json();
+  const rawProducts = Array.isArray(data?.products) ? data.products : [];
+  const nowIso = new Date().toISOString().slice(0, 10);
+
+  return rawProducts
+    .map((item) => mapShopifyProductToGift(item, storeConfig, nowIso))
+    .filter(Boolean);
+}
+
+async function loadAllShopifyFeeds(fetchImpl = fetch) {
+  const settled = await Promise.allSettled(
+    SHOPIFY_STORES.map((store) => fetchStoreCatalog(store, fetchImpl))
+  );
+
+  const products = [];
+  const storeStatuses = [];
+
+  settled.forEach((result, index) => {
+    const store = SHOPIFY_STORES[index];
+    if (result.status === 'fulfilled') {
+      products.push(...result.value);
+      storeStatuses.push({
+        merchant: store.merchant,
+        ok: true,
+        count: result.value.length,
+      });
+    } else {
+      storeStatuses.push({
+        merchant: store.merchant,
+        ok: false,
+        count: 0,
+        reason: result.reason?.message || 'Fetch failed',
+      });
+    }
+  });
+
+  cacheState = {
+    fetchedAt: Date.now(),
+    products,
+    storeStatuses,
+  };
+
+  return cacheState;
+}
+
+export async function searchShopifyStorefrontProducts(
+  intelligence,
+  preferences,
+  { fetchImpl = fetch, forceRefresh = false } = {}
+) {
+  try {
+    const isFresh =
+      !forceRefresh &&
+      cacheState.products.length > 0 &&
+      Date.now() - cacheState.fetchedAt < CACHE_TTL_MS;
+
+    let snapshot;
+    if (isFresh) {
+      snapshot = cacheState;
+    } else {
+      if (!inflightRefresh) {
+        inflightRefresh = loadAllShopifyFeeds(fetchImpl).finally(() => {
+          inflightRefresh = null;
+        });
+      }
+      snapshot = await inflightRefresh;
+    }
+
+    const interests = preferences?.interests || [];
+    const subInterests = preferences?.subInterests || [];
+    const allowBroader = Boolean(preferences?.allowBroaderSuggestions);
+
+    const relevantProducts =
+      allowBroader || interests.length === 0
+        ? snapshot.products
+        : snapshot.products.filter((product) =>
+            interests.some((interest) => matchProductToSingleInterest(product, interest, subInterests) > 0)
+          );
+
+    const activeStores = snapshot.storeStatuses.filter((s) => s.ok).length;
+
+    return {
+      products: relevantProducts,
+      status: {
+        provider: 'shopify-storefront',
+        configured: true,
+        used: activeStores > 0,
+        count: relevantProducts.length,
+        activeStores,
+        totalStores: SHOPIFY_STORES.length,
+        reason:
+          activeStores === 0
+            ? 'All public Shopify storefront feeds were unreachable.'
+            : null,
+      },
+    };
+  } catch (err) {
+    return {
+      products: [],
+      status: {
+        provider: 'shopify-storefront',
+        configured: true,
+        used: false,
+        count: 0,
+        reason: `Shopify storefront adapter failed: ${err.message}`,
+      },
+    };
+  }
+}

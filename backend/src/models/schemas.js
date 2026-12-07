@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORTED_MERCHANTS } from '../services/products/productNormalizer.js';
 
 const imageUrlSchema = z
   .string()
@@ -70,7 +71,7 @@ export const wishlistItemSchema = z.object({
   price: z.number().nonnegative().nullable(),
   priceStatus: z.enum(['verified', 'indicative', 'unavailable']).default('verified'),
   currency: z.string().min(3).max(5).default('INR'),
-  merchant: z.enum(['Amazon', 'Flipkart', 'Curated']),
+  merchant: z.enum(SUPPORTED_MERCHANTS),
   productUrl: z.string().url(),
   category: z.string().min(1).max(80),
   matchScore: z.number().min(0).max(100).optional(),

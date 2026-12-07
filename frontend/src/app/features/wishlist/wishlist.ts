@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { WishlistItem } from '../../core/models/gift.models';
+import { getMerchantBadgeClass, WishlistItem } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
@@ -67,7 +67,10 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   class="h-full w-full object-contain p-3"
                   loading="lazy"
                 />
-                <span class="absolute top-3 left-3 rounded-full bg-[#1a1816] px-2.5 py-1 text-[11px] font-semibold text-white">
+                <span
+                  class="absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-xs"
+                  [class]="merchantBadgeClass(item.merchant)"
+                >
                   {{ item.merchant }}
                 </span>
                 @if (item.matchScore) {
@@ -134,6 +137,7 @@ export class WishlistComponent implements OnInit {
   readonly errorMsg = signal('');
   readonly items = signal<WishlistItem[]>([]);
   readonly confirmDeleteId = signal<string | null>(null);
+  readonly merchantBadgeClass = getMerchantBadgeClass;
 
   ngOnInit(): void {
     this.loadWishlist();

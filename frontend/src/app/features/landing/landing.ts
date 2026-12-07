@@ -88,7 +88,7 @@ import { AuthService } from '../../core/services/auth.service';
           <div class="hero-enter-delay-1 lg:col-span-4 lg:pb-1">
             <p class="text-sm leading-relaxed text-[#795747] sm:text-[15px]">
               Tell us who they are — their temperament, interests, occasion, and your budget. We pair
-              Gemini intelligence with real, verified listings from Amazon and Flipkart.
+              Gemini intelligence with verified listings across Amazon, Flipkart, and curated Indian brands.
             </p>
 
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
@@ -262,7 +262,7 @@ import { AuthService } from '../../core/services/auth.service';
                 Grouped Ranked Picks
               </h3>
               <p class="mt-2.5 text-sm leading-relaxed text-[#795747]">
-                Verified products from Amazon, Flipkart, and our curated catalogue are scored
+                Verified products across Amazon, Flipkart, Nykaa, Chumbak, GIVA, boAt &amp; more are scored
                 0–100% and organized cleanly under each selected interest.
               </p>
             </div>
@@ -371,7 +371,7 @@ import { AuthService } from '../../core/services/auth.service';
               </div>
               <p class="text-sm leading-relaxed text-[#795747] md:col-span-6">
                 Keep promising recommendations saved in Firestore with match scores, pricing clarity,
-                and direct Amazon or Flipkart links ready whenever you decide.
+                and direct verified store links ready whenever you decide.
               </p>
               <span class="text-xs font-medium tracking-wider text-[#35251F] uppercase transition group-hover:translate-x-1 md:col-span-2 md:text-right">
                 Open Wishlist →

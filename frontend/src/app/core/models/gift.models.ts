@@ -1,5 +1,65 @@
 export type AgeGroup = 'kids' | 'teens' | 'young_adults' | 'adults' | 'seniors';
 export type RecipientGender = 'Male' | 'Female' | 'Other';
+export type MerchantName =
+  | 'Amazon'
+  | 'Flipkart'
+  | 'Myntra'
+  | 'Nykaa'
+  | 'Ajio'
+  | 'Croma'
+  | 'Decathlon'
+  | 'Tata CLiQ'
+  | 'Ferns N Petals'
+  | 'IGP'
+  | 'Chumbak'
+  | 'boAt'
+  | 'GIVA'
+  | 'Crossword'
+  | 'Hamleys'
+  | 'Pepperfry'
+  | 'Ugaoo'
+  | 'Vahdam'
+  | 'Heads Up For Tails'
+  | 'LEGO'
+  | 'Meesho'
+  | 'Westside'
+  | 'H&M'
+  | 'Tira'
+  | 'Savana'
+  | 'Curated'
+  | (string & {});
+
+const MERCHANT_BADGE_CLASSES: Record<string, string> = {
+  Amazon: 'bg-[#1a1816] text-white',
+  Flipkart: 'bg-[#2874f0] text-white',
+  Myntra: 'bg-[#d6245d] text-white',
+  Nykaa: 'bg-[#c4246f] text-white',
+  Ajio: 'bg-[#2c4152] text-white',
+  Croma: 'bg-[#0f6b63] text-white',
+  Decathlon: 'bg-[#0073b6] text-white',
+  'Tata CLiQ': 'bg-[#7d1844] text-white',
+  'Ferns N Petals': 'bg-[#4f6f42] text-white',
+  IGP: 'bg-[#a63e2e] text-white',
+  Chumbak: 'bg-[#b84a39] text-white',
+  boAt: 'bg-[#c72026] text-white',
+  GIVA: 'bg-[#6b3c5c] text-white',
+  Crossword: 'bg-[#8c5a18] text-white',
+  Hamleys: 'bg-[#b31b2c] text-white',
+  Pepperfry: 'bg-[#c24d18] text-white',
+  Ugaoo: 'bg-[#2d6a4f] text-white',
+  Vahdam: 'bg-[#61522b] text-white',
+  'Heads Up For Tails': 'bg-[#7c4d35] text-white',
+  LEGO: 'bg-[#b32119] text-white',
+  Meesho: 'bg-[#9b1b5e] text-white',
+  Westside: 'bg-[#292524] text-white',
+  'H&M': 'bg-[#cd2026] text-white',
+  Tira: 'bg-[#b4366b] text-white',
+  Savana: 'bg-[#6d4c7d] text-white',
+};
+
+export function getMerchantBadgeClass(merchant: string): string {
+  return MERCHANT_BADGE_CLASSES[merchant] || 'bg-[#453f3a] text-white';
+}
 
 export interface ApiSuccessResponse<T> {
   success: true;
@@ -67,7 +127,7 @@ export interface RecommendedProduct {
   price: number | null;
   priceStatus: 'verified' | 'indicative' | 'unavailable';
   currency: string;
-  merchant: 'Amazon' | 'Flipkart' | 'Curated';
+  merchant: MerchantName;
   productUrl: string;
   category: string;
   interests: string[];
@@ -131,7 +191,7 @@ export interface GiftSearchHistory {
     title: string;
     price: number | null;
     priceStatus: 'verified' | 'indicative' | 'unavailable';
-    merchant: 'Amazon' | 'Flipkart' | 'Curated';
+    merchant: MerchantName;
     matchScore: number;
     productUrl: string;
     imageUrl: string;
@@ -150,7 +210,7 @@ export interface WishlistItem {
   price: number | null;
   priceStatus: 'verified' | 'indicative' | 'unavailable';
   currency: string;
-  merchant: 'Amazon' | 'Flipkart' | 'Curated';
+  merchant: MerchantName;
   productUrl: string;
   category: string;
   matchScore?: number;

@@ -1,22 +1,81 @@
-const ALLOWED_MERCHANT_HOSTS = new Set([
-  'amazon.in',
-  'www.amazon.in',
-  'amazon.com',
-  'www.amazon.com',
-  'amzn.in',
-  'flipkart.com',
-  'www.flipkart.com',
-  'dl.flipkart.com',
+const MERCHANT_HOST_MAP = new Map([
+  ['amazon.in', 'Amazon'],
+  ['www.amazon.in', 'Amazon'],
+  ['amazon.com', 'Amazon'],
+  ['www.amazon.com', 'Amazon'],
+  ['amzn.in', 'Amazon'],
+  ['flipkart.com', 'Flipkart'],
+  ['www.flipkart.com', 'Flipkart'],
+  ['dl.flipkart.com', 'Flipkart'],
+  ['myntra.com', 'Myntra'],
+  ['www.myntra.com', 'Myntra'],
+  ['nykaa.com', 'Nykaa'],
+  ['www.nykaa.com', 'Nykaa'],
+  ['ajio.com', 'Ajio'],
+  ['www.ajio.com', 'Ajio'],
+  ['croma.com', 'Croma'],
+  ['www.croma.com', 'Croma'],
+  ['decathlon.in', 'Decathlon'],
+  ['www.decathlon.in', 'Decathlon'],
+  ['tatacliq.com', 'Tata CLiQ'],
+  ['www.tatacliq.com', 'Tata CLiQ'],
+  ['fnp.com', 'Ferns N Petals'],
+  ['www.fnp.com', 'Ferns N Petals'],
+  ['igp.com', 'IGP'],
+  ['www.igp.com', 'IGP'],
+  ['chumbak.com', 'Chumbak'],
+  ['www.chumbak.com', 'Chumbak'],
+  ['boat-lifestyle.com', 'boAt'],
+  ['www.boat-lifestyle.com', 'boAt'],
+  ['giva.co', 'GIVA'],
+  ['www.giva.co', 'GIVA'],
+  ['crossword.in', 'Crossword'],
+  ['www.crossword.in', 'Crossword'],
+  ['hamleys.in', 'Hamleys'],
+  ['www.hamleys.in', 'Hamleys'],
+  ['pepperfry.com', 'Pepperfry'],
+  ['www.pepperfry.com', 'Pepperfry'],
+  ['ugaoo.com', 'Ugaoo'],
+  ['www.ugaoo.com', 'Ugaoo'],
+  ['vahdam.in', 'Vahdam'],
+  ['www.vahdam.in', 'Vahdam'],
+  ['headsupfortails.com', 'Heads Up For Tails'],
+  ['www.headsupfortails.com', 'Heads Up For Tails'],
+  ['lego.com', 'LEGO'],
+  ['www.lego.com', 'LEGO'],
+  ['meesho.com', 'Meesho'],
+  ['www.meesho.com', 'Meesho'],
+  ['westside.com', 'Westside'],
+  ['www.westside.com', 'Westside'],
+  ['hm.com', 'H&M'],
+  ['www.hm.com', 'H&M'],
+  ['www2.hm.com', 'H&M'],
+  ['tirabeauty.com', 'Tira'],
+  ['www.tirabeauty.com', 'Tira'],
+  ['savana.com', 'Savana'],
+  ['www.savana.com', 'Savana'],
 ]);
 
+export const SUPPORTED_MERCHANTS = [...new Set(MERCHANT_HOST_MAP.values()), 'Curated'];
+
 const FALLBACK_PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
+
+export function inferMerchantFromUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return 'Curated';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return MERCHANT_HOST_MAP.get(parsed.hostname.toLowerCase()) || 'Curated';
+  } catch {
+    return 'Curated';
+  }
+}
 
 export function isValidMerchantUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return false;
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:') return false;
-    return ALLOWED_MERCHANT_HOSTS.has(parsed.hostname.toLowerCase());
+    return MERCHANT_HOST_MAP.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -70,7 +129,7 @@ export function normalizeProduct(raw) {
     price: typeof raw.price === 'number' && Number.isFinite(raw.price) ? raw.price : null,
     priceStatus: raw.priceStatus || (typeof raw.price === 'number' ? 'verified' : 'unavailable'),
     currency: raw.currency || 'INR',
-    merchant: raw.merchant || (cleanUrl.hostname.includes('flipkart') ? 'Flipkart' : 'Amazon'),
+    merchant: raw.merchant || inferMerchantFromUrl(raw.productUrl),
     productUrl: raw.productUrl.trim(),
     category: String(raw.category || 'Gift').trim(),
     interests: Array.isArray(raw.interests) ? raw.interests : [],

@@ -93,11 +93,7 @@ type ViewMode = 'grouped' | 'all';
             <span>
               Product Source:
               <strong class="text-[#1a1816]">
-                {{
-                  result()!.meta.discoveryMeta.curatedFallbackUsed
-                    ? 'Verified Curated Catalogue (Amazon/Flipkart APIs unconfigured)'
-                    : 'Live Merchant APIs'
-                }}
+                {{ sourceSummary() }}
               </strong>
             </span>
           </div>
@@ -141,8 +137,9 @@ type ViewMode = 'grouped' | 'all';
                 class="min-h-[40px] w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium sm:w-auto"
               >
                 <option value="ALL">All Merchants</option>
-                <option value="Amazon">Amazon</option>
-                <option value="Flipkart">Flipkart</option>
+                @for (merchant of availableMerchants(); track merchant) {
+                  <option [value]="merchant">{{ merchant }}</option>
+                }
               </select>
             </label>
 
@@ -274,6 +271,24 @@ export class RecommendationsComponent implements OnInit {
 
   readonly savedIds = signal<Set<string>>(new Set());
   readonly savingId = signal<string | null>(null);
+
+  readonly sourceSummary = computed(() => {
+    const meta = this.result()?.meta.discoveryMeta;
+    if (!meta) return 'Verified Multi-Store Curated Catalogue';
+    const hasLiveResults = meta.providers.some((p) => p.used && (p.count || 0) > 0);
+    if (hasLiveResults && meta.curatedFallbackUsed) {
+      return 'Live Storefront Feeds + Verified Curated Catalogue';
+    }
+    if (hasLiveResults) {
+      return 'Live Merchant & Storefront APIs';
+    }
+    return 'Verified Multi-Store Curated Catalogue';
+  });
+
+  readonly availableMerchants = computed(() => {
+    const items = this.result()?.recommendations || [];
+    return Array.from(new Set(items.map((i) => i.merchant)));
+  });
 
   readonly availableCategories = computed(() => {
     const items = this.result()?.recommendations || [];

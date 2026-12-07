@@ -59,7 +59,7 @@ export async function getWishlist(req, res) {
 export async function addToWishlist(req, res) {
   const item = req.validatedBody;
   if (!isValidMerchantUrl(item.productUrl)) {
-    throw new AppError(400, 'INVALID_PRODUCT_URL', 'Wishlist items must reference a verified Amazon or Flipkart product URL.');
+    throw new AppError(400, 'INVALID_PRODUCT_URL', 'Wishlist items must reference a verified supported marketplace product URL.');
   }
 
   const db = getDb();
