@@ -28,6 +28,16 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           class="h-full w-full object-contain p-3.5 transition duration-500 group-hover:scale-[1.03]"
           loading="lazy"
         />
+        @if (secondaryImage(); as second) {
+          <img
+            [src]="second"
+            [alt]="product().title + ' (alternate view)'"
+            (error)="failedSecondaryUrl.set(second)"
+            referrerpolicy="no-referrer"
+            class="absolute inset-0 h-full w-full bg-[#F8F3EC] object-contain p-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            loading="lazy"
+          />
+        }
         <div class="absolute top-3 left-3 flex max-w-[64%] flex-wrap gap-1.5">
           <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
             {{ product().merchant }}
@@ -62,6 +72,14 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             <span class="font-['Fraunces'] text-xl font-medium text-[#35251F]">
               {{ product().price | currency: product().currency : 'symbol' : '1.0-0' }}
             </span>
+            @if (product().compareAtPrice && product().discountPercent) {
+              <span class="text-sm text-[#B99B83] line-through">
+                {{ product().compareAtPrice | currency: product().currency : 'symbol' : '1.0-0' }}
+              </span>
+              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-[10px] font-medium text-[#35251F] uppercase">
+                {{ product().discountPercent }}% off
+              </span>
+            }
           } @else {
             <span class="text-sm font-medium text-[#795747]">Check live price</span>
           }
@@ -165,6 +183,15 @@ export class ProductCardComponent {
 
   readonly showBreakdown = signal(false);
   readonly failedImageUrl = signal<string | null>(null);
+  readonly failedSecondaryUrl = signal<string | null>(null);
+
+  readonly secondaryImage = computed(() => {
+    const url = this.product().secondaryImageUrl?.trim();
+    if (!url || url === this.product().imageUrl?.trim() || this.failedSecondaryUrl() === url) {
+      return null;
+    }
+    return this.displayImageUrl().startsWith('/assets/') ? null : url;
+  });
 
   readonly displayImageUrl = computed(() => {
     const url = this.product().imageUrl?.trim();

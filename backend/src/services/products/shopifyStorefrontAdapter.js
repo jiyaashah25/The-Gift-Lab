@@ -7,7 +7,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'Chumbak',
     baseUrl: 'https://www.chumbak.com',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     defaultPersonalityTags: ['Artistic', 'Creative', 'Playful', 'Homebody', 'Trendy'],
     defaultOccasionTags: ['Birthday', 'Housewarming', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
     defaultRelationshipTags: ['Best Friend', 'Close Friend', 'Friend', 'Sister', 'Girlfriend', 'Mother', 'Wife', 'Colleague'],
@@ -15,7 +15,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'GIVA',
     baseUrl: 'https://www.giva.co',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     fallbackInterests: ['Jewellery', 'Fashion and Accessories', 'Luxury and Lifestyle'],
     fallbackCategory: 'Jewellery & Accessories',
     defaultPersonalityTags: ['Stylish', 'Romantic', 'Sentimental', 'Luxury-loving', 'Minimalist'],
@@ -25,7 +25,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'boAt',
     baseUrl: 'https://www.boat-lifestyle.com',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     defaultPersonalityTags: ['Techie', 'Trendy', 'Practical', 'Music lover', 'Fitness enthusiast'],
     defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
     defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
@@ -33,7 +33,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'Crossword',
     baseUrl: 'https://www.crossword.in',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     defaultPersonalityTags: ['Intellectual', 'Bookworm', 'Calm', 'Curious', 'Introverted'],
     defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
     defaultRelationshipTags: ['Friend', 'Best Friend', 'Classmate', 'Brother', 'Sister', 'Father', 'Mother', 'Mentor', 'Teacher'],
@@ -41,7 +41,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'Ugaoo',
     baseUrl: 'https://www.ugaoo.com',
-    feedPath: '/collections/plants/products.json?limit=20',
+    feedPath: '/collections/plants/products.json?limit=100',
     fallbackInterests: ['Gardening and Nature', 'Home Decor'],
     fallbackCategory: 'Gardening & Plants',
     defaultPersonalityTags: ['Calm', 'Eco-conscious', 'Homebody', 'Nature lover', 'Practical'],
@@ -51,7 +51,7 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'Heads Up For Tails',
     baseUrl: 'https://headsupfortails.com',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     fallbackInterests: ['Pets'],
     fallbackCategory: 'Pet Care',
     defaultPersonalityTags: ['Caring', 'Playful', 'Warm', 'Practical'],
@@ -61,18 +61,70 @@ export const SHOPIFY_STORES = [
   {
     merchant: 'Vahdam',
     baseUrl: 'https://www.vahdam.in',
-    feedPath: '/products.json?limit=25',
+    feedPath: '/products.json?limit=100',
     defaultPersonalityTags: ['Foodie', 'Calm', 'Eco-conscious', 'Luxury-loving', 'Traditional'],
     defaultOccasionTags: ['Birthday', 'Anniversary', 'Festivals', 'Housewarming', 'Other'],
     defaultRelationshipTags: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Boss', 'Mentor', 'Teacher', 'Colleague'],
   },
   {
-    merchant: 'Westside',
-    baseUrl: 'https://www.westside.com',
-    feedPath: '/products.json?limit=25',
-    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist', 'Homebody'],
-    defaultOccasionTags: ['Birthday', 'Anniversary', 'Festivals', 'Housewarming', 'Friendship Day', 'Other'],
-    defaultRelationshipTags: ['Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Close Friend', 'Mother', 'Partner', 'Friend'],
+    merchant: 'Blue Tokai',
+    baseUrl: 'https://www.bluetokaicoffee.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Coffee and Tea', 'Food and Cooking'],
+    fallbackCategory: 'Coffee & Tea',
+    defaultPersonalityTags: ['Foodie', 'Calm', 'Practical', 'Homebody'],
+    defaultOccasionTags: ['Birthday', 'Housewarming', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Colleague', 'Father', 'Mother', 'Boss', 'Brother', 'Sister'],
+  },
+  {
+    merchant: 'Sleepy Owl',
+    baseUrl: 'https://sleepyowl.co',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Coffee and Tea', 'Food and Cooking'],
+    fallbackCategory: 'Coffee & Tea',
+    defaultPersonalityTags: ['Foodie', 'Trendy', 'Practical', 'Homebody'],
+    defaultOccasionTags: ['Birthday', 'Housewarming', 'Friendship Day', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Close Friend', 'Colleague', 'Brother', 'Sister'],
+  },
+  {
+    merchant: 'Snitch',
+    baseUrl: 'https://www.snitch.co.in',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Fashion and Accessories'],
+    fallbackCategory: 'Fashion & Accessories',
+    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist'],
+    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Friendship Day', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Best Friend', 'Close Friend', 'Friend'],
+  },
+  {
+    merchant: 'Mokobara',
+    baseUrl: 'https://mokobara.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Travel and Adventure', 'Fashion and Accessories'],
+    fallbackCategory: 'Travel & Bags',
+    defaultPersonalityTags: ['Stylish', 'Practical', 'Minimalist', 'Trendy'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Anniversary', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Colleague'],
+  },
+  {
+    merchant: 'Bombay Shaving Company',
+    baseUrl: 'https://bombayshavingcompany.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Beauty and Skincare'],
+    fallbackCategory: 'Grooming & Skincare',
+    defaultPersonalityTags: ['Practical', 'Stylish', 'Minimalist'],
+    defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Father', 'Best Friend', 'Friend', 'Colleague'],
+  },
+  {
+    merchant: 'Mamaearth',
+    baseUrl: 'https://www.mamaearth.in',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Beauty and Skincare'],
+    fallbackCategory: 'Beauty & Skincare',
+    defaultPersonalityTags: ['Eco-conscious', 'Caring', 'Practical', 'Calm'],
+    defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Housewarming', 'Other'],
+    defaultRelationshipTags: ['Mother', 'Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Friend', 'Colleague'],
   },
 ];
 
@@ -216,6 +268,16 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
 
   const imageSrc = raw.images?.[0]?.src;
   if (typeof imageSrc !== 'string' || !imageSrc.trim()) return null;
+  const secondImageSrc = raw.images?.[1]?.src;
+  const secondaryImageUrl =
+    typeof secondImageSrc === 'string' && secondImageSrc.trim()
+      ? secondImageSrc.trim().replace(/^http:\/\//i, 'https://')
+      : null;
+
+  const compareAt = Number(chosenVariant.compare_at_price);
+  const hasDiscount = Number.isFinite(compareAt) && compareAt > price;
+  const compareAtPrice = hasDiscount ? Math.round(compareAt) : null;
+  const discountPercent = hasDiscount ? Math.round(((compareAt - price) / compareAt) * 100) : null;
 
   const classification = classifyProduct(raw, storeConfig);
   if (!classification) return null;
@@ -236,10 +298,13 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     minAge: isChildToy ? 3 : 14,
     maxAge: isChildToy ? 14 : 75,
     price: Math.round(price),
+    compareAtPrice,
+    discountPercent,
     priceStatus: 'verified',
     currency: 'INR',
     imageUrl: imageSrc.trim().replace(/^http:\/\//i, 'https://'),
     imageType: 'marketplace',
+    secondaryImageUrl,
     productUrl: `${storeConfig.baseUrl}/products/${String(raw.handle).trim()}`,
     merchant: storeConfig.merchant,
     availability: chosenVariant.available === false ? 'check_merchant' : 'in_stock',
@@ -344,8 +409,8 @@ export async function searchShopifyStorefrontProducts(
       allowBroader || interests.length === 0
         ? snapshot.products
         : snapshot.products.filter((product) =>
-            interests.some((interest) => matchProductToSingleInterest(product, interest, subInterests) > 0)
-          );
+          interests.some((interest) => matchProductToSingleInterest(product, interest, subInterests) > 0)
+        );
 
     const activeStores = snapshot.storeStatuses.filter((s) => s.ok).length;
 

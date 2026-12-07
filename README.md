@@ -31,11 +31,11 @@ Node.js + Express Backend (Render)
 
 ### 1. Live Storefront Feeds (Free, Zero API Key)
 `shopifyStorefrontAdapter.js` fetches, normalizes, and caches (15-minute TTL) live storefront `/products.json` feeds with verified INR pricing and product images:
-- **Chumbak**, **GIVA**, **boAt**, **Crossword**, **Ugaoo**, **Heads Up For Tails**, **Vahdam**, **Westside**
+- **Chumbak**, **GIVA**, **boAt**, **Crossword**, **Ugaoo**, **Heads Up For Tails**, **Vahdam**, **Blue Tokai**, **Sleepy Owl**, **Snitch**, **Mokobara**, **Bombay Shaving Company**, **Mamaearth**
 
 ### 2. Curated Firestore Catalogue & Gated Affiliate APIs
 - **Seeded Verified Listings (`curatedCatalogueData.js` / Firestore `gifts`):** 61 verified products across **Amazon**, **Flipkart**, **Nykaa**, **Chumbak**, **GIVA**, **boAt**, **Crossword**, **Ugaoo**, and **Heads Up For Tails**, supplementing any selected interest that has fewer than 4 live storefront matches.
-- **Full Allowlisted Store Support (URL validation, Wishlist saves, Dynamic Filters & Merchant Badges):** **Amazon**, **Flipkart**, **Myntra**, **Nykaa**, **Ajio**, **Croma**, **Decathlon**, **Tata CLiQ**, **Ferns N Petals**, **IGP**, **Chumbak**, **boAt**, **GIVA**, **Crossword**, **Hamleys**, **Pepperfry**, **Ugaoo**, **Vahdam**, **Heads Up For Tails**, **LEGO**, **Meesho**, **Westside**, **H&M**, **Tira**, and **Savana**.
+- **Full Allowlisted Store Support (URL validation, Wishlist saves, Dynamic Filters & Merchant Badges):** **Amazon**, **Flipkart**, **Myntra**, **Nykaa**, **Ajio**, **Croma**, **Decathlon**, **Tata CLiQ**, **Ferns N Petals**, **IGP**, **Chumbak**, **boAt**, **GIVA**, **Crossword**, **Hamleys**, **Pepperfry**, **Ugaoo**, **Vahdam**, **Heads Up For Tails**, **LEGO**, **Meesho**, **Westside**, **H&M**, **Tira**, **Savana**, **Blue Tokai**, **Sleepy Owl**, **Snitch**, **Mokobara**, **Bombay Shaving Company**, and **Mamaearth**.
 
 ---
 

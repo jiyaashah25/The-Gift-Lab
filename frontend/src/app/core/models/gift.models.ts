@@ -124,7 +124,10 @@ export interface RecommendedProduct {
   description: string;
   imageUrl: string;
   imageType?: 'marketplace' | 'category-illustration' | 'placeholder';
+  secondaryImageUrl?: string | null;
   price: number | null;
+  compareAtPrice?: number | null;
+  discountPercent?: number | null;
   priceStatus: 'verified' | 'indicative' | 'unavailable';
   currency: string;
   merchant: MerchantName;

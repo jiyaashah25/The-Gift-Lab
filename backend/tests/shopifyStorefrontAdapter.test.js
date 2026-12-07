@@ -74,7 +74,7 @@ test('searchShopifyStorefrontProducts fetches, filters by interest, caches, and 
 
   const mockFetch = async (url) => {
     fetchCalls += 1;
-    if (url.includes('westside.com')) {
+    if (url.includes('vahdam.in')) {
       return { ok: false, status: 429, headers: { get: () => 'text/html' } };
     }
     if (url.includes('giva.co')) {
@@ -151,4 +151,37 @@ test('searchShopifyStorefrontProducts fetches, filters by interest, caches, and 
   assert.equal(second.products[0].merchant, 'Crossword');
 
   clearShopifyCache();
+});
+
+test('mapShopifyProductToGift exposes discount info and a second image when available', () => {
+  const store = SHOPIFY_STORES.find((s) => s.merchant === 'GIVA');
+  const mapped = mapShopifyProductToGift(
+    {
+      id: 42,
+      handle: 'silver-ring',
+      title: 'Silver Ring',
+      body_html: '<p>Pretty ring</p>',
+      variants: [{ price: '750.00', compare_at_price: '1000.00', available: true }],
+      images: [{ src: 'http://cdn.example.com/a.jpg' }, { src: 'http://cdn.example.com/b.jpg' }],
+    },
+    store
+  );
+  assert.equal(mapped.price, 750);
+  assert.equal(mapped.compareAtPrice, 1000);
+  assert.equal(mapped.discountPercent, 25);
+  assert.equal(mapped.secondaryImageUrl, 'https://cdn.example.com/b.jpg');
+
+  const noDiscount = mapShopifyProductToGift(
+    {
+      id: 43,
+      handle: 'silver-ring-2',
+      title: 'Silver Ring Two',
+      variants: [{ price: '750.00', compare_at_price: null, available: true }],
+      images: [{ src: 'https://cdn.example.com/a.jpg' }],
+    },
+    store
+  );
+  assert.equal(noDiscount.compareAtPrice, null);
+  assert.equal(noDiscount.discountPercent, null);
+  assert.equal(noDiscount.secondaryImageUrl, null);
 });

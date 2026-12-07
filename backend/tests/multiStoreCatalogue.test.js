@@ -37,6 +37,12 @@ test('SUPPORTED_MERCHANTS includes Amazon, Flipkart, and expanded Indian retail 
     'H&M',
     'Tira',
     'Savana',
+    'Blue Tokai',
+    'Sleepy Owl',
+    'Snitch',
+    'Mokobara',
+    'Bombay Shaving Company',
+    'Mamaearth',
     'Curated',
   ];
   for (const merchant of expected) {
@@ -71,6 +77,12 @@ test('isValidMerchantUrl and inferMerchantFromUrl support all configured Indian 
     ['https://www2.hm.com/en_in/productpage.12345.html', 'H&M'],
     ['https://www.tirabeauty.com/product/sample-skincare-123', 'Tira'],
     ['https://www.savana.com/details/sample-bag-123', 'Savana'],
+    ['https://www.bluetokaicoffee.com/products/vienna-roast', 'Blue Tokai'],
+    ['https://sleepyowl.co/products/cold-brew-bags', 'Sleepy Owl'],
+    ['https://www.snitch.co.in/products/linen-shirt', 'Snitch'],
+    ['https://mokobara.com/products/the-cabin-luggage', 'Mokobara'],
+    ['https://bombayshavingcompany.com/products/beard-kit', 'Bombay Shaving Company'],
+    ['https://www.mamaearth.in/product/vitamin-c-face-wash', 'Mamaearth'],
   ];
 
   for (const [url, expectedMerchant] of validCases) {
