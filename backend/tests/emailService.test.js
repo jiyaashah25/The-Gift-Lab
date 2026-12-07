@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildTestEmailHtml, sendTestEmail, sendTransactionalEmail } from '../src/services/email/emailService.js';
+import { sendAuthenticatedTestEmail } from '../src/controllers/emailController.js';
+import { AppError } from '../src/utils/apiResponse.js';
+
+const TEST_CONFIG = {
+  apiKey: 'xkeysib-test-only-dummy-key',
+  senderEmail: 'thegiftlab35@gmail.com',
+  senderName: 'TheGiftLab',
+};
+
+test('buildTestEmailHtml escapes HTML input and includes Gift Lab branding', () => {
+  const html = buildTestEmailHtml({
+    recipientName: 'Jiya <script>alert(1)</script>',
+    recipientEmail: 'jiya@example.com',
+  });
+  assert.ok(html.includes('The Gift Lab'));
+  assert.ok(html.includes('#35251F'));
+  assert.ok(html.includes('#F8F3EC'));
+  assert.ok(!html.includes('<script>'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('jiya@example.com'));
+});
+
+test('sendTransactionalEmail posts exact Brevo v3 payload and api-key header', async () => {
+  let capturedUrl = '';
+  let capturedInit = null;
+
+  const mockFetch = async (url, init) => {
+    capturedUrl = url;
+    capturedInit = init;
+    return new Response(JSON.stringify({ messageId: '<msg-123@brevo>' }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+
+  const result = await sendTestEmail(
+    { toEmail: 'jiya@example.com', toName: 'Jiya Shah' },
+    { config: TEST_CONFIG, fetchFn: mockFetch }
+  );
+
+  assert.equal(capturedUrl, 'https://api.brevo.com/v3/smtp/email');
+  assert.equal(capturedInit.method, 'POST');
+  assert.equal(capturedInit.headers['api-key'], TEST_CONFIG.apiKey);
+  assert.equal(capturedInit.headers['Content-Type'], 'application/json');
+
+  const body = JSON.parse(capturedInit.body);
+  assert.deepEqual(body.sender, {
+    email: 'thegiftlab35@gmail.com',
+    name: 'TheGiftLab',
+  });
+  assert.deepEqual(body.to, [{ email: 'jiya@example.com', name: 'Jiya Shah' }]);
+  assert.equal(body.subject, 'The Gift Lab — Test Email Confirmation');
+  assert.deepEqual(body.tags, ['test-email']);
+  assert.ok(body.htmlContent.includes('Jiya Shah'));
+  assert.ok(body.textContent.includes('thegiftlab35@gmail.com') === false);
+  assert.ok(body.textContent.includes('jiya@example.com'));
+
+  assert.equal(result.messageId, '<msg-123@brevo>');
+  assert.deepEqual(result.recipients, ['jiya@example.com']);
+  assert.deepEqual(result.sender, { email: 'thegiftlab35@gmail.com', name: 'TheGiftLab' });
+});
+
+test('sendTransactionalEmail fails with 503 when BREVO_API_KEY is missing', async () => {
+  await assert.rejects(
+    () =>
+      sendTransactionalEmail(
+        {
+          to: { email: 'jiya@example.com' },
+          subject: 'Hello',
+          htmlContent: '<p>Test</p>',
+        },
+        {
+          config: {
+            apiKey: '',
+            senderEmail: 'thegiftlab35@gmail.com',
+            senderName: 'TheGiftLab',
+          },
+        }
+      ),
+    (err) => err instanceof AppError && err.statusCode === 503 && err.code === 'EMAIL_NOT_CONFIGURED'
+  );
+});
+
+test('sendTransactionalEmail validates recipient email before sending', async () => {
+  let called = false;
+  await assert.rejects(
+    () =>
+      sendTransactionalEmail(
+        {
+          to: { email: 'not-an-email' },
+          subject: 'Hello',
+          htmlContent: '<p>Test</p>',
+        },
+        {
+          config: TEST_CONFIG,
+          fetchFn: async () => {
+            called = true;
+            return new Response('{}', { status: 200 });
+          },
+        }
+      ),
+    (err) => err instanceof AppError && err.statusCode === 400 && err.code === 'INVALID_RECIPIENT'
+  );
+  assert.equal(called, false);
+});
+
+test('sendTransactionalEmail handles Brevo API error responses cleanly without leaking apiKey', async () => {
+  const mockFetch = async () =>
+    new Response(
+      JSON.stringify({ code: 'unauthorized', message: 'Key not found' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } }
+    );
+
+  await assert.rejects(
+    () =>
+      sendTestEmail(
+        { toEmail: 'jiya@example.com' },
+        { config: TEST_CONFIG, fetchFn: mockFetch }
+      ),
+    (err) => {
+      assert.ok(err instanceof AppError);
+      assert.equal(err.statusCode, 502);
+      assert.equal(err.code, 'EMAIL_PROVIDER_AUTH_FAILED');
+      assert.equal(err.details.providerStatus, 401);
+      assert.ok(!JSON.stringify(err).includes(TEST_CONFIG.apiKey));
+      return true;
+    }
+  );
+});
+
+test('sendAuthenticatedTestEmail sends only to req.user.email and ignores body email', async () => {
+  let sentTo = null;
+  const req = {
+    user: { uid: 'u1', email: 'authuser@example.com', name: 'Auth User' },
+    body: { email: 'attacker@example.com', to: 'attacker@example.com' },
+  };
+  let statusCode = 200;
+  let jsonPayload = null;
+  const res = {
+    status(code) {
+      statusCode = code;
+      return this;
+    },
+    json(payload) {
+      jsonPayload = payload;
+      return this;
+    },
+  };
+
+  await sendAuthenticatedTestEmail(req, res, () => {}, {
+    sendTestEmailFn: async ({ toEmail, toName }) => {
+      sentTo = { toEmail, toName };
+      return {
+        messageId: '<msg-auth@brevo>',
+        sender: { email: 'thegiftlab35@gmail.com', name: 'TheGiftLab' },
+      };
+    },
+  });
+
+  assert.equal(statusCode, 200);
+  assert.deepEqual(sentTo, { toEmail: 'authuser@example.com', toName: 'Auth User' });
+  assert.equal(jsonPayload.success, true);
+  assert.equal(jsonPayload.data.to, 'authuser@example.com');
+  assert.equal(jsonPayload.data.sent, true);
+  assert.equal(jsonPayload.data.messageId, '<msg-auth@brevo>');
+});
+
+test('sendAuthenticatedTestEmail rejects authenticated user without email', async () => {
+  const req = { user: { uid: 'u1', email: '' } };
+  await assert.rejects(
+    () => sendAuthenticatedTestEmail(req, {}, () => {}),
+    (err) => err instanceof AppError && err.statusCode === 400 && err.code === 'USER_EMAIL_MISSING'
+  );
+});

@@ -39,6 +39,11 @@ export const env = {
     affiliateId: (process.env.FLIPKART_AFFILIATE_ID || '').trim(),
     affiliateToken: (process.env.FLIPKART_AFFILIATE_TOKEN || '').trim(),
   },
+  brevo: {
+    apiKey: (process.env.BREVO_API_KEY || '').trim(),
+    senderEmail: (process.env.BREVO_SENDER_EMAIL || 'thegiftlab35@gmail.com').trim(),
+    senderName: (process.env.BREVO_SENDER_NAME || 'TheGiftLab').trim(),
+  },
   reminderCronSecret: (process.env.REMINDER_CRON_SECRET || '').trim(),
 };
 
@@ -69,5 +74,14 @@ export function isAmazonConfigured() {
 
 export function isFlipkartConfigured() {
   return Boolean(env.flipkart.affiliateId && env.flipkart.affiliateToken);
+}
+
+export function isBrevoConfigured() {
+  return Boolean(
+    env.brevo.apiKey &&
+      !env.brevo.apiKey.includes('your_brevo_api_key') &&
+      env.brevo.senderEmail &&
+      env.brevo.senderName
+  );
 }
 

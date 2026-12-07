@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import {
   env,
   isAmazonConfigured,
+  isBrevoConfigured,
   isFirebaseConfigured,
   isFlipkartConfigured,
   isGeminiConfigured,
@@ -19,6 +20,7 @@ import planRoutes from './routes/planRoutes.js';
 import occasionRoutes from './routes/occasionRoutes.js';
 import giftCardRoutes from './routes/giftCardRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
+import emailRoutes from './routes/emailRoutes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -58,6 +60,7 @@ app.get('/api/health', (_req, res) => {
       firebaseInitialized: isFirebaseInitialized(),
       firebaseDiagnostic: getSanitizedFirebaseError(),
       geminiConfigured: isGeminiConfigured(),
+      brevoConfigured: isBrevoConfigured(),
       amazonApiConfigured: isAmazonConfigured(),
       flipkartApiConfigured: isFlipkartConfigured(),
       shopifyStorefrontFeedsEnabled: true,
@@ -72,6 +75,7 @@ app.use('/api/plans', planRoutes);
 app.use('/api/occasions', occasionRoutes);
 app.use('/api/gift-cards', giftCardRoutes);
 app.use('/api/reminders', reminderRoutes);
+app.use('/api/emails', emailRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

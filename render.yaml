@@ -25,4 +25,10 @@ services:
         sync: false
       - key: REMINDER_CRON_SECRET
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        value: thegiftlab35@gmail.com
+      - key: BREVO_SENDER_NAME
+        value: TheGiftLab
 
