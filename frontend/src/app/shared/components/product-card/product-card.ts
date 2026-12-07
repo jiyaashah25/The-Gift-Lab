@@ -58,6 +58,14 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             <span class="text-xl font-bold text-[#1a1816]">
               {{ product().price | currency: product().currency : 'symbol' : '1.0-0' }}
             </span>
+            @if (product().compareAtPrice && product().discountPercent) {
+              <span class="text-sm text-[#786f67] line-through">
+                {{ product().compareAtPrice | currency: product().currency : 'symbol' : '1.0-0' }}
+              </span>
+              <span class="rounded-md bg-[#fdf5f2] px-2 py-0.5 text-[11px] font-semibold text-[#a53517]">
+                {{ product().discountPercent }}% off
+              </span>
+            }
           } @else {
             <span class="text-sm font-semibold text-[#786f67]">Check live price</span>
           }

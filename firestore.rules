@@ -1,69 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // User profile: owner-only read/write
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
-    }
-
-    // Verified curated gift catalogue: public read, server/admin write only
-    match /gifts/{giftId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    // Gift search history: private to creating user
-    match /giftSearches/{searchId} {
-      allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Wishlists: private to owning user
-    match /wishlists/{wishlistId} {
-      allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Shared gift plans: accessible only to owner and authorized collaborators
-    match /sharedPlans/{planId} {
-      allow read: if isSignedIn() && (
-        resource.data.ownerId == request.auth.uid ||
-        request.auth.uid in resource.data.collaboratorIds
-      );
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update: if isSignedIn() && (
-        resource.data.ownerId == request.auth.uid ||
-        request.auth.uid in resource.data.collaboratorIds
-      );
-      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
-    }
-
-    // Occasions: private to owning user
-    match /occasions/{occasionId} {
-      allow read, update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-    }
-
-    // Reminders log: read-only for owning user, server writes only
-    match /reminders/{reminderId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow write: if false;
-    }
-
-    // Digital gift cards: shareable read by link ID, owner-only write
-    match /giftCards/{cardId} {
-      allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    // All data access goes through the Express backend using the Firebase
+    // Admin SDK, which bypasses security rules. Clients (browsers) therefore
+    // get no direct Firestore access at all.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
-

@@ -111,6 +111,18 @@ export function normalizeImageUrl(rawImageUrl, explicitImageType = undefined) {
   };
 }
 
+function normalizeSecondaryImage(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    parsed.protocol = 'https:';
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function normalizeProduct(raw) {
   if (!raw || !raw.title || !isValidMerchantUrl(raw.productUrl)) {
     return null;
@@ -127,6 +139,11 @@ export function normalizeProduct(raw) {
     imageUrl,
     imageType,
     price: typeof raw.price === 'number' && Number.isFinite(raw.price) ? raw.price : null,
+    compareAtPrice:
+      typeof raw.compareAtPrice === 'number' && Number.isFinite(raw.compareAtPrice) ? raw.compareAtPrice : null,
+    discountPercent:
+      typeof raw.discountPercent === 'number' && Number.isFinite(raw.discountPercent) ? raw.discountPercent : null,
+    secondaryImageUrl: normalizeSecondaryImage(raw.secondaryImageUrl),
     priceStatus: raw.priceStatus || (typeof raw.price === 'number' ? 'verified' : 'unavailable'),
     currency: raw.currency || 'INR',
     merchant: raw.merchant || inferMerchantFromUrl(raw.productUrl),
