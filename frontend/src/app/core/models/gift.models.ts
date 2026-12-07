@@ -125,6 +125,7 @@ export interface RecommendedProduct {
   imageUrl: string;
   imageType?: 'marketplace' | 'category-illustration' | 'placeholder';
   secondaryImageUrl?: string | null;
+  images?: string[];
   price: number | null;
   compareAtPrice?: number | null;
   discountPercent?: number | null;

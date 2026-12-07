@@ -266,13 +266,16 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   const price = Number(chosenVariant.price);
   if (!Number.isFinite(price) || price <= 0) return null;
 
-  const imageSrc = raw.images?.[0]?.src;
-  if (typeof imageSrc !== 'string' || !imageSrc.trim()) return null;
-  const secondImageSrc = raw.images?.[1]?.src;
-  const secondaryImageUrl =
-    typeof secondImageSrc === 'string' && secondImageSrc.trim()
-      ? secondImageSrc.trim().replace(/^http:\/\//i, 'https://')
-      : null;
+  const rawImageUrls = (Array.isArray(raw.images) ? raw.images : [])
+    .map((img) =>
+      typeof img?.src === 'string' ? img.src.trim().replace(/^http:\/\//i, 'https://') : ''
+    )
+    .filter(Boolean);
+  const images = [...new Set(rawImageUrls)].slice(0, 6);
+  if (images.length === 0) return null;
+
+  const imageUrl = images[0];
+  const secondaryImageUrl = images[1] || null;
 
   const compareAt = Number(chosenVariant.compare_at_price);
   const hasDiscount = Number.isFinite(compareAt) && compareAt > price;
@@ -302,9 +305,10 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     discountPercent,
     priceStatus: 'verified',
     currency: 'INR',
-    imageUrl: imageSrc.trim().replace(/^http:\/\//i, 'https://'),
+    imageUrl,
     imageType: 'marketplace',
     secondaryImageUrl,
+    images,
     productUrl: `${storeConfig.baseUrl}/products/${String(raw.handle).trim()}`,
     merchant: storeConfig.merchant,
     availability: chosenVariant.available === false ? 'check_merchant' : 'in_stock',

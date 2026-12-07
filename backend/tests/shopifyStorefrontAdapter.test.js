@@ -153,7 +153,7 @@ test('searchShopifyStorefrontProducts fetches, filters by interest, caches, and 
   clearShopifyCache();
 });
 
-test('mapShopifyProductToGift exposes discount info and a second image when available', () => {
+test('mapShopifyProductToGift exposes discount info and deduplicated multi-image gallery array', () => {
   const store = SHOPIFY_STORES.find((s) => s.merchant === 'GIVA');
   const mapped = mapShopifyProductToGift(
     {
@@ -162,7 +162,12 @@ test('mapShopifyProductToGift exposes discount info and a second image when avai
       title: 'Silver Ring',
       body_html: '<p>Pretty ring</p>',
       variants: [{ price: '750.00', compare_at_price: '1000.00', available: true }],
-      images: [{ src: 'http://cdn.example.com/a.jpg' }, { src: 'http://cdn.example.com/b.jpg' }],
+      images: [
+        { src: 'http://cdn.example.com/a.jpg' },
+        { src: 'http://cdn.example.com/b.jpg' },
+        { src: 'https://cdn.example.com/c.jpg' },
+        { src: 'https://cdn.example.com/b.jpg' },
+      ],
     },
     store
   );
@@ -170,6 +175,14 @@ test('mapShopifyProductToGift exposes discount info and a second image when avai
   assert.equal(mapped.compareAtPrice, 1000);
   assert.equal(mapped.discountPercent, 25);
   assert.equal(mapped.secondaryImageUrl, 'https://cdn.example.com/b.jpg');
+  assert.deepEqual(mapped.images, [
+    'https://cdn.example.com/a.jpg',
+    'https://cdn.example.com/b.jpg',
+    'https://cdn.example.com/c.jpg',
+  ]);
+
+  const normalized = normalizeProduct(mapped);
+  assert.deepEqual(normalized.images, mapped.images);
 
   const noDiscount = mapShopifyProductToGift(
     {
@@ -184,4 +197,5 @@ test('mapShopifyProductToGift exposes discount info and a second image when avai
   assert.equal(noDiscount.compareAtPrice, null);
   assert.equal(noDiscount.discountPercent, null);
   assert.equal(noDiscount.secondaryImageUrl, null);
+  assert.deepEqual(noDiscount.images, ['https://cdn.example.com/a.jpg']);
 });

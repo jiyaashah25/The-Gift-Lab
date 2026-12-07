@@ -123,7 +123,7 @@ export function normalizeImageUrl(rawImageUrl, explicitImageType = undefined) {
   };
 }
 
-function normalizeSecondaryImage(rawUrl) {
+function normalizeGalleryUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
   try {
     const parsed = new URL(rawUrl.trim());
@@ -135,6 +135,26 @@ function normalizeSecondaryImage(rawUrl) {
   }
 }
 
+function normalizeProductImages(rawImages, primaryImageUrl, primaryImageType, rawSecondaryUrl) {
+  if (primaryImageType !== 'marketplace') {
+    return [primaryImageUrl];
+  }
+
+  const ordered = [primaryImageUrl];
+  if (Array.isArray(rawImages)) {
+    for (const entry of rawImages) {
+      const candidate = typeof entry === 'string' ? entry : entry?.src || entry?.url;
+      const clean = normalizeGalleryUrl(candidate);
+      if (clean) ordered.push(clean);
+    }
+  }
+
+  const cleanSecondary = normalizeGalleryUrl(rawSecondaryUrl);
+  if (cleanSecondary) ordered.push(cleanSecondary);
+
+  return [...new Set(ordered)].slice(0, 6);
+}
+
 export function normalizeProduct(raw) {
   if (!raw || !raw.title || !isValidMerchantUrl(raw.productUrl)) {
     return null;
@@ -143,6 +163,7 @@ export function normalizeProduct(raw) {
   const cleanUrl = new URL(raw.productUrl.trim());
   const canonicalKey = `${cleanUrl.hostname.toLowerCase()}${cleanUrl.pathname.replace(/\/+$/, '')}`;
   const { imageUrl, imageType } = normalizeImageUrl(raw.imageUrl, raw.imageType);
+  const images = normalizeProductImages(raw.images, imageUrl, imageType, raw.secondaryImageUrl);
 
   return {
     id: String(raw.id || canonicalKey),
@@ -155,7 +176,8 @@ export function normalizeProduct(raw) {
       typeof raw.compareAtPrice === 'number' && Number.isFinite(raw.compareAtPrice) ? raw.compareAtPrice : null,
     discountPercent:
       typeof raw.discountPercent === 'number' && Number.isFinite(raw.discountPercent) ? raw.discountPercent : null,
-    secondaryImageUrl: normalizeSecondaryImage(raw.secondaryImageUrl),
+    secondaryImageUrl: images[1] || null,
+    images,
     priceStatus: raw.priceStatus || (typeof raw.price === 'number' ? 'verified' : 'unavailable'),
     currency: raw.currency || 'INR',
     merchant: raw.merchant || inferMerchantFromUrl(raw.productUrl),
