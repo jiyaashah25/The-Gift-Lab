@@ -29,8 +29,9 @@ async function fetchFlipkartForInterest(interest, queryTerms, preferences) {
       const priceAmount =
         info?.flipkartSpecialPrice?.amount ?? info?.flipkartSellingPrice?.amount ?? null;
       const imageUrls = info?.imageUrls || {};
-      const resolvedImage = imageUrls['400x400'] || imageUrls['200x200'] || '';
-      const imageUrl = resolvedImage || '/assets/gifts/placeholder.svg';
+      const resolvedImage =
+        imageUrls['800x800'] || imageUrls['400x400'] || imageUrls['200x200'] || '';
+      const imageUrl = resolvedImage ? resolvedImage.replace(/^http:\/\//i, 'https://') : '/assets/gifts/placeholder.svg';
 
       return {
         id: `flipkart-${info.productId}`,

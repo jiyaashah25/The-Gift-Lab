@@ -34,8 +34,10 @@ export function normalizeImageUrl(rawImageUrl, explicitImageType = undefined) {
     try {
       const parsed = new URL(trimmed);
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        // Upgrade HTTP marketplace image URLs to HTTPS to prevent mixed-content blocking
+        parsed.protocol = 'https:';
         return {
-          imageUrl: trimmed,
+          imageUrl: parsed.toString(),
           imageType: explicitImageType || 'marketplace',
         };
       }

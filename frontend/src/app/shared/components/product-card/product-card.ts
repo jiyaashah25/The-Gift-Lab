@@ -17,6 +17,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           [src]="displayImageUrl()"
           [alt]="product().title"
           (error)="onImageError()"
+          referrerpolicy="no-referrer"
           class="h-full w-full object-contain p-3"
           loading="lazy"
         />
@@ -158,16 +159,17 @@ export class ProductCardComponent {
   readonly saveRequested = output<RecommendedProduct>();
 
   readonly showBreakdown = signal(false);
-  readonly imageFailed = signal(false);
+  readonly failedImageUrl = signal<string | null>(null);
 
   readonly displayImageUrl = computed(() => {
-    if (this.imageFailed()) return PLACEHOLDER_IMAGE;
     const url = this.product().imageUrl?.trim();
-    return url || PLACEHOLDER_IMAGE;
+    if (!url || this.failedImageUrl() === url) return PLACEHOLDER_IMAGE;
+    return url;
   });
 
   readonly imageBadge = computed(() => {
-    if (this.imageFailed() || this.product().imageType === 'placeholder') {
+    const url = this.product().imageUrl?.trim();
+    if (!url || this.failedImageUrl() === url || this.product().imageType === 'placeholder') {
       return 'Image unavailable';
     }
     if (
@@ -180,6 +182,9 @@ export class ProductCardComponent {
   });
 
   onImageError(): void {
-    this.imageFailed.set(true);
+    const url = this.product().imageUrl?.trim();
+    if (url) {
+      this.failedImageUrl.set(url);
+    }
   }
 }
