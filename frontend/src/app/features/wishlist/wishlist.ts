@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { getMerchantBadgeClass, WishlistItem } from '../../core/models/gift.models';
+import { WishlistItem } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
@@ -11,121 +11,242 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
   selector: 'app-wishlist',
   standalone: true,
   imports: [RouterLink, CurrencyPipe, ConfirmDialogComponent],
-  template: `
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">Saved Picks</p>
-          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">Your Gift Wishlist</h1>
-        </div>
-        <a
-          routerLink="/quiz"
-          class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#c84520] sm:w-auto"
-        >
-          Find More Gifts
-        </a>
-      </div>
-
-      @if (errorMsg()) {
-        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f1b8ad] bg-[#fdf2f0] p-4 text-sm text-[#8c2718]">
-          <span>{{ errorMsg() }}</span>
-          <button type="button" (click)="loadWishlist()" class="min-h-[40px] rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold">
-            Retry
-          </button>
-        </div>
+  styles: [
+    `
+      :host {
+        display: block;
+        background-color: #f8f3ec;
+        color: #35251f;
       }
 
-      @if (loading()) {
-        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          @for (n of [1, 2, 3]; track n) {
-            <div class="h-64 animate-pulse rounded-2xl border border-[#e8e2da] bg-white p-5"></div>
-          }
-        </div>
-      } @else if (items().length === 0) {
-        <div class="mt-8 rounded-3xl border border-[#e8e2da] bg-white p-12 text-center">
-          <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">Your wishlist is empty</h2>
-          <p class="mt-2 text-sm text-[#453f3a]">
-            Save products from your recommendation results to keep track of your favorite options.
-          </p>
-          <a
-            routerLink="/quiz"
-            class="mt-5 inline-block rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white"
-          >
-            Start Gift Quiz
-          </a>
-        </div>
-      } @else {
-        <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          @for (item of items(); track item.id) {
-            <article class="flex flex-col overflow-hidden rounded-2xl border border-[#e8e2da] bg-white shadow-xs">
-              <div class="relative aspect-[16/10] bg-[#f5efe8]">
-                <img
-                  [src]="item.imageUrl || '/assets/gifts/placeholder.svg'"
-                  [alt]="item.title"
-                  (error)="onImageError($event)"
-                  referrerpolicy="no-referrer"
-                  class="h-full w-full object-contain p-3"
-                  loading="lazy"
-                />
-                <span
-                  class="absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-xs"
-                  [class]="merchantBadgeClass(item.merchant)"
-                >
-                  {{ item.merchant }}
+      .wishlist-heading {
+        font-variation-settings: 'WONK' 0, 'SOFT' 0;
+      }
+    `,
+  ],
+  template: `
+    <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
+      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <!-- Editorial Wishlist Header -->
+        <header class="flex flex-col justify-between gap-6 border-b border-[#B99B83]/45 pb-8 md:flex-row md:items-end">
+          <div class="min-w-0">
+            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              The Gift Lab · Saved Shortlist
+            </p>
+            <div class="mt-2.5 flex flex-wrap items-baseline gap-3">
+              <h1 class="wishlist-heading font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl lg:text-5xl">
+                Your Wishlist
+              </h1>
+              @if (!loading()) {
+                <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/75 px-3 py-1 text-xs font-medium text-[#35251F]">
+                  {{ items().length }} {{ items().length === 1 ? 'saved gift' : 'saved gifts' }}
                 </span>
-                @if (item.matchScore) {
-                  <span class="absolute top-3 right-3 rounded-full bg-[#3d6b52] px-2.5 py-1 text-[11px] font-bold text-white">
-                    {{ item.matchScore }}% Match
-                  </span>
-                }
-              </div>
+              }
+            </div>
+            <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+              All the gifts you've fallen in love with, in one place.
+            </p>
+          </div>
 
-              <div class="flex flex-1 flex-col p-5">
-                <h3 class="line-clamp-2 font-['Fraunces'] text-lg font-semibold text-[#1a1816]">
-                  {{ item.title }}
-                </h3>
-                <p class="mt-2 text-lg font-bold text-[#1a1816]">
-                  @if (item.price !== null) {
-                    {{ item.price | currency: item.currency : 'symbol' : '1.0-0' }}
-                  } @else {
-                    Check merchant price
-                  }
-                  <span class="ml-1.5 text-xs font-medium text-[#786f67]">
-                    ({{ item.priceStatus === 'verified' ? 'Verified' : 'Indicative' }})
-                  </span>
-                </p>
+          <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <a
+              routerLink="/quiz"
+              class="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+            >
+              + Explore Gifts
+            </a>
+            <a
+              routerLink="/dashboard"
+              class="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+            >
+              Back to Dashboard →
+            </a>
+          </div>
+        </header>
 
-                <div class="mt-auto flex flex-wrap gap-2.5 pt-5">
-                  <a
-                    [href]="item.productUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#df5b33] px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-[#c84520]"
-                  >
-                    View Product ↗
-                  </a>
-                  <button
-                    type="button"
-                    (click)="confirmDeleteId.set(item.id)"
-                    class="min-h-[44px] rounded-xl border border-[#dfd7cd] bg-white px-4 py-2.5 text-sm font-medium text-[#8c2718] hover:bg-[#fdf2f0]"
-                  >
-                    Remove
-                  </button>
+        @if (errorMsg()) {
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#795747] bg-[#FFFFFF] p-4 text-sm text-[#35251F]">
+            <span>{{ errorMsg() }}</span>
+            <button
+              type="button"
+              (click)="loadWishlist()"
+              class="min-h-[40px] rounded-[2px] bg-[#35251F] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+            >
+              Retry
+            </button>
+          </div>
+        }
+
+        @if (loading()) {
+          <div
+            class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            aria-label="Loading saved wishlist gifts"
+          >
+            @for (n of [1, 2, 3]; track n) {
+              <div class="flex h-[420px] animate-pulse flex-col border border-[#B99B83]/35 bg-[#FFFFFF]">
+                <div class="aspect-[16/10] w-full bg-[#E9DCCE]/70"></div>
+                <div class="flex flex-1 flex-col p-6">
+                  <div class="h-5 w-3/4 bg-[#E9DCCE]"></div>
+                  <div class="mt-3 h-4 w-1/3 bg-[#E9DCCE]/80"></div>
+                  <div class="mt-4 h-3.5 w-full bg-[#E9DCCE]/60"></div>
+                  <div class="mt-2 h-3.5 w-5/6 bg-[#E9DCCE]/60"></div>
+                  <div class="mt-auto h-11 w-full bg-[#E9DCCE]"></div>
                 </div>
               </div>
-            </article>
-          }
-        </div>
-      }
+            }
+          </div>
+        } @else if (items().length === 0 && !errorMsg()) {
+          <!-- Empty Wishlist Editorial State -->
+          <section class="mt-10 border border-[#B99B83]/45 bg-[#FFFFFF] p-6 sm:p-10 lg:p-14">
+            <div class="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-12 md:gap-10">
+              <div class="md:col-span-5">
+                <div class="border border-[#B99B83]/40 bg-[#E9DCCE] p-4">
+                  <div class="overflow-hidden bg-[#F8F3EC]">
+                    <img
+                      src="/assets/landing/gift-card-moment.jpg"
+                      alt="Wrapped artisanal gift parcel with linen ribbon in warm cream tones"
+                      class="aspect-[4/3] w-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+              </div>
 
-      <app-confirm-dialog
-        [open]="confirmDeleteId() !== null"
-        title="Remove from Wishlist?"
-        message="This product will be removed from your saved wishlist."
-        confirmLabel="Remove"
-        (confirmed)="onConfirmRemove()"
-        (cancelled)="confirmDeleteId.set(null)"
-      />
+              <div class="text-center md:col-span-7 md:text-left">
+                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                  Curated Shortlist
+                </p>
+                <h2 class="wishlist-heading mt-3 font-['Fraunces'] text-2xl leading-[1.15] font-normal text-[#35251F] sm:text-3xl">
+                  Your wishlist is waiting for a little magic!
+                </h2>
+                <p class="mt-3 text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+                  Explore gifts you love and save your favourites here.
+                </p>
+                <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center md:justify-start">
+                  <a
+                    routerLink="/quiz"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98]"
+                  >
+                    Explore Gifts
+                  </a>
+                  <a
+                    routerLink="/recommendations"
+                    class="inline-flex min-h-[40px] items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                  >
+                    View Latest Results →
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        } @else {
+          <!-- Saved Gifts Grid -->
+          <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+            @for (item of items(); track item.id) {
+              <article
+                class="group flex h-full flex-col overflow-hidden border border-[#B99B83]/45 bg-[#FFFFFF] transition duration-200 hover:border-[#35251F]"
+              >
+                <div class="relative aspect-[16/10] w-full overflow-hidden border-b border-[#E9DCCE] bg-[#F8F3EC]">
+                  <img
+                    [src]="item.imageUrl || '/assets/gifts/placeholder.svg'"
+                    [alt]="item.title"
+                    (error)="onImageError($event)"
+                    referrerpolicy="no-referrer"
+                    class="h-full w-full object-contain p-3.5 transition duration-500 ease-out group-hover:scale-[1.03]"
+                    loading="lazy"
+                  />
+
+                  <div class="absolute top-3 left-3 flex max-w-[66%] flex-wrap gap-1.5">
+                    <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
+                      {{ item.merchant }}
+                    </span>
+                    @if (item.category) {
+                      <span class="border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
+                        {{ item.category }}
+                      </span>
+                    }
+                  </div>
+
+                  @if (item.matchScore) {
+                    <span class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-medium text-[#35251F]">
+                      {{ item.matchScore }}% Match
+                    </span>
+                  }
+                </div>
+
+                <div class="flex flex-1 flex-col p-5 sm:p-6">
+                  <h2 class="wishlist-heading line-clamp-2 min-h-[2.85rem] font-['Fraunces'] text-lg leading-snug font-normal text-[#35251F]">
+                    {{ item.title }}
+                  </h2>
+
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                    @if (item.price !== null) {
+                      <span class="font-['Fraunces'] text-xl font-medium text-[#35251F]">
+                        {{ item.price | currency: item.currency : 'symbol' : '1.0-0' }}
+                      </span>
+                    } @else {
+                      <span class="text-sm font-medium text-[#795747]">Check merchant price</span>
+                    }
+
+                    <span
+                      class="border px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+                      [class]="
+                        item.priceStatus === 'verified'
+                          ? 'border-[#B99B83]/50 bg-[#F8F3EC] text-[#35251F]'
+                          : 'border-[#B99B83]/40 bg-[#E9DCCE]/50 text-[#795747]'
+                      "
+                    >
+                      {{ item.priceStatus === 'verified' ? 'Verified live price' : 'Indicative price' }}
+                    </span>
+                  </div>
+
+                  <p class="mt-3 line-clamp-2 min-h-[2.6rem] text-sm leading-relaxed text-[#795747]">
+                    {{ item.description || 'Curated present saved to your personal Gift Lab shortlist.' }}
+                  </p>
+
+                  <div class="mt-auto flex items-center gap-2.5 border-t border-[#E9DCCE] pt-4">
+                    <a
+                      [href]="item.productUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[2px] bg-[#35251F] px-4 py-2.5 text-center text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
+                    >
+                      View Product ↗
+                    </a>
+                    <button
+                      type="button"
+                      (click)="confirmDeleteId.set(item.id)"
+                      [disabled]="removingId() === item.id"
+                      [attr.aria-label]="'Remove ' + item.title + ' from wishlist'"
+                      title="Remove from wishlist"
+                      class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE] active:scale-[0.98] disabled:opacity-50"
+                    >
+                      <svg
+                        class="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+
+        <app-confirm-dialog
+          [open]="confirmDeleteId() !== null"
+          title="Remove from Wishlist?"
+          message="This product will be removed from your saved wishlist."
+          confirmLabel="Remove"
+          (confirmed)="onConfirmRemove()"
+          (cancelled)="confirmDeleteId.set(null)"
+        />
+      </div>
     </div>
   `,
 })
@@ -137,7 +258,7 @@ export class WishlistComponent implements OnInit {
   readonly errorMsg = signal('');
   readonly items = signal<WishlistItem[]>([]);
   readonly confirmDeleteId = signal<string | null>(null);
-  readonly merchantBadgeClass = getMerchantBadgeClass;
+  readonly removingId = signal<string | null>(null);
 
   ngOnInit(): void {
     this.loadWishlist();
@@ -169,6 +290,7 @@ export class WishlistComponent implements OnInit {
     const id = this.confirmDeleteId();
     if (!id) return;
     this.confirmDeleteId.set(null);
+    this.removingId.set(id);
 
     try {
       await firstValueFrom(this.api.removeFromWishlist(id));
@@ -176,7 +298,8 @@ export class WishlistComponent implements OnInit {
       this.toast.success('Removed from wishlist.');
     } catch (err) {
       this.toast.error(err instanceof Error ? err.message : 'Could not remove item.');
+    } finally {
+      this.removingId.set(null);
     }
   }
 }
-

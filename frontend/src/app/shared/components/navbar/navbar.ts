@@ -275,7 +275,13 @@ export class NavbarComponent {
       clean === '/login' ||
       clean === '/signup' ||
       clean === '/quiz' ||
-      clean === '/recommendations'
+      clean === '/recommendations' ||
+      clean === '/wishlist' ||
+      clean === '/plans' ||
+      clean.startsWith('/plans/') ||
+      clean === '/occasions' ||
+      clean === '/gift-cards' ||
+      clean.startsWith('/gift-cards/')
     );
   }
 

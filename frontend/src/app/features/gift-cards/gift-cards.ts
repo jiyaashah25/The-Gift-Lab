@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,197 +8,424 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 
+interface GiftCardThemeOption {
+  value: GiftCardTheme;
+  label: string;
+  swatchClass: string;
+}
+
 @Component({
   selector: 'app-gift-cards',
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
+  styles: [
+    `
+      :host {
+        display: block;
+        background-color: #f8f3ec;
+        color: #35251f;
+      }
+
+      .card-heading {
+        font-variation-settings: 'WONK' 0, 'SOFT' 0;
+      }
+    `,
+  ],
   template: `
-    <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      @if (isPublicView()) {
-        <div class="mx-auto max-w-2xl">
-          @if (loadingCard()) {
-            <div class="h-72 animate-pulse rounded-3xl border border-[#e8e2da] bg-white p-10">
-              <div class="h-4 w-32 rounded bg-[#efe9e0]"></div>
-              <div class="mt-4 h-8 w-56 rounded bg-[#f5efe8]"></div>
-              <div class="mt-6 h-20 w-full rounded bg-[#f5efe8]"></div>
-            </div>
-          } @else if (cardError()) {
-            <div class="rounded-3xl border border-[#f1b8ad] bg-[#fdf2f0] p-8 text-center text-[#8c2718]">
-              <h1 class="font-['Fraunces'] text-2xl font-semibold">Gift Card Unavailable</h1>
-              <p class="mt-2 text-sm">{{ cardError() }}</p>
-              <a
-                routerLink="/"
-                class="mt-6 inline-block rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#1a1816] shadow-xs"
+    <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
+      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        @if (isPublicView()) {
+          <div class="mx-auto max-w-2xl">
+            @if (loadingCard()) {
+              <div
+                class="border border-[#B99B83]/45 bg-[#E9DCCE]/60 p-5 sm:p-8"
+                aria-label="Loading gift card"
               >
-                Go to The Gift Lab
-              </a>
-            </div>
-          } @else if (viewedCard(); as card) {
-            <!-- Shared Public Greeting Card View -->
-            <div [class]="cardThemeClasses(card.theme) + ' rounded-3xl p-6 shadow-lg sm:p-12'">
-              <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
-                {{ card.occasion }} Greeting
-              </p>
-              <h1 class="mt-3 font-['Fraunces'] text-2xl break-words font-semibold sm:text-4xl">
-                Dear {{ card.recipientName }},
-              </h1>
-              <p class="mt-6 text-base leading-relaxed whitespace-pre-line sm:text-lg">
-                {{ card.message }}
-              </p>
-              <p class="mt-8 font-['Fraunces'] text-xl font-medium">
-                Warmly, {{ card.senderName }}
-              </p>
-              <p class="mt-8 border-t border-current/20 pt-4 text-[11px] opacity-75">
-                {{ card.disclaimer }}
-              </p>
-            </div>
-            <div class="mt-6 text-center">
-              <a
-                [routerLink]="auth.isAuthenticated() ? '/gift-cards' : '/'"
-                class="text-xs font-semibold text-[#df5b33] hover:underline"
-              >
-                {{ auth.isAuthenticated() ? '← Back to Gift Card Studio' : 'Create your own personalized gift & card →' }}
-              </a>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="max-w-2xl">
-          <p class="text-xs font-semibold tracking-wider text-[#df5b33] uppercase">Personal Touch</p>
-          <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-            Digital Greeting Card Studio
-          </h1>
-          <p class="mt-1.5 text-sm text-[#453f3a]">
-            Create a personalized greeting card to share alongside your gift. (Non-monetary greeting card — not a store voucher.)
-          </p>
-        </div>
-
-        <div class="mt-8 grid gap-8 lg:grid-cols-12">
-          <!-- Form -->
-          <form
-            [formGroup]="form"
-            (ngSubmit)="onCreateCard()"
-            class="space-y-4 rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-6 lg:col-span-5"
-          >
-            <div>
-              <label class="block text-xs font-semibold text-[#453f3a]">Recipient Name *</label>
-              <input
-                type="text"
-                formControlName="recipientName"
-                placeholder="e.g. Kabir"
-                class="mt-1 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#453f3a]">Your Name *</label>
-              <input
-                type="text"
-                formControlName="senderName"
-                placeholder="e.g. Jiya"
-                class="mt-1 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#453f3a]">Occasion *</label>
-              <input
-                type="text"
-                formControlName="occasion"
-                placeholder="Birthday"
-                class="mt-1 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#453f3a]">Theme</label>
-              <div class="mt-1.5 grid grid-cols-2 gap-2">
-                @for (t of themes; track t.value) {
-                  <button
-                    type="button"
-                    (click)="form.controls.theme.setValue(t.value)"
-                    class="min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition"
-                    [class]="
-                      form.controls.theme.value === t.value
-                        ? 'border-[#1a1816] bg-[#1a1816] text-white'
-                        : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a]'
-                    "
-                  >
-                    {{ t.label }}
-                  </button>
-                }
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-[#453f3a]">Personal Message *</label>
-              <textarea
-                rows="4"
-                formControlName="message"
-                placeholder="Wishing you a year filled with curiosity, music, and good health!"
-                class="mt-1 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm"
-              ></textarea>
-            </div>
-
-            <button
-              type="submit"
-              [disabled]="saving()"
-              class="w-full rounded-xl bg-[#df5b33] px-5 py-3 text-sm font-semibold text-white hover:bg-[#c84520] disabled:opacity-60"
-            >
-              {{ saving() ? 'Saving Card...' : 'Create & Get Shareable Link' }}
-            </button>
-          </form>
-
-          <!-- Live Preview -->
-          <div class="lg:col-span-7">
-            <p class="mb-2.5 text-xs font-semibold tracking-wider text-[#786f67] uppercase">Live Card Preview</p>
-            <div [class]="cardThemeClasses(form.controls.theme.value) + ' rounded-3xl p-6 shadow-md sm:p-10'">
-              <p class="text-xs font-semibold tracking-widest uppercase opacity-80">
-                {{ form.controls.occasion.value || 'Celebration' }} Greeting
-              </p>
-              <h2 class="mt-3 font-['Fraunces'] text-2xl break-words font-semibold sm:text-3xl">
-                Dear {{ form.controls.recipientName.value || 'Friend' }},
-              </h2>
-              <p class="mt-5 min-h-[5rem] text-base leading-relaxed whitespace-pre-line">
-                {{ form.controls.message.value || 'Your personal message will appear right here.' }}
-              </p>
-              <p class="mt-6 font-['Fraunces'] text-lg font-medium">
-                Warmly, {{ form.controls.senderName.value || 'You' }}
-              </p>
-              <p class="mt-6 border-t border-current/20 pt-3 text-[11px] opacity-75">
-                Personal digital greeting card by The Gift Lab (non-monetary; not a merchant voucher).
-              </p>
-            </div>
-
-            @if (myCards().length > 0) {
-              <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-5">
-                <h3 class="font-['Fraunces'] text-lg font-semibold text-[#1a1816]">Your Recent Cards</h3>
-                <div class="mt-3 space-y-2.5">
-                  @for (card of myCards(); track card.id) {
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#faf8f5] p-3 text-sm">
-                      <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-[#1a1816]">To {{ card.recipientName }} ({{ card.occasion }})</p>
-                        <p class="line-clamp-1 text-xs text-[#786f67]">{{ card.message }}</p>
-                      </div>
-                      <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-                        <a
-                          [routerLink]="['/gift-cards', card.id]"
-                          class="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#df5b33] sm:flex-none"
-                        >
-                          Open ↗
-                        </a>
-                        <button
-                          type="button"
-                          (click)="copyShareLink(card.id)"
-                          class="min-h-[38px] flex-1 rounded-lg border border-[#dfd7cd] bg-white px-3 py-1.5 text-xs font-semibold text-[#1a1816] sm:flex-none"
-                        >
-                          Copy Link
-                        </button>
-                      </div>
-                    </div>
-                  }
+                <div class="h-72 animate-pulse border border-[#B99B83]/35 bg-[#FFFFFF] p-8">
+                  <div class="h-3.5 w-32 bg-[#E9DCCE]"></div>
+                  <div class="mt-5 h-8 w-56 bg-[#E9DCCE]"></div>
+                  <div class="mt-6 h-20 w-full bg-[#E9DCCE]/70"></div>
                 </div>
+              </div>
+            } @else if (cardError()) {
+              <div class="border border-[#795747] bg-[#FFFFFF] p-8 text-center sm:p-12">
+                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                  The Gift Lab · Keepsake Card
+                </p>
+                <h1 class="card-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                  Gift Card Unavailable
+                </h1>
+                <p class="mt-2.5 text-sm text-[#795747]">{{ cardError() }}</p>
+                <a
+                  routerLink="/"
+                  class="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                >
+                  Go to The Gift Lab
+                </a>
+              </div>
+            } @else if (viewedCard(); as card) {
+              <!-- Shared Public Greeting Card View -->
+              <div class="border border-[#B99B83]/50 bg-[#E9DCCE]/75 p-4 sm:p-7">
+                <div [class]="cardThemeClasses(card.theme) + ' relative overflow-hidden p-6 sm:p-10'">
+                  <div class="border border-current/25 p-5 sm:p-8">
+                    <div class="flex items-center justify-between gap-3">
+                      <p class="text-[11px] font-medium tracking-[0.22em] uppercase opacity-80">
+                        {{ card.occasion }} Greeting
+                      </p>
+                      <span class="border border-current/30 px-2 py-0.5 text-[10px] font-medium tracking-[0.18em] uppercase opacity-85">
+                        The Gift Lab
+                      </span>
+                    </div>
+
+                    <h1 class="card-heading mt-5 font-['Fraunces'] text-3xl leading-tight font-normal break-words sm:text-4xl">
+                      Dear {{ card.recipientName }},
+                    </h1>
+
+                    <p class="mt-6 text-base leading-relaxed whitespace-pre-line break-words opacity-95 sm:text-lg">
+                      {{ card.message }}
+                    </p>
+
+                    <div class="mt-8 flex flex-wrap items-baseline justify-between gap-3 border-t border-current/20 pt-5">
+                      <p class="card-heading font-['Fraunces'] text-xl font-normal">
+                        Warmly, {{ card.senderName }}
+                      </p>
+                      <span class="text-[11px] tracking-[0.16em] uppercase opacity-75">
+                        Digital Keepsake
+                      </span>
+                    </div>
+
+                    <p class="mt-5 text-[11px] leading-relaxed opacity-75">
+                      {{ card.disclaimer }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-7 text-center">
+                <a
+                  [routerLink]="auth.isAuthenticated() ? '/gift-cards' : '/'"
+                  class="inline-flex min-h-[40px] items-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                >
+                  {{
+                    auth.isAuthenticated()
+                      ? '← Back to Gift Card Studio'
+                      : 'Create your own personalized gift & card →'
+                  }}
+                </a>
               </div>
             }
           </div>
-        </div>
-      }
+        } @else {
+          <!-- Studio Editorial Header -->
+          <header class="flex flex-col justify-between gap-5 border-b border-[#B99B83]/45 pb-7 md:flex-row md:items-end">
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                The Gift Lab · Digital Card Studio
+              </p>
+              <h1 class="card-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl lg:text-5xl">
+                Create a Gift Card
+              </h1>
+              <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+                A little something special, made just for someone special.
+              </p>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-4">
+              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/65 px-3 py-1.5 text-[11px] font-medium text-[#35251F]">
+                Personal non-monetary card
+              </span>
+              <a
+                routerLink="/dashboard"
+                class="inline-flex min-h-[40px] items-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+              >
+                Dashboard →
+              </a>
+            </div>
+          </header>
+
+          <!-- Main Two-Column Studio -->
+          <div class="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+            <!-- Left: Customisation Controls -->
+            <form
+              [formGroup]="form"
+              (ngSubmit)="onCreateCard()"
+              class="min-w-0 space-y-5 border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-8 lg:col-span-5"
+            >
+              <div class="border-b border-[#E9DCCE] pb-4">
+                <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                  Card Details
+                </p>
+                <h2 class="card-heading mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F]">
+                  Personalize Your Greeting
+                </h2>
+              </div>
+
+              @if (submitError()) {
+                <div
+                  role="alert"
+                  class="rounded-[2px] border border-[#795747] bg-[#F8F3EC] p-3.5 text-xs font-medium text-[#35251F]"
+                >
+                  {{ submitError() }}
+                </div>
+              }
+
+              @if (latestCreatedCard(); as created) {
+                <div class="rounded-[2px] border border-[#35251F] bg-[#E9DCCE]/65 p-4 text-xs text-[#35251F]">
+                  <p class="font-medium">
+                    Card created for {{ created.recipientName }}!
+                  </p>
+                  <p class="mt-1 text-[#795747]">
+                    Shareable link copied. You can open or re-copy it anytime below.
+                  </p>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <a
+                      [routerLink]="['/gift-cards', created.id]"
+                      class="inline-flex min-h-[36px] items-center rounded-[2px] bg-[#35251F] px-3.5 py-1.5 font-medium text-[#FFFFFF] hover:bg-[#795747]"
+                    >
+                      Open Card ↗
+                    </a>
+                    <button
+                      type="button"
+                      (click)="copyShareLink(created.id)"
+                      class="min-h-[36px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3.5 py-1.5 font-medium text-[#35251F] hover:border-[#35251F]"
+                    >
+                      Copy Link
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <div>
+                <label
+                  for="card-recipient"
+                  class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                >
+                  Recipient Name *
+                </label>
+                <input
+                  id="card-recipient"
+                  type="text"
+                  formControlName="recipientName"
+                  placeholder="e.g. Kabir"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                />
+                @if (form.controls.recipientName.touched && form.controls.recipientName.invalid) {
+                  <p class="mt-1 text-xs text-[#795747]">Please enter a recipient name.</p>
+                }
+              </div>
+
+              <div>
+                <label
+                  for="card-sender"
+                  class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                >
+                  Your Name *
+                </label>
+                <input
+                  id="card-sender"
+                  type="text"
+                  formControlName="senderName"
+                  placeholder="e.g. Jiya"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                />
+                @if (form.controls.senderName.touched && form.controls.senderName.invalid) {
+                  <p class="mt-1 text-xs text-[#795747]">Please enter your name.</p>
+                }
+              </div>
+
+              <div>
+                <label
+                  for="card-occasion"
+                  class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                >
+                  Occasion *
+                </label>
+                <input
+                  id="card-occasion"
+                  type="text"
+                  formControlName="occasion"
+                  placeholder="Birthday"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                />
+                @if (form.controls.occasion.touched && form.controls.occasion.invalid) {
+                  <p class="mt-1 text-xs text-[#795747]">Please enter an occasion.</p>
+                }
+              </div>
+
+              <div>
+                <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                  Card Theme
+                </span>
+                <div class="mt-2 grid grid-cols-2 gap-2.5">
+                  @for (t of themes; track t.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.theme.setValue(t.value)"
+                      [attr.aria-pressed]="formValues().theme === t.value"
+                      class="flex min-h-[44px] items-center gap-2.5 rounded-[2px] border px-3 py-2 text-left text-xs font-medium transition"
+                      [class]="
+                        formValues().theme === t.value
+                          ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                          : 'border-[#B99B83]/60 bg-[#F8F3EC]/70 text-[#35251F] hover:border-[#35251F]'
+                      "
+                    >
+                      <span
+                        [class]="'h-3.5 w-3.5 shrink-0 rounded-full border border-white/40 ' + t.swatchClass"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="truncate">{{ t.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <label
+                    for="card-message"
+                    class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                  >
+                    Personal Message *
+                  </label>
+                  <span class="text-[11px] text-[#795747]">
+                    {{ (formValues().message || '').length }}/500
+                  </span>
+                </div>
+                <textarea
+                  id="card-message"
+                  rows="4"
+                  maxlength="500"
+                  formControlName="message"
+                  placeholder="Wishing you a year filled with curiosity, music, and good health!"
+                  class="mt-1.5 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                ></textarea>
+                @if (form.controls.message.touched && form.controls.message.invalid) {
+                  <p class="mt-1 text-xs text-[#795747]">
+                    Message must be between 5 and 500 characters.
+                  </p>
+                }
+              </div>
+
+              <button
+                type="submit"
+                [disabled]="saving()"
+                class="inline-flex min-h-[46px] w-full items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] disabled:opacity-60"
+              >
+                {{ saving() ? 'Generating Card...' : 'Create & Get Shareable Link' }}
+              </button>
+              <p class="text-center text-[11px] text-[#795747]">
+                Generates a private link you can share alongside your gift.
+              </p>
+            </form>
+
+            <!-- Right: Live Gift Card Preview & Saved Cards -->
+            <div class="min-w-0 lg:col-span-7">
+              <div class="flex items-baseline justify-between gap-2">
+                <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                  Live Card Preview
+                </p>
+                <span class="text-xs text-[#795747]">Updates as you type</span>
+              </div>
+
+              <!-- Keepsake Framed Gift Card Preview -->
+              <div class="mt-3 border border-[#B99B83]/50 bg-[#E9DCCE]/75 p-4 sm:p-7">
+                <div
+                  [class]="
+                    cardThemeClasses(formValues().theme || 'terracotta-warm') +
+                    ' relative overflow-hidden p-6 transition-all duration-300 sm:p-9'
+                  "
+                >
+                  <div class="border border-current/25 p-5 sm:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p class="text-[11px] font-medium tracking-[0.22em] uppercase opacity-80">
+                        {{ formValues().occasion || 'Celebration' }} Greeting
+                      </p>
+                      <span class="border border-current/30 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.18em] uppercase opacity-85">
+                        The Gift Lab
+                      </span>
+                    </div>
+
+                    <h2 class="card-heading mt-5 font-['Fraunces'] text-2xl leading-tight font-normal break-words sm:text-4xl">
+                      Dear {{ formValues().recipientName || 'Friend' }},
+                    </h2>
+
+                    <p class="mt-5 min-h-[5.5rem] text-base leading-relaxed whitespace-pre-line break-words opacity-95">
+                      {{ formValues().message || 'Your personal message will appear right here.' }}
+                    </p>
+
+                    <div class="mt-7 flex flex-wrap items-baseline justify-between gap-3 border-t border-current/20 pt-4">
+                      <p class="card-heading font-['Fraunces'] text-lg font-normal sm:text-xl">
+                        Warmly, {{ formValues().senderName || 'You' }}
+                      </p>
+                      <span class="text-[10px] tracking-[0.18em] uppercase opacity-75">
+                        Digital Keepsake
+                      </span>
+                    </div>
+
+                    <p class="mt-4 text-[11px] leading-relaxed opacity-75">
+                      Personal digital greeting card by The Gift Lab (non-monetary; not a merchant voucher).
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recent Created Cards -->
+              @if (loadingMyCards()) {
+                <div class="mt-8 border border-[#B99B83]/45 bg-[#FFFFFF] p-6">
+                  <div class="h-5 w-40 animate-pulse bg-[#E9DCCE]"></div>
+                  <div class="mt-4 space-y-2.5">
+                    <div class="h-14 animate-pulse bg-[#F8F3EC]"></div>
+                    <div class="h-14 animate-pulse bg-[#F8F3EC]"></div>
+                  </div>
+                </div>
+              } @else if (myCards().length > 0) {
+                <div class="mt-8 border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
+                  <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
+                    <div>
+                      <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                        Archive
+                      </span>
+                      <h3 class="card-heading mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F]">
+                        Your Recent Cards ({{ myCards().length }})
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 divide-y divide-[#E9DCCE]">
+                    @for (card of myCards(); track card.id) {
+                      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                        <div class="min-w-0 flex-1">
+                          <p class="font-['Fraunces'] text-base text-[#35251F]">
+                            To {{ card.recipientName }} · {{ card.occasion }}
+                          </p>
+                          <p class="mt-0.5 line-clamp-1 text-xs text-[#795747]">
+                            {{ card.message }}
+                          </p>
+                        </div>
+                        <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                          <a
+                            [routerLink]="['/gift-cards', card.id]"
+                            class="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-[2px] bg-[#35251F] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] sm:flex-none"
+                          >
+                            Open ↗
+                          </a>
+                          <button
+                            type="button"
+                            (click)="copyShareLink(card.id)"
+                            class="min-h-[38px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] sm:flex-none"
+                          >
+                            Copy Link
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
     </div>
   `,
 })
@@ -209,25 +437,32 @@ export class GiftCardsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly saving = signal(false);
+  readonly submitError = signal('');
+  readonly latestCreatedCard = signal<DigitalGiftCard | null>(null);
   readonly isPublicView = signal(false);
   readonly loadingCard = signal(false);
+  readonly loadingMyCards = signal(false);
   readonly cardError = signal('');
   readonly viewedCard = signal<DigitalGiftCard | null>(null);
   readonly myCards = signal<DigitalGiftCard[]>([]);
 
-  readonly themes: Array<{ value: GiftCardTheme; label: string }> = [
-    { value: 'terracotta-warm', label: 'Terracotta Warm' },
-    { value: 'botanical-sage', label: 'Botanical Sage' },
-    { value: 'midnight-gold', label: 'Midnight Gold' },
-    { value: 'berry-blush', label: 'Berry Blush' },
+  readonly themes: GiftCardThemeOption[] = [
+    { value: 'terracotta-warm', label: 'Warm Sienna', swatchClass: 'bg-[#795747]' },
+    { value: 'botanical-sage', label: 'Botanical Olive', swatchClass: 'bg-[#3B5242]' },
+    { value: 'midnight-gold', label: 'Espresso Noir', swatchClass: 'bg-[#35251F]' },
+    { value: 'berry-blush', label: 'Rosewood Velvet', swatchClass: 'bg-[#683745]' },
   ];
 
   readonly form = this.fb.nonNullable.group({
     recipientName: ['', Validators.required],
     senderName: [this.auth.user()?.displayName || '', Validators.required],
     occasion: ['Birthday', Validators.required],
-    message: ['', [Validators.required, Validators.minLength(5)]],
+    message: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
     theme: ['terracotta-warm' as GiftCardTheme],
+  });
+
+  readonly formValues = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
   });
 
   ngOnInit(): void {
@@ -255,10 +490,14 @@ export class GiftCardsComponent implements OnInit {
 
       this.isPublicView.set(false);
       if (this.auth.isAuthenticated()) {
+        this.loadingMyCards.set(true);
         this.api.getMyGiftCards().subscribe({
-          next: (cards) => this.myCards.set(cards),
+          next: (cards) => {
+            this.myCards.set(cards);
+            this.loadingMyCards.set(false);
+          },
           error: () => {
-            // Non-blocking
+            this.loadingMyCards.set(false);
           },
         });
       }
@@ -268,13 +507,13 @@ export class GiftCardsComponent implements OnInit {
   cardThemeClasses(theme: GiftCardTheme): string {
     switch (theme) {
       case 'botanical-sage':
-        return 'bg-[#2f5440] text-[#f3f7f4]';
+        return 'bg-gradient-to-br from-[#3B5242] to-[#26372C] text-[#F8F3EC]';
       case 'midnight-gold':
-        return 'bg-[#1a1816] text-[#f7e7ce]';
+        return 'bg-gradient-to-br from-[#35251F] to-[#1D1310] text-[#F8F3EC]';
       case 'berry-blush':
-        return 'bg-[#6b2d43] text-[#fdf2f5]';
+        return 'bg-gradient-to-br from-[#683745] to-[#47232E] text-[#F8F3EC]';
       default:
-        return 'bg-[#df5b33] text-white';
+        return 'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]';
     }
   }
 
@@ -284,13 +523,20 @@ export class GiftCardsComponent implements OnInit {
       return;
     }
     this.saving.set(true);
+    this.submitError.set('');
+    this.latestCreatedCard.set(null);
+
     try {
       const created = await firstValueFrom(this.api.createGiftCard(this.form.getRawValue()));
       this.myCards.update((list) => [created, ...list]);
+      this.latestCreatedCard.set(created);
       await this.copyShareLink(created.id);
       this.form.patchValue({ message: '' });
+      this.form.controls.message.markAsUntouched();
     } catch (err) {
-      this.toast.error(err instanceof Error ? err.message : 'Failed to create gift card.');
+      const msg = err instanceof Error ? err.message : 'Failed to create gift card.';
+      this.submitError.set(msg);
+      this.toast.error(msg);
     } finally {
       this.saving.set(false);
     }
