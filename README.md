@@ -15,14 +15,27 @@ Node.js + Express Backend (Render)
    ├─ Zod Input Validation & Sanitization
    ├─ Gemini AI Service (Structured JSON search intelligence)
    ├─ Product Discovery Service
+   │     ├─ Shopify Storefront Feed Adapter (free live feeds, 15-min TTL cache)
    │     ├─ Amazon Creators / PA-API Adapter (optional credentials)
    │     ├─ Flipkart Affiliate Adapter (optional credentials)
-   │     └─ Verified Firestore Curated Catalogue (fallback)
-   ├─ Product Normalization, Deduplication & Budget Filtering
+   │     └─ Verified Firestore Curated Catalogue (per-interest fallback, 61 seeded items)
+   ├─ Product Normalization, Host Allowlist, Deduplication & Budget Filtering
    └─ Custom Weighted Matching Engine (40% Interest / 25% Personality / 20% Occasion / 15% Budget)
 ```
 
-> **AI Integrity Rule:** Gemini generates search categories, product types, keywords, and reasoning only. It never invents fictional products, prices, or links. All product cards link to verified Amazon or Flipkart listings.
+> **AI & Product Integrity Rule:** Gemini generates search categories, product types, keywords, and reasoning only. It never invents fictional products, prices, illustrations, or links. All product cards display genuine product photography (`placeholder.svg` neutral fallback when unavailable) and link directly to verified merchant product listings.
+
+---
+
+## Supported Indian Marketplaces
+
+### 1. Live Storefront Feeds (Free, Zero API Key)
+`shopifyStorefrontAdapter.js` fetches, normalizes, and caches (15-minute TTL) live storefront `/products.json` feeds with verified INR pricing and product images:
+- **Chumbak**, **GIVA**, **boAt**, **Crossword**, **Ugaoo**, **Heads Up For Tails**, **Vahdam**, **Westside**
+
+### 2. Curated Firestore Catalogue & Gated Affiliate APIs
+- **Seeded Verified Listings (`curatedCatalogueData.js` / Firestore `gifts`):** 61 verified products across **Amazon**, **Flipkart**, **Nykaa**, **Chumbak**, **GIVA**, **boAt**, **Crossword**, **Ugaoo**, and **Heads Up For Tails**, supplementing any selected interest that has fewer than 4 live storefront matches.
+- **Full Allowlisted Store Support (URL validation, Wishlist saves, Dynamic Filters & Merchant Badges):** **Amazon**, **Flipkart**, **Myntra**, **Nykaa**, **Ajio**, **Croma**, **Decathlon**, **Tata CLiQ**, **Ferns N Petals**, **IGP**, **Chumbak**, **boAt**, **GIVA**, **Crossword**, **Hamleys**, **Pepperfry**, **Ugaoo**, **Vahdam**, **Heads Up For Tails**, **LEGO**, **Meesho**, **Westside**, **H&M**, **Tira**, and **Savana**.
 
 ---
 
@@ -31,7 +44,7 @@ Node.js + Express Backend (Render)
 ```text
 TheGiftLab/
 ├─ frontend/                     # Angular 22 + Tailwind CSS v4 SPA
-│  ├─ public/assets/gifts/       # Curated SVG category illustrations
+│  ├─ public/assets/gifts/       # Neutral fallback image placeholder (placeholder.svg) & gift assets
 │  ├─ src/app/
 │  │  ├─ core/                   # AuthService, ApiService, GiftStateService, guards, interceptor, models
 │  │  ├─ shared/components/      # Navbar, Footer, ToastContainer, ConfirmDialog, ProductCard
@@ -42,15 +55,16 @@ TheGiftLab/
 ├─ backend/                      # Node.js + Express REST API
 │  ├─ src/config/                # env.js, firebaseAdmin.js
 │  ├─ src/middleware/            # authMiddleware, validateMiddleware, errorMiddleware
-│  ├─ src/models/                # Zod schemas
+│  ├─ src/models/                # Zod schemas (validated against SUPPORTED_MERCHANTS)
 │  ├─ src/services/
 │  │  ├─ gemini/                 # Structured JSON preference interpreter
-│  │  ├─ products/               # Amazon adapter, Flipkart adapter, Firestore curated catalogue, normalizer
+│  │  ├─ products/               # shopifyStorefrontAdapter, amazonAdapter, flipkartAdapter,
+│  │  │                          # firestoreCatalogueService, curatedCatalogueData, productNormalizer
 │  │  ├─ matching/               # 40/25/20/15 weighted scoring engine
 │  │  └─ reminders/              # Scheduled occasion reminder dispatcher
 │  ├─ src/controllers/           # Route controllers
 │  ├─ src/routes/                # Express route modules
-│  └─ tests/                     # Node unit & API tests
+│  └─ tests/                     # Node unit & API tests (matching, normalizer, Shopify adapter, multi-store, API)
 ├─ .github/workflows/            # Daily external cron job for occasion reminders
 ├─ firestore.rules               # Cloud Firestore security rules
 ├─ firestore.indexes.json        # Composite Firestore indexes
@@ -74,10 +88,11 @@ TheGiftLab/
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/).
 2. Set `GEMINI_API_KEY` in `backend/.env`. (Never place it in `frontend/`).
 
-### 3. Amazon & Flipkart APIs (Optional — Verified Fallback Active)
-- **Amazon Creators / PA-API:** Requires an approved Amazon Associates account with active qualifying sales to generate `AMAZON_ACCESS_KEY`, `AMAZON_SECRET_KEY`, and `AMAZON_PARTNER_TAG`.
-- **Flipkart Affiliate API:** Requires an approved Flipkart Affiliate account (`FLIPKART_AFFILIATE_ID`, `FLIPKART_AFFILIATE_TOKEN`; note Flipkart periodically pauses new affiliate registrations).
-- When these optional credentials are left blank, the backend honestly reports them as unconfigured and uses the verified curated Firestore catalogue (`gifts` collection / `curatedCatalogueData.js`) with indicative pricing labels.
+### 3. Live Store & Affiliate APIs
+- **Shopify Storefront Feeds:** Enabled out of the box with zero API keys required (`shopifyStorefrontFeedsEnabled: true` on `GET /api/health`).
+- **Amazon Creators / PA-API (Optional):** Requires an approved Amazon Associates account with active qualifying sales to generate `AMAZON_ACCESS_KEY`, `AMAZON_SECRET_KEY`, and `AMAZON_PARTNER_TAG`.
+- **Flipkart Affiliate API (Optional):** Requires an approved Flipkart Affiliate account (`FLIPKART_AFFILIATE_ID`, `FLIPKART_AFFILIATE_TOKEN`).
+- When optional Amazon/Flipkart credentials are unconfigured, the backend combines live Shopify storefront feeds with the verified curated Firestore catalogue (`gifts` collection) and displays accurate source labels in the UI.
 
 ---
 
@@ -88,8 +103,8 @@ TheGiftLab/
 cd backend
 cp .env.example .env    # Fill in Firebase Admin & Gemini keys
 npm install
-npm run seed            # Optional: seed verified catalogue into Firestore 'gifts'
-npm run dev             # Starts Express on http://localhost:5000
+npm run seed            # Seed 61 verified multi-store products into Firestore 'gifts'
+npm run dev             # Starts Express on http://localhost:5000 (or PORT env var)
 npm test                # Runs unit & API tests
 ```
 
@@ -98,7 +113,7 @@ npm test                # Runs unit & API tests
 cd frontend
 npm install
 npm start               # Starts Angular dev server on http://localhost:4200
-npm run build           # Production build check
+npm run build           # Production build check (dist/TheGiftLab)
 npx ng test --watch=false
 ```
 
