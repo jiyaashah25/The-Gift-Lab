@@ -120,23 +120,35 @@ describe('GiftQuizComponent', () => {
     }
   });
 
-  it('requires selecting one of the three gender options (Male, Female, Other)', () => {
+  it('starts Step 1 with nothing selected by default and requires Age Group, Gender, and Relationship', () => {
     const fixture = TestBed.createComponent(GiftQuizComponent);
     const component = fixture.componentInstance;
+    fixture.detectChanges();
 
-    expect(component.genderOptions).toEqual(['Male', 'Female', 'Other']);
+    expect(component.formValues().ageGroup).toBeNull();
     expect(component.formValues().gender).toBeNull();
-    expect(component.form.controls.gender.valid).toBe(false);
+    expect(component.formValues().relationship).toBeNull();
+    expect(component.genderOptions).toEqual(['Male', 'Female', 'Other']);
 
-    // Cannot advance from Step 1 without selecting gender
+    // Cannot advance without selecting Age Group
+    component.nextStep();
+    expect(component.currentStep()).toBe(1);
+    expect(component.stepError()).toContain('age group');
+
+    // Selecting Age Group still blocks without Gender
+    component.selectAgeGroup('young_adults');
     component.nextStep();
     expect(component.currentStep()).toBe(1);
     expect(component.stepError()).toContain('gender');
 
+    // Selecting Gender still blocks without Relationship
     component.selectGender('Female');
-    expect(component.formValues().gender).toBe('Female');
-    expect(component.form.controls.gender.valid).toBe(true);
+    component.nextStep();
+    expect(component.currentStep()).toBe(1);
+    expect(component.stepError()).toContain('relationship');
 
+    // All required Step 1 selections present -> advances cleanly to Step 2
+    component.selectRelationship('Best Friend');
     component.nextStep();
     expect(component.currentStep()).toBe(2);
   });
@@ -165,5 +177,79 @@ describe('GiftQuizComponent', () => {
 
     component.clearAllPersonalities();
     expect(component.selectedPersonality().length).toBe(0);
+  });
+
+  it('displays all current selections in the Live Curation Brief and updates instantly on change', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const brief = fixture.nativeElement.querySelector(
+      '[aria-label="Live Curation Brief summary"]'
+    ) as HTMLElement;
+    expect(brief).toBeTruthy();
+
+    // Initial state has no preselected Step 1 recipient fields
+    expect(component.briefRelationship()).toBe('Not specified');
+    expect(component.briefAgeGroup()).toBe('Not specified');
+    expect(component.briefGender()).toBe('Not specified');
+    expect(brief.textContent).toContain('Not specified');
+    expect(brief.textContent).toContain('Not selected');
+    expect(brief.textContent).toContain('Birthday');
+    expect(brief.textContent).toContain('₹500–₹8,000');
+
+    // Update age group, exact age, gender, relationship, interests, personality, occasion, budget
+    component.form.patchValue({
+      recipientName: 'Aarav',
+      ageGroup: 'adults',
+      age: 34,
+      occasion: 'Anniversary',
+      minBudget: 1500,
+      maxBudget: 12000,
+    });
+    component.selectGender('Male');
+    component.selectRelationship('Brother');
+    component.toggleSelection('interests', 'Gaming');
+    component.toggleSelection('interests', 'Photography');
+    component.toggleSelection('interests', 'Books and Literature');
+    component.toggleSelection('personality', 'Creative');
+    fixture.detectChanges();
+
+    const aside = brief.parentElement as HTMLElement;
+    expect(aside.textContent).toContain('Aarav');
+    expect(brief.textContent).toContain('Brother');
+    expect(brief.textContent).toContain('Adult (34 yrs)');
+    expect(brief.textContent).toContain('Male');
+    expect(brief.textContent).toContain('Gaming, Photography +1 more');
+    expect(brief.textContent).toContain('Creative');
+    expect(brief.textContent).toContain('Anniversary');
+    expect(brief.textContent).toContain('₹1,500–₹12,000');
+  });
+
+  it('automatically syncs Age Group when Exact Age is entered and clears conflicting Exact Age when Age Group changes', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    // Typing exact age 45 automatically switches Age Group from Teens/Young Adult to Adult (31-59 yrs)
+    component.selectAgeGroup('teens');
+    component.form.controls.age.setValue(45);
+    fixture.detectChanges();
+
+    expect(component.form.controls.ageGroup.value).toBe('adults');
+    expect(component.briefAgeGroup()).toBe('Adult (45 yrs)');
+
+    // Typing exact age 65 automatically switches to Senior (60+ yrs)
+    component.form.controls.age.setValue(65);
+    fixture.detectChanges();
+    expect(component.form.controls.ageGroup.value).toBe('seniors');
+    expect(component.briefAgeGroup()).toBe('Senior (65 yrs)');
+
+    // Clicking an incompatible Age Group clears conflicting Exact Age so selection stays consistent
+    component.selectAgeGroup('teens');
+    fixture.detectChanges();
+    expect(component.form.controls.ageGroup.value).toBe('teens');
+    expect(component.form.controls.age.value).toBeNull();
+    expect(component.briefAgeGroup()).toBe('Teens');
   });
 });

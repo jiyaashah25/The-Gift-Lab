@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -185,6 +185,11 @@ interface PersonalityGroup {
                               placeholder="e.g. 24"
                               class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                             />
+                            @if (form.controls.age.invalid && (form.controls.age.dirty || form.controls.age.touched)) {
+                              <p class="mt-1 text-xs text-[#795747]">
+                                Enter a whole age between 1 and 120, or leave blank.
+                              </p>
+                            }
                           </div>
                         </div>
 
@@ -196,10 +201,10 @@ interface PersonalityGroup {
                             @for (group of ageGroups; track group.value) {
                               <button
                                 type="button"
-                                (click)="form.controls.ageGroup.setValue(group.value)"
+                                (click)="selectAgeGroup(group.value)"
                                 class="min-h-[54px] rounded-[2px] border px-3 py-2.5 text-left transition"
                                 [class]="
-                                  form.controls.ageGroup.value === group.value
+                                  formValues().ageGroup === group.value
                                     ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
                                     : 'border-[#B99B83]/50 bg-[#F8F3EC]/60 text-[#35251F] hover:border-[#35251F]'
                                 "
@@ -207,7 +212,7 @@ interface PersonalityGroup {
                                 <span class="block text-xs font-medium">{{ group.label }}</span>
                                 <span
                                   class="mt-0.5 block text-[10px]"
-                                  [class]="form.controls.ageGroup.value === group.value ? 'text-[#E9DCCE]' : 'text-[#795747]'"
+                                  [class]="formValues().ageGroup === group.value ? 'text-[#E9DCCE]' : 'text-[#795747]'"
                                 >
                                   {{ group.range }}
                                 </span>
@@ -244,9 +249,11 @@ interface PersonalityGroup {
                           <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
                               Relationship *
-                              <span class="ml-1 font-normal tracking-normal text-[#795747] normal-case">
-                                ({{ formValues().relationship }})
-                              </span>
+                              @if (formValues().relationship) {
+                                <span class="ml-1 font-normal tracking-normal text-[#795747] normal-case">
+                                  ({{ formValues().relationship }})
+                                </span>
+                              }
                             </span>
                             <div class="flex w-full items-center gap-2 sm:w-auto">
                               <input
@@ -766,32 +773,53 @@ interface PersonalityGroup {
                 Live Curation Brief
               </p>
               <h3 class="quiz-heading mt-2 font-['Fraunces'] text-xl font-normal text-[#35251F]">
-                {{ formValues().recipientName || formValues().relationship || 'Your Recipient' }}
+                {{ briefHeading() }}
               </h3>
 
-              <dl class="mt-4 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45 text-xs">
+              <dl
+                class="mt-4 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45 text-xs"
+                aria-label="Live Curation Brief summary"
+              >
                 <div class="flex items-baseline justify-between gap-3 py-2.5">
-                  <dt class="text-[#795747]">Profile</dt>
+                  <dt class="text-[#795747]">Recipient</dt>
                   <dd class="text-right font-medium text-[#35251F]">
-                    {{ formValues().relationship }} · {{ formValues().gender || 'Select gender' }}
+                    {{ briefRelationship() }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Age group</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ briefAgeGroup() }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Gender</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ briefGender() }}
                   </dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 py-2.5">
                   <dt class="text-[#795747]">Interests</dt>
                   <dd class="text-right font-medium text-[#35251F]">
-                    {{ selectedInterests().length }} selected
+                    {{ briefInterests() }}
                   </dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 py-2.5">
                   <dt class="text-[#795747]">Personality</dt>
                   <dd class="text-right font-medium text-[#35251F]">
-                    {{ selectedPersonality().length }} traits
+                    {{ briefPersonality() }}
                   </dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 py-2.5">
-                  <dt class="text-[#795747]">Occasion &amp; Cap</dt>
+                  <dt class="text-[#795747]">Occasion</dt>
                   <dd class="text-right font-medium text-[#35251F]">
-                    {{ formValues().occasion }} · ₹{{ formValues().minBudget }}–₹{{ formValues().maxBudget }}
+                    {{ briefOccasion() }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Budget</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ briefBudget() }}
                   </dd>
                 </div>
               </dl>
@@ -836,12 +864,18 @@ export class GiftQuizComponent {
   readonly customRelationship = signal('');
   readonly progressPercent = computed(() => Math.round((this.currentStep() / 4) * 100));
 
-  readonly ageGroups: Array<{ value: AgeGroup; label: string; range: string }> = [
-    { value: 'kids', label: 'Kids', range: '3–12 yrs' },
-    { value: 'teens', label: 'Teens', range: '13–19 yrs' },
-    { value: 'young_adults', label: 'Young Adult', range: '20–30 yrs' },
-    { value: 'adults', label: 'Adult', range: '31–59 yrs' },
-    { value: 'seniors', label: 'Senior', range: '60+ yrs' },
+  readonly ageGroups: Array<{
+    value: AgeGroup;
+    label: string;
+    range: string;
+    min: number;
+    max: number;
+  }> = [
+    { value: 'kids', label: 'Kids', range: '3–12 yrs', min: 1, max: 12 },
+    { value: 'teens', label: 'Teens', range: '13–19 yrs', min: 13, max: 19 },
+    { value: 'young_adults', label: 'Young Adult', range: '20–30 yrs', min: 20, max: 30 },
+    { value: 'adults', label: 'Adult', range: '31–59 yrs', min: 31, max: 59 },
+    { value: 'seniors', label: 'Senior', range: '60+ yrs', min: 60, max: 120 },
   ];
 
   readonly genderOptions: RecipientGender[] = ['Male', 'Female', 'Other'];
@@ -1009,10 +1043,10 @@ export class GiftQuizComponent {
 
   readonly form = this.fb.group({
     recipientName: [''],
-    age: [null as number | null],
-    ageGroup: ['young_adults' as AgeGroup, Validators.required],
+    age: [null as number | null, [Validators.min(1), Validators.max(120)]],
+    ageGroup: [null as AgeGroup | null, Validators.required],
     gender: [null as RecipientGender | null, Validators.required],
-    relationship: ['Best Friend', Validators.required],
+    relationship: [null as string | null, Validators.required],
     interests: [[] as string[], Validators.required],
     subInterests: [[] as string[]],
     personality: [[] as string[], Validators.required],
@@ -1030,6 +1064,66 @@ export class GiftQuizComponent {
   readonly selectedInterests = computed(() => this.formValues().interests || []);
   readonly selectedSubInterests = computed(() => this.formValues().subInterests || []);
   readonly selectedPersonality = computed(() => this.formValues().personality || []);
+
+  constructor() {
+    this.form.controls.age.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((rawAge) => {
+        if (rawAge === null || rawAge === undefined || String(rawAge).trim() === '') {
+          return;
+        }
+        const parsed = Number(rawAge);
+        if (!Number.isFinite(parsed) || parsed < 1 || parsed > 120) {
+          return;
+        }
+        const matchedGroup = this.ageGroups.find((g) => parsed >= g.min && parsed <= g.max);
+        if (matchedGroup && this.form.controls.ageGroup.value !== matchedGroup.value) {
+          this.form.controls.ageGroup.setValue(matchedGroup.value);
+        }
+      });
+  }
+
+  readonly briefHeading = computed(() => {
+    const name = this.formValues().recipientName?.trim();
+    return name || 'Your recipient';
+  });
+
+  readonly briefRelationship = computed(() => {
+    const rel = this.formValues().relationship;
+    if (rel === 'Other') {
+      const custom = this.customRelationship().trim();
+      return custom || 'Other';
+    }
+    return rel || 'Not specified';
+  });
+
+  readonly briefAgeGroup = computed(() => {
+    const groupVal = this.formValues().ageGroup;
+    const match = this.ageGroups.find((g) => g.value === groupVal);
+    if (!match) return 'Not specified';
+    const exactAge = this.formValues().age;
+    return exactAge ? `${match.label} (${exactAge} yrs)` : match.label;
+  });
+
+  readonly briefGender = computed(() => this.formValues().gender || 'Not specified');
+
+  readonly briefInterests = computed(() => this.formatBriefList(this.selectedInterests()));
+
+  readonly briefPersonality = computed(() => this.formatBriefList(this.selectedPersonality()));
+
+  readonly briefOccasion = computed(() => this.formValues().occasion || 'Not specified');
+
+  readonly briefBudget = computed(() => {
+    const minVal = Number(this.formValues().minBudget ?? 0);
+    const maxVal = Number(this.formValues().maxBudget ?? 0);
+    return `₹${minVal.toLocaleString('en-IN')}–₹${maxVal.toLocaleString('en-IN')}`;
+  });
+
+  private formatBriefList(items: string[]): string {
+    if (items.length === 0) return 'Not selected';
+    if (items.length <= 2) return items.join(', ');
+    return `${items.slice(0, 2).join(', ')} +${items.length - 2} more`;
+  }
 
   readonly filteredRelationshipGroups = computed(() => {
     const q = this.relationshipQuery().trim().toLowerCase();
@@ -1093,12 +1187,26 @@ export class GiftQuizComponent {
     }
   }
 
+  selectAgeGroup(groupValue: AgeGroup): void {
+    this.stepError.set('');
+    this.form.controls.ageGroup.setValue(groupValue);
+    const exactAge = this.form.controls.age.value;
+    if (exactAge !== null && exactAge !== undefined && String(exactAge).trim() !== '') {
+      const parsed = Number(exactAge);
+      const selectedGroup = this.ageGroups.find((g) => g.value === groupValue);
+      if (selectedGroup && Number.isFinite(parsed) && (parsed < selectedGroup.min || parsed > selectedGroup.max)) {
+        this.form.controls.age.setValue(null);
+      }
+    }
+  }
+
   selectGender(option: RecipientGender): void {
     this.stepError.set('');
     this.form.controls.gender.setValue(option);
   }
 
   selectRelationship(rel: string): void {
+    this.stepError.set('');
     this.form.controls.relationship.setValue(rel);
     if (rel !== 'Other') {
       this.customRelationship.set('');
@@ -1186,8 +1294,20 @@ export class GiftQuizComponent {
     this.stepError.set('');
     const step = this.currentStep();
 
+    if (step === 1 && this.form.controls.age.invalid) {
+      this.stepError.set('Please enter a valid age between 1 and 120, or leave Exact Age blank.');
+      return;
+    }
+    if (step === 1 && !this.form.controls.ageGroup.value) {
+      this.stepError.set("Please select the recipient's age group to continue.");
+      return;
+    }
     if (step === 1 && !this.form.controls.gender.value) {
       this.stepError.set("Please select the recipient's gender to continue.");
+      return;
+    }
+    if (step === 1 && !this.form.controls.relationship.value) {
+      this.stepError.set('Please select your relationship with the recipient to continue.');
       return;
     }
     if (step === 2 && this.selectedInterests().length === 0) {
@@ -1210,8 +1330,16 @@ export class GiftQuizComponent {
   async onSubmit(): Promise<void> {
     this.stepError.set('');
     const raw = this.form.getRawValue();
+    if (!raw.ageGroup) {
+      this.stepError.set("Please select the recipient's age group.");
+      return;
+    }
     if (!raw.gender) {
       this.stepError.set("Please select the recipient's gender.");
+      return;
+    }
+    if (!raw.relationship) {
+      this.stepError.set('Please select your relationship with the recipient.');
       return;
     }
     const minB = Number(raw.minBudget ?? 0);
