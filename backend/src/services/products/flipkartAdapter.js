@@ -50,7 +50,12 @@ async function fetchFlipkartForInterest(interest, queryTerms, preferences) {
         imageType: resolvedImage ? 'marketplace' : 'placeholder',
         productUrl: info.productUrl,
         merchant: 'Flipkart',
-        availability: info.inStock ? 'in_stock' : 'check_merchant',
+        availability:
+          info.inStock === false
+            ? 'out_of_stock'
+            : info.inStock === true
+              ? 'in_stock'
+              : 'check_merchant',
         lastVerifiedAt: nowIso,
         source: 'flipkart-api',
       };

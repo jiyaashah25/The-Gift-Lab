@@ -46,6 +46,51 @@ const responseJsonSchema = {
   required: ['categories', 'productTypes', 'keywords', 'considerations', 'reasoning'],
 };
 
+function cleanStrategyTerms(items = []) {
+  return items
+    .map((item) => String(item || '').trim())
+    .filter((item) => {
+      if (!item) return false;
+      // Reject any hallucinated URL, currency price, or ASIN-style string
+      if (/https?:\/\/|www\./i.test(item)) return false;
+      if (/[₹$€£]|\b(?:rs\.?|inr)\s*\d+/i.test(item)) return false;
+      if (/\bB0[A-Z0-9]{8}\b/.test(item)) return false;
+      return true;
+    });
+}
+
+export function sanitizeAiIntelligence(validated, preferences) {
+  const selectedInterests = Array.isArray(preferences.interests) ? preferences.interests : [];
+
+  const cleanedCategories = cleanStrategyTerms(validated.categories);
+  const categories = preferences.allowBroaderSuggestions
+    ? cleanedCategories.length > 0
+      ? cleanedCategories
+      : selectedInterests
+    : selectedInterests;
+
+  const keywordsByInterest = {};
+  for (const interest of selectedInterests) {
+    const rawTerms = validated.keywordsByInterest?.[interest];
+    const cleanTerms = cleanStrategyTerms(Array.isArray(rawTerms) ? rawTerms : []);
+    keywordsByInterest[interest] =
+      cleanTerms.length > 0 ? cleanTerms : [interest.toLowerCase()];
+  }
+
+  const extraKeywords = preferences.allowBroaderSuggestions
+    ? cleanStrategyTerms(validated.keywords)
+    : Object.values(keywordsByInterest).flat();
+
+  return {
+    categories,
+    productTypes: cleanStrategyTerms(validated.productTypes),
+    keywords: Array.from(new Set(extraKeywords)),
+    keywordsByInterest,
+    considerations: cleanStrategyTerms(validated.considerations),
+    reasoning: validated.reasoning.trim(),
+  };
+}
+
 function buildDeterministicFallback(preferences, reason) {
   const keywordsByInterest = {};
   const allKeywords = [];
@@ -109,9 +154,9 @@ You are an expert gift strategist for The Gift Lab.
 Analyze the recipient profile below and generate ONLY search intelligence (gift categories, generic product types, per-interest search keywords, considerations, and reasoning).
 
 STRICT RULES:
-- DO NOT invent specific fictional products, prices, availability, or URLs.
+- DO NOT invent specific fictional products, brand listings, prices, availability, or URLs, and do not claim any product exists.
 ${scopeRule}
-- Keep keywords practical for searching real retail marketplaces (Amazon India / Flipkart), and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
+- Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
 - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
 - Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests.
 
@@ -145,9 +190,10 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
 
     const parsedJson = JSON.parse(rawText);
     const validated = geminiOutputSchema.parse(parsedJson);
+    const intelligence = sanitizeAiIntelligence(validated, preferences);
 
     return {
-      intelligence: validated,
+      intelligence,
       aiStatus: {
         provider: 'gemini',
         model: env.gemini.model,

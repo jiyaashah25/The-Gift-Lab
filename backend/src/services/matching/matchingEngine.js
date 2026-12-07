@@ -1,3 +1,9 @@
+import {
+  isProductAvailable,
+  isValidMerchantUrl,
+  isWithinMaxBudget,
+} from '../products/productNormalizer.js';
+
 /**
  * Custom Weighted Gift Matching Engine
  *
@@ -488,7 +494,16 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
   const allowBroader = Boolean(preferences.allowBroaderSuggestions);
 
   for (const product of products) {
-    if (product.price !== null && product.price > preferences.maxBudget) {
+    // Hard link, availability, and maximum-budget gates (never bypassed by score bonuses)
+    if (!isValidMerchantUrl(product.productUrl)) {
+      continue;
+    }
+
+    if (!isProductAvailable(product)) {
+      continue;
+    }
+
+    if (!isWithinMaxBudget(product, preferences.maxBudget)) {
       continue;
     }
 

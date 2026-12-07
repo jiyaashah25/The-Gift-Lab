@@ -49,6 +49,12 @@ export async function discoverProducts(intelligence, preferences) {
       curatedFallbackUsed: usedCuratedFallback,
       curatedSource: curatedRes.sourceName,
       totalCandidateCount: normalized.length,
+      excludedCounts: normalized.excludedCounts || {
+        invalidLink: 0,
+        outOfStock: 0,
+        overBudget: 0,
+        duplicate: 0,
+      },
     },
   };
 }

@@ -87,10 +87,48 @@ export function isValidMerchantUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:') return false;
-    return MERCHANT_HOST_MAP.has(parsed.hostname.toLowerCase());
+    if (!MERCHANT_HOST_MAP.has(parsed.hostname.toLowerCase())) return false;
+    // Require a specific non-search product path rather than bare store homepages or search query pages
+    const path = parsed.pathname.toLowerCase();
+    if (!path || path === '/') return false;
+    if (path === '/s' || path === '/search' || path.startsWith('/search/')) return false;
+    return true;
   } catch {
     return false;
   }
+}
+
+export function normalizeAvailability(rawAvailability, explicitInStock = undefined) {
+  if (explicitInStock === false) return 'out_of_stock';
+  const token = String(rawAvailability || '').trim().toLowerCase();
+  if (
+    token === 'out_of_stock' ||
+    token === 'outofstock' ||
+    token === 'sold_out' ||
+    token === 'unavailable' ||
+    token === 'discontinued'
+  ) {
+    return 'out_of_stock';
+  }
+  if (explicitInStock === true || token === 'in_stock' || token === 'instock' || token === 'now') {
+    return 'in_stock';
+  }
+  return 'check_merchant';
+}
+
+export function isProductAvailable(product) {
+  if (!product) return false;
+  return normalizeAvailability(product.availability, product.inStock) !== 'out_of_stock';
+}
+
+export function isWithinMaxBudget(product, maxBudget) {
+  if (typeof maxBudget !== 'number' || !Number.isFinite(maxBudget) || maxBudget <= 0) {
+    return true;
+  }
+  if (typeof product?.price !== 'number' || !Number.isFinite(product.price) || product.price < 0) {
+    return false;
+  }
+  return product.price <= maxBudget;
 }
 
 export function normalizeImageUrl(rawImageUrl, explicitImageType = undefined) {
@@ -189,7 +227,7 @@ export function normalizeProduct(raw) {
     relationshipTags: Array.isArray(raw.relationshipTags) ? raw.relationshipTags : [],
     minAge: typeof raw.minAge === 'number' ? raw.minAge : 0,
     maxAge: typeof raw.maxAge === 'number' ? raw.maxAge : 120,
-    availability: raw.availability || 'check_merchant',
+    availability: normalizeAvailability(raw.availability, raw.inStock),
     lastVerifiedAt: raw.lastVerifiedAt || null,
     source: raw.source || 'curated-catalogue',
     _dedupeKey: canonicalKey,
@@ -201,19 +239,37 @@ export function normalizeAndFilterProducts(rawProducts, maxBudget) {
   const seenKeys = new Set();
   const seenTitles = new Set();
   const result = [];
+  const excludedCounts = {
+    invalidLink: 0,
+    outOfStock: 0,
+    overBudget: 0,
+    duplicate: 0,
+  };
 
   for (const raw of rawProducts) {
+    // 1. Separate valid product link check
     const normalized = normalizeProduct(raw);
-    if (!normalized) continue;
+    if (!normalized) {
+      excludedCounts.invalidLink += 1;
+      continue;
+    }
 
-    // Exclude products exceeding maxBudget when price is known
-    if (normalized.price !== null && normalized.price > maxBudget) {
+    // 2. Separate availability check
+    if (!isProductAvailable(normalized)) {
+      excludedCounts.outOfStock += 1;
+      continue;
+    }
+
+    // 3. Hard budget filter: exclude over-budget or unverified-price products
+    if (!isWithinMaxBudget(normalized, maxBudget)) {
+      excludedCounts.overBudget += 1;
       continue;
     }
 
     const idKey = normalized.id.toLowerCase();
     const titleKey = normalized.title.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (seenIds.has(idKey) || seenKeys.has(normalized._dedupeKey) || seenTitles.has(titleKey)) {
+      excludedCounts.duplicate += 1;
       continue;
     }
 
@@ -225,5 +281,6 @@ export function normalizeAndFilterProducts(rawProducts, maxBudget) {
     result.push(cleanProduct);
   }
 
+  result.excludedCounts = excludedCounts;
   return result;
 }

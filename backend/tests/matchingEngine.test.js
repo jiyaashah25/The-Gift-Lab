@@ -101,8 +101,8 @@ test('3. Different relationship selections influence ranking and tie-breaks', ()
   );
   assert.ok(
     forBoss[0].id === 'curated-parker-jotter' ||
-      forBoss[0].id === 'curated-instacuppa-french-press' ||
-      forBoss[0].id === 'curated-vahdam-tea-box'
+    forBoss[0].id === 'curated-instacuppa-french-press' ||
+    forBoss[0].id === 'curated-vahdam-tea-box'
   );
 });
 
@@ -228,9 +228,9 @@ test('Weighted score formula 40/25/20/15 remains exact', () => {
 
   const expected = Math.round(
     0.4 * ranked.scoreBreakdown.interest +
-      0.25 * ranked.scoreBreakdown.personality +
-      0.2 * ranked.scoreBreakdown.occasion +
-      0.15 * ranked.scoreBreakdown.budget
+    0.25 * ranked.scoreBreakdown.personality +
+    0.2 * ranked.scoreBreakdown.occasion +
+    0.15 * ranked.scoreBreakdown.budget
   );
   assert.equal(ranked.matchScore, expected);
 });
@@ -328,9 +328,9 @@ test('Gender is soft personalization only: does not stereotype, alter 40/25/20/1
     );
     const expected = Math.round(
       0.4 * item.scoreBreakdown.interest +
-        0.25 * item.scoreBreakdown.personality +
-        0.2 * item.scoreBreakdown.occasion +
-        0.15 * item.scoreBreakdown.budget
+      0.25 * item.scoreBreakdown.personality +
+      0.2 * item.scoreBreakdown.occasion +
+      0.15 * item.scoreBreakdown.budget
     );
     assert.equal(item.matchScore, expected);
   }
@@ -377,4 +377,102 @@ test('Gender is soft personalization only: does not stereotype, alter 40/25/20/1
   for (const item of manyRanked) {
     assert.ok(item.matchedInterests.some((m) => twelveInterests.includes(m)));
   }
+});
+
+test('Hard budget, availability, and link gates reject over-budget, null-price, out_of_stock, and search links even when score is high', () => {
+  const candidates = [
+    {
+      id: 'valid-1',
+      title: 'Instant Camera',
+      description: 'Compact instant camera',
+      category: 'Photography',
+      interests: ['Photography'],
+      personalityTags: ['Creative'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Best Friend'],
+      minAge: 10,
+      maxAge: 70,
+      price: 4500,
+      priceStatus: 'verified',
+      currency: 'INR',
+      availability: 'in_stock',
+      productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+      merchant: 'Amazon',
+    },
+    {
+      id: 'over-budget',
+      title: 'Pro Instant Camera',
+      description: 'Premium camera bundle',
+      category: 'Photography',
+      interests: ['Photography'],
+      personalityTags: ['Creative'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Best Friend'],
+      price: 6500,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.amazon.in/dp/B09BNV2Q49',
+      merchant: 'Amazon',
+    },
+    {
+      id: 'null-price',
+      title: 'Unknown Price Tripod',
+      description: 'Camera tripod',
+      category: 'Photography',
+      interests: ['Photography'],
+      personalityTags: ['Creative'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Best Friend'],
+      price: null,
+      priceStatus: 'unavailable',
+      availability: 'in_stock',
+      productUrl: 'https://www.amazon.in/dp/B074CWD7MS',
+      merchant: 'Amazon',
+    },
+    {
+      id: 'sold-out',
+      title: 'Sold Out Instant Camera',
+      description: 'Compact camera',
+      category: 'Photography',
+      interests: ['Photography'],
+      personalityTags: ['Creative'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Best Friend'],
+      price: 4000,
+      priceStatus: 'verified',
+      availability: 'out_of_stock',
+      productUrl: 'https://www.amazon.in/dp/B00LZPQNZ0',
+      merchant: 'Amazon',
+    },
+    {
+      id: 'bad-link',
+      title: 'Search Link Camera',
+      description: 'Compact camera',
+      category: 'Photography',
+      interests: ['Photography'],
+      personalityTags: ['Creative'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Best Friend'],
+      price: 4000,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.amazon.in/s?k=camera',
+      merchant: 'Amazon',
+    },
+  ];
+
+  const ranked = scoreAndRankProducts(candidates, {
+    ageGroup: 'young_adults',
+    gender: 'Other',
+    interests: ['Photography'],
+    personality: ['Creative'],
+    relationship: 'Best Friend',
+    occasion: 'Birthday',
+    minBudget: 1000,
+    maxBudget: 5000,
+    allowBroaderSuggestions: true,
+  });
+
+  assert.equal(ranked.length, 1);
+  assert.equal(ranked[0].id, 'valid-1');
 });

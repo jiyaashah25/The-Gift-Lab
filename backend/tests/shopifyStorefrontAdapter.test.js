@@ -198,4 +198,16 @@ test('mapShopifyProductToGift exposes discount info and deduplicated multi-image
   assert.equal(noDiscount.discountPercent, null);
   assert.equal(noDiscount.secondaryImageUrl, null);
   assert.deepEqual(noDiscount.images, ['https://cdn.example.com/a.jpg']);
+
+  const soldOut = mapShopifyProductToGift(
+    {
+      id: 44,
+      handle: 'sold-out-ring',
+      title: 'Sold Out Silver Ring',
+      variants: [{ price: '999.00', available: false }],
+      images: [{ src: 'https://cdn.example.com/a.jpg' }],
+    },
+    store
+  );
+  assert.equal(soldOut, null);
 });

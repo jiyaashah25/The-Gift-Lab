@@ -258,10 +258,14 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   if (!raw || !raw.title || !raw.handle) return null;
 
   const variants = Array.isArray(raw.variants) ? raw.variants : [];
-  const chosenVariant =
-    variants.find((v) => v?.available !== false && Number(v?.price) > 0) ||
-    variants.find((v) => Number(v?.price) > 0);
-  if (!chosenVariant) return null;
+  const pricedVariants = variants.filter((v) => Number(v?.price) > 0);
+  if (pricedVariants.length === 0) return null;
+
+  const inStockVariants = pricedVariants.filter((v) => v?.available !== false);
+  const chosenVariant = inStockVariants[0] || pricedVariants[0];
+  const hasExplicitOutOfStock =
+    pricedVariants.every((v) => v?.available === false);
+  if (hasExplicitOutOfStock) return null;
 
   const price = Number(chosenVariant.price);
   if (!Number.isFinite(price) || price <= 0) return null;
@@ -311,7 +315,7 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     images,
     productUrl: `${storeConfig.baseUrl}/products/${String(raw.handle).trim()}`,
     merchant: storeConfig.merchant,
-    availability: chosenVariant.available === false ? 'check_merchant' : 'in_stock',
+    availability: chosenVariant.available === true ? 'in_stock' : 'check_merchant',
     lastVerifiedAt: nowIso,
     source: 'shopify-storefront-api',
   };

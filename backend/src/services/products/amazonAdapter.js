@@ -116,7 +116,12 @@ async function fetchAmazonForInterest(interest, queryTerms, preferences) {
         imageType: item?.Images?.Primary?.Large?.URL ? 'marketplace' : 'placeholder',
         productUrl: item.DetailPageURL,
         merchant: 'Amazon',
-        availability: listing?.Availability?.Type === 'Now' ? 'in_stock' : 'check_merchant',
+        availability:
+          !listing || /out\s*of\s*stock|unavailable/i.test(listing?.Availability?.Type || '')
+            ? 'out_of_stock'
+            : listing?.Availability?.Type === 'Now'
+              ? 'in_stock'
+              : 'check_merchant',
         lastVerifiedAt: nowIso,
         source: 'amazon-api',
       };
