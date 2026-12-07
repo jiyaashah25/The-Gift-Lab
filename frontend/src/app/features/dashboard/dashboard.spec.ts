@@ -190,4 +190,59 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     expect(apiSpy.getMyProfile).toHaveBeenCalledTimes(2);
     expect((secondVisit.nativeElement as HTMLElement).textContent).toContain('Welcome back, Jiya Shah');
   });
+
+  it('renders Quick-Access studio cards, My Profile summary, and Recently Explored previews in editorial layout', () => {
+    apiSpy.getSearchHistory.mockReturnValue(
+      of([
+        {
+          id: 'search-1',
+          userId: 'user-1',
+          preferences: {
+            recipientName: 'Aarav',
+            ageGroup: 'young_adults',
+            gender: 'Male',
+            relationship: 'Best Friend',
+            interests: ['Photography'],
+            personality: ['Creative'],
+            occasion: 'Birthday',
+            minBudget: 1000,
+            maxBudget: 9000,
+          },
+          aiIntelligence: {
+            categories: ['Photography'],
+            productTypes: ['camera'],
+            keywords: ['instant camera'],
+            considerations: [],
+            reasoning: 'Focused match.',
+          },
+          recommendationsPreview: [
+            {
+              id: 'cam-1',
+              title: 'Fujifilm Instax Mini 12 Instant Camera',
+              price: 7499,
+              priceStatus: 'indicative',
+              merchant: 'Amazon',
+              matchScore: 94,
+              productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+              imageUrl: '/assets/gifts/photography.svg',
+            },
+          ],
+          createdAt: '2026-12-07T00:00:00.000Z',
+        },
+      ])
+    );
+
+    mockAuth.finishAuthAs({ uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const html = (fixture.nativeElement as HTMLElement).textContent || '';
+
+    expect(html).toContain('Gift Finder');
+    expect(html).toContain('Explore Gift Ideas');
+    expect(html).toContain('Wishlist');
+    expect(html).toContain('My Profile');
+    expect(html).toContain('Recently Explored Gifts');
+    expect(html).toContain('Fujifilm Instax Mini 12 Instant Camera');
+    expect(html).toContain('jiya@example.com');
+  });
 });
