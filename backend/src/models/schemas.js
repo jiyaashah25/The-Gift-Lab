@@ -108,12 +108,34 @@ export const planUpdateSchema = z.object({
   collaboratorEmail: z.string().email().optional(),
 });
 
+export const VALID_REMINDER_OFFSETS = [7, 3, 1, 0];
+
+function isValidCalendarDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+const reminderOffsetsSchema = z
+  .array(
+    z.number().int().refine((v) => VALID_REMINDER_OFFSETS.includes(v), {
+      message: 'Reminder offset must be 7, 3, 1, or 0 days.',
+    })
+  )
+  .transform((items) => Array.from(new Set(items)).sort((a, b) => b - a));
+
 export const occasionCreateSchema = z.object({
-  recipientName: z.string().min(1).max(80),
-  occasionType: z.string().min(2).max(60),
-  occasionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  recipientName: z.string().trim().min(1).max(80),
+  occasionType: z.string().trim().min(2).max(60),
+  occasionDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
+    .refine(isValidCalendarDate, 'Invalid calendar date.'),
   reminderEnabled: z.boolean().default(true),
-  remindDaysBefore: z.number().int().min(0).max(30).default(7),
+  reminderOffsets: reminderOffsetsSchema.optional(),
+  remindDaysBefore: z.number().int().min(0).max(30).optional(),
+  isRecurring: z.boolean().optional(),
   notes: z.string().max(300).optional().default(''),
 });
 

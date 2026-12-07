@@ -232,3 +232,186 @@ export async function sendTestEmail({ toEmail, toName }, options = {}) {
     options
   );
 }
+
+function getAppBaseUrl() {
+  const configured = Array.isArray(env.frontendUrls) ? env.frontendUrls : [];
+  const preferred = configured.find((url) => !url.includes('localhost') && !url.includes('127.0.0.1'));
+  return (preferred || configured[0] || 'http://localhost:4200').replace(/\/+$/, '');
+}
+
+function formatHumanDate(isoDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) {
+    return String(isoDate || '');
+  }
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+}
+
+function formatCountdownHeadline(daysLeft) {
+  if (daysLeft === 0) return 'Celebration Day Is Today!';
+  if (daysLeft === 1) return 'Just 1 Day Away';
+  return `${daysLeft} Days To Go`;
+}
+
+/**
+ * Builds the branded HTML body for an occasion reminder email.
+ */
+export function buildOccasionReminderEmailHtml({
+  userName,
+  recipientName,
+  occasionType,
+  occurrenceDate,
+  daysLeft,
+  notes,
+  appUrl,
+}) {
+  const safeUserName = escapeHtml(userName || 'Gift Explorer');
+  const safeRecipient = escapeHtml(recipientName);
+  const safeType = escapeHtml(occasionType);
+  const safeDate = escapeHtml(formatHumanDate(occurrenceDate));
+  const safeCountdown = escapeHtml(formatCountdownHeadline(daysLeft));
+  const safeNotes = notes ? escapeHtml(notes) : '';
+  const targetUrl = escapeHtml(`${(appUrl || getAppBaseUrl()).replace(/\/+$/, '')}/quiz`);
+  const occasionsUrl = escapeHtml(`${(appUrl || getAppBaseUrl()).replace(/\/+$/, '')}/occasions`);
+
+  const leadText =
+    daysLeft === 0
+      ? `Today is <strong>${safeRecipient}</strong>'s <strong>${safeType}</strong>. If you still need a thoughtful last-minute gift or digital greeting card, The Gift Lab is ready to help.`
+      : daysLeft === 1
+        ? `Tomorrow is <strong>${safeRecipient}</strong>'s <strong>${safeType}</strong> (${safeDate}). There is still time to finalize the perfect present.`
+        : `<strong>${safeRecipient}</strong>'s <strong>${safeType}</strong> is coming up in <strong>${daysLeft} days</strong> (${safeDate}). Start exploring personalized gift ideas while delivery windows are still comfortable.`;
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Gift Lab — Occasion Reminder</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F8F3EC;color:#35251F;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F3EC;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #B99B83;">
+            <tr>
+              <td style="background-color:#35251F;padding:26px 32px;color:#F8F3EC;">
+                <p style="margin:0;font-size:11px;letter-spacing:2.2px;text-transform:uppercase;color:#B99B83;">
+                  The Gift Lab · Occasion Reminder
+                </p>
+                <h1 style="margin:10px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:normal;line-height:1.25;color:#FFFFFF;">
+                  ${safeCountdown}
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#35251F;">
+                  Hello ${safeUserName},
+                </p>
+                <p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#795747;">
+                  ${leadText}
+                </p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;background-color:#E9DCCE;border:1px solid #B99B83;">
+                  <tr>
+                    <td style="padding:18px 22px;">
+                      <p style="margin:0 0 6px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#795747;">
+                        Saved Occasion
+                      </p>
+                      <p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:20px;color:#35251F;">
+                        ${safeRecipient} — ${safeType}
+                      </p>
+                      <p style="margin:0;font-size:13px;color:#795747;">
+                        Date: <strong style="color:#35251F;">${safeDate}</strong>
+                      </p>
+                      ${
+                        safeNotes
+                          ? `<p style="margin:10px 0 0;padding-top:10px;border-top:1px solid #B99B83;font-size:13px;line-height:1.5;color:#35251F;">Notes: ${safeNotes}</p>`
+                          : ''
+                      }
+                    </td>
+                  </tr>
+                </table>
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 12px;">
+                  <tr>
+                    <td style="background-color:#35251F;border-radius:2px;">
+                      <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:13px;font-weight:600;letter-spacing:0.6px;color:#FFFFFF;text-decoration:none;">
+                        Find the Perfect Gift →
+                      </a>
+                    </td>
+                    <td style="padding-left:16px;">
+                      <a href="${occasionsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:13px;color:#35251F;text-decoration:underline;">
+                        Manage Occasions
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#795747;">
+                  Sent automatically by The Gift Lab based on your saved reminder preferences (Asia/Kolkata schedule).
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
+
+/**
+ * Sends an occasion reminder email via Brevo transactional API.
+ */
+export async function sendOccasionReminderEmail(
+  { toEmail, userName, recipientName, occasionType, occurrenceDate, daysLeft, notes, appUrl },
+  options = {}
+) {
+  const safeName = userName || (toEmail ? toEmail.split('@')[0] : 'Gift Explorer');
+  const subject =
+    daysLeft === 0
+      ? `Today is ${recipientName}'s ${occasionType}! — The Gift Lab`
+      : daysLeft === 1
+        ? `Tomorrow is ${recipientName}'s ${occasionType} — The Gift Lab`
+        : `In ${daysLeft} days: ${recipientName}'s ${occasionType} — The Gift Lab`;
+
+  const htmlContent = buildOccasionReminderEmailHtml({
+    userName: safeName,
+    recipientName,
+    occasionType,
+    occurrenceDate,
+    daysLeft,
+    notes,
+    appUrl,
+  });
+
+  const textContent = [
+    `Hello ${safeName},`,
+    '',
+    daysLeft === 0
+      ? `Today is ${recipientName}'s ${occasionType} (${occurrenceDate}).`
+      : daysLeft === 1
+        ? `Tomorrow is ${recipientName}'s ${occasionType} (${occurrenceDate}).`
+        : `${recipientName}'s ${occasionType} is in ${daysLeft} days (${occurrenceDate}).`,
+    notes ? `Notes: ${notes}` : '',
+    '',
+    `Explore gift ideas: ${(appUrl || getAppBaseUrl()).replace(/\/+$/, '')}/quiz`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return sendTransactionalEmail(
+    {
+      to: [{ email: toEmail, name: safeName }],
+      subject,
+      htmlContent,
+      textContent,
+      tags: ['occasion-reminder', `offset-${daysLeft}`],
+    },
+    options
+  );
+}

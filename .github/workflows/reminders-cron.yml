@@ -6,13 +6,54 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: occasion-reminders-dispatch
+  cancel-in-progress: false
+
 jobs:
   dispatch-reminders:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Trigger Backend Reminder Check
+      - name: Verify Required Secrets
+        env:
+          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
+          REMINDER_CRON_SECRET: ${{ secrets.REMINDER_CRON_SECRET }}
         run: |
-          curl --fail --retry 3 --retry-delay 10 \
-            -X POST "${{ secrets.BACKEND_API_URL }}/api/reminders/dispatch" \
-            -H "x-cron-secret: ${{ secrets.REMINDER_CRON_SECRET }}"
+          if [ -z "$BACKEND_API_URL" ]; then
+            echo "ERROR: GitHub Actions secret BACKEND_API_URL is not configured."
+            exit 1
+          fi
+          if [ -z "$REMINDER_CRON_SECRET" ]; then
+            echo "ERROR: GitHub Actions secret REMINDER_CRON_SECRET is not configured."
+            exit 1
+          fi
 
+      - name: Wake Backend and Trigger Daily Reminder Dispatch
+        env:
+          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
+          REMINDER_CRON_SECRET: ${{ secrets.REMINDER_CRON_SECRET }}
+        run: |
+          BASE_URL="${BACKEND_API_URL%/}"
+          BASE_URL="${BASE_URL%/api}"
+
+          # Warm up Render service cleanly if sleeping on free tier
+          curl --silent --show-error --retry 4 --retry-delay 15 --max-time 60 \
+            "${BASE_URL}/api/health" > /dev/null || true
+
+          RESPONSE_WITH_STATUS=$(curl --silent --show-error --retry 3 --retry-delay 10 --max-time 60 \
+            -w "\nHTTP_STATUS:%{http_code}" \
+            -X POST "${BASE_URL}/api/reminders/dispatch" \
+            -H "x-cron-secret: ${REMINDER_CRON_SECRET}" \
+            -H "Content-Type: application/json")
+
+          HTTP_STATUS=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed -n 's/^HTTP_STATUS://p')
+          BODY=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed '/^HTTP_STATUS:/d')
+
+          echo "HTTP Status: ${HTTP_STATUS}"
+          echo "Dispatch Summary: ${BODY}"
+
+          if [ -z "$HTTP_STATUS" ] || [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "ERROR: Reminder dispatch failed with HTTP ${HTTP_STATUS}"
+            exit 1
+          fi

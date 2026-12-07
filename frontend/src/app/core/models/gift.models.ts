@@ -258,8 +258,11 @@ export interface Occasion {
   occasionDate: string;
   reminderEnabled: boolean;
   remindDaysBefore: number;
+  reminderOffsets?: number[];
+  isRecurring?: boolean;
+  nextOccurrenceDate?: string;
   notes: string;
-  daysLeft?: number;
+  daysLeft?: number | null;
   createdAt: string;
   updatedAt: string;
 }

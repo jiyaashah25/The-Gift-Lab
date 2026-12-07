@@ -139,7 +139,9 @@ export class ApiService {
     occasionType: string;
     occasionDate: string;
     reminderEnabled: boolean;
-    remindDaysBefore: number;
+    reminderOffsets?: number[];
+    remindDaysBefore?: number;
+    isRecurring?: boolean;
     notes?: string;
   }): Observable<Occasion> {
     return this.request(this.http.post<ApiSuccessResponse<Occasion>>(`${this.baseUrl}/occasions`, payload));

@@ -160,7 +160,7 @@ import {
                 @for (rem of upcomingReminders(); track rem.id) {
                   <span class="border border-[#B99B83]/45 bg-[#F8F3EC] px-3 py-1 text-xs font-medium text-[#35251F]">
                     {{ rem.recipientName }} · {{ rem.occasionType }}
-                    ({{ rem.daysLeft === 0 ? 'Today!' : 'in ' + rem.daysLeft + ' days' }})
+                    ({{ rem.daysLeft === 0 ? 'Today!' : rem.daysLeft === 1 ? 'tomorrow' : 'in ' + rem.daysLeft + ' days' }})
                   </span>
                 }
               </div>
@@ -463,10 +463,15 @@ import {
                           <p class="font-['Fraunces'] text-base text-[#35251F]">
                             {{ occ.recipientName }} — {{ occ.occasionType }}
                           </p>
-                          <p class="mt-0.5 text-xs text-[#795747]">Date: {{ occ.occasionDate }}</p>
+                          <p class="mt-0.5 text-xs text-[#795747]">
+                            Date: {{ occ.nextOccurrenceDate || occ.occasionDate }}
+                            @if (occ.isRecurring) {
+                              <span>· Annual</span>
+                            }
+                          </p>
                         </div>
                         <span class="shrink-0 border border-[#B99B83]/45 bg-[#F8F3EC] px-2.5 py-1 text-[11px] font-medium text-[#795747]">
-                          {{ occ.reminderEnabled ? occ.remindDaysBefore + 'd alert' : 'No alert' }}
+                          {{ formatOccasionAlertLabel(occ) }}
                         </span>
                       </div>
                     }
@@ -671,6 +676,15 @@ export class DashboardComponent {
     if (img) {
       img.src = '/assets/gifts/placeholder.svg';
     }
+  }
+
+  formatOccasionAlertLabel(occ: Occasion): string {
+    if (!occ.reminderEnabled) return 'No alert';
+    const offsets =
+      Array.isArray(occ.reminderOffsets) && occ.reminderOffsets.length > 0
+        ? [...new Set(occ.reminderOffsets)].sort((a, b) => b - a)
+        : [occ.remindDaysBefore ?? 7];
+    return offsets.map((d) => (d === 0 ? 'Day of' : `${d}d`)).join(', ');
   }
 
   loadDashboard(forceRefresh = false): void {

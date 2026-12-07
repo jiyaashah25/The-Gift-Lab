@@ -36,6 +36,7 @@ test('Protected endpoints reject unauthenticated requests with 401', async () =>
       ['GET', '/api/wishlist'],
       ['GET', '/api/plans'],
       ['GET', '/api/occasions'],
+      ['GET', '/api/reminders/upcoming'],
       ['POST', '/api/emails/test'],
     ];
 
