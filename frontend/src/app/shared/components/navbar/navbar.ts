@@ -273,7 +273,9 @@ export class NavbarComponent {
       clean === '/' ||
       clean === '/dashboard' ||
       clean === '/login' ||
-      clean === '/signup'
+      clean === '/signup' ||
+      clean === '/quiz' ||
+      clean === '/recommendations'
     );
   }
 

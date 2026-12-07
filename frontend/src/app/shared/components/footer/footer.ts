@@ -62,7 +62,9 @@ export class FooterComponent {
       clean === '/' ||
       clean === '/dashboard' ||
       clean === '/login' ||
-      clean === '/signup'
+      clean === '/signup' ||
+      clean === '/quiz' ||
+      clean === '/recommendations'
     );
   }
 }

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AgeGroup, GiftPreferences, RecipientGender } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
@@ -26,594 +26,789 @@ interface PersonalityGroup {
 @Component({
   selector: 'app-gift-quiz',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink],
+  styles: [
+    `
+      :host {
+        display: block;
+        background-color: #f8f3ec;
+        color: #35251f;
+      }
+
+      .quiz-heading {
+        font-variation-settings: 'WONK' 0, 'SOFT' 0;
+      }
+    `,
+  ],
   template: `
-    <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <div class="rounded-3xl border border-[#e8e2da] bg-white p-5 shadow-sm sm:p-10">
-        <!-- Progress Header -->
-        <div class="flex items-center justify-between text-xs font-semibold text-[#786f67]">
-          <span>STEP {{ currentStep() }} OF 4</span>
-          <span>{{ progressPercent() }}% COMPLETE</span>
+    <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
+      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <!-- Editorial Quiz Masthead -->
+        <div class="flex flex-col justify-between gap-4 border-b border-[#B99B83]/45 pb-6 md:flex-row md:items-end">
+          <div>
+            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              Gift Finder Studio · 4-Step Preference Curation
+            </p>
+            <h1 class="quiz-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl">
+              Discover a gift with
+              <em class="font-normal italic text-[#795747]">quiet certainty.</em>
+            </h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/60 px-3 py-1.5 font-medium text-[#35251F]">
+              Weighted Scoring: 40 / 25 / 20 / 15
+            </span>
+            <a
+              routerLink="/dashboard"
+              class="border-b border-[#795747]/60 pb-0.5 font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+            >
+              Dashboard →
+            </a>
+          </div>
         </div>
-        <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#f0eae1]">
-          <div
-            class="h-full rounded-full bg-[#df5b33] transition-all duration-300"
-            [style.width.%]="progressPercent()"
-          ></div>
-        </div>
 
-        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-8">
-          <!-- Step 1: Recipient, Age & Relationship -->
-          @if (currentStep() === 1) {
-            <div>
-              <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                Who are we shopping for?
-              </h1>
-              <p class="mt-1.5 text-sm text-[#453f3a]">
-                Tell us their age group and your exact relationship so gift tone and picks match naturally.
-              </p>
+        <div class="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          <!-- Main Interactive Quiz Canvas -->
+          <div class="min-w-0 lg:col-span-8">
+            <div class="border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-8 lg:p-10">
+              @if (submitting()) {
+                <!-- AI Recommendation Loading State -->
+                <div class="py-8 text-center sm:py-12" aria-live="polite">
+                  <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                    Consulting Gemini &amp; Verified Stores
+                  </p>
+                  <h2 class="quiz-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                    Curating personalized gift matches...
+                  </h2>
+                  <p class="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#795747]">
+                    We are translating {{ formValues().recipientName || 'your recipient' }}'s
+                    interests and personality into verified retail listings within ₹{{ formValues().minBudget }}–₹{{ formValues().maxBudget }}.
+                  </p>
 
-              <div class="mt-6 space-y-5">
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label for="recipientName" class="block text-xs font-semibold text-[#453f3a]">
-                      Recipient Name (Optional)
-                    </label>
-                    <input
-                      id="recipientName"
-                      type="text"
-                      formControlName="recipientName"
-                      placeholder="e.g. Riya"
-                      class="mt-1.5 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label for="exactAge" class="block text-xs font-semibold text-[#453f3a]">
-                      Exact Age (Optional)
-                    </label>
-                    <input
-                      id="exactAge"
-                      type="number"
-                      min="1"
-                      max="120"
-                      formControlName="age"
-                      placeholder="e.g. 24"
-                      class="mt-1.5 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <span class="block text-xs font-semibold text-[#453f3a]">Age Group *</span>
-                  <div class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                    @for (group of ageGroups; track group.value) {
-                      <button
-                        type="button"
-                        (click)="form.controls.ageGroup.setValue(group.value)"
-                        class="min-h-[44px] rounded-xl border px-3 py-2.5 text-left text-xs transition"
-                        [class]="
-                          form.controls.ageGroup.value === group.value
-                            ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517]'
-                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                        "
-                      >
-                        <span class="block font-semibold">{{ group.label }}</span>
-                        <span class="text-[10px] opacity-75">{{ group.range }}</span>
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                <!-- Compulsory Gender Selector (3 exact options) -->
-                <div>
-                  <span class="block text-xs font-semibold text-[#453f3a]">
-                    What is the recipient's gender? *
-                  </span>
-                  <div class="mt-2 grid grid-cols-3 gap-2 sm:gap-2.5">
-                    @for (option of genderOptions; track option) {
-                      <button
-                        type="button"
-                        (click)="selectGender(option)"
-                        class="min-h-[44px] rounded-xl border px-2 py-2.5 text-center text-xs font-medium transition sm:px-3"
-                        [class]="
-                          formValues().gender === option
-                            ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517]'
-                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                        "
-                      >
-                        {{ option }}
-                      </button>
-                    }
-                  </div>
-                </div>
-
-                <!-- Expanded Relationship Picker (No Scroll) -->
-                <div>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[#453f3a]">
-                      Relationship *
-                      <span class="ml-1 font-normal text-[#786f67]">
-                        ({{ formValues().relationship }})
-                      </span>
-                    </span>
-                    <div class="flex w-full items-center gap-1.5 sm:w-auto">
-                      <input
-                        type="search"
-                        [ngModel]="relationshipQuery()"
-                        (ngModelChange)="relationshipQuery.set($event)"
-                        [ngModelOptions]="{ standalone: true }"
-                        placeholder="Filter relationships..."
-                        class="min-h-[40px] min-w-0 flex-1 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-3 py-1.5 text-xs outline-none focus:border-[#df5b33] focus:bg-white sm:w-48 sm:flex-none"
-                      />
-                      @if (relationshipQuery()) {
-                        <button
-                          type="button"
-                          (click)="relationshipQuery.set('')"
-                          class="min-h-[40px] rounded-lg border border-[#dfd7cd] px-2.5 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
-                        >
-                          Clear
-                        </button>
-                      }
+                  <div class="mx-auto mt-8 max-w-md space-y-3 text-left">
+                    <div class="flex items-center justify-between border border-[#B99B83]/45 bg-[#F8F3EC] px-4 py-3 text-xs font-medium text-[#35251F]">
+                      <span>01 · Interpreting interests &amp; personality nuance</span>
+                      <span class="text-[#795747]">Active</span>
+                    </div>
+                    <div class="flex items-center justify-between border border-[#B99B83]/45 bg-[#F8F3EC] px-4 py-3 text-xs font-medium text-[#35251F]">
+                      <span>02 · Searching verified Amazon, Flipkart &amp; curated stores</span>
+                      <span class="animate-pulse text-[#795747]">Running</span>
+                    </div>
+                    <div class="flex items-center justify-between border border-[#B99B83]/45 bg-[#E9DCCE]/60 px-4 py-3 text-xs font-medium text-[#35251F]">
+                      <span>03 · Applying strict interest &amp; budget scoring</span>
+                      <span class="text-[#795747]">Queued</span>
                     </div>
                   </div>
 
-                  <div class="mt-2.5 space-y-3.5 rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
-                    @if (filteredRelationshipGroups().length === 0) {
-                      <p class="text-xs text-[#786f67]">
-                        No relationships match "{{ relationshipQuery() }}".
+                  @if (api.slowBackendNotice()) {
+                    <p class="mx-auto mt-6 max-w-md border border-[#B99B83] bg-[#E9DCCE]/60 px-4 py-3 text-xs font-medium text-[#35251F]">
+                      Analyzing preferences and waking up backend service — thank you for waiting a few seconds...
+                    </p>
+                  }
+                </div>
+              } @else {
+                <!-- Step Progress Header & Clickable Step Nav -->
+                <div class="border-b border-[#E9DCCE] pb-5">
+                  <div class="flex items-center justify-between text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                    <span>Step {{ currentStep() }} of 4</span>
+                    <span>{{ progressPercent() }}% Complete</span>
+                  </div>
+                  <div class="mt-2.5 h-1.5 w-full overflow-hidden bg-[#E9DCCE]">
+                    <div
+                      class="h-full bg-[#35251F] transition-all duration-300"
+                      [style.width.%]="progressPercent()"
+                    ></div>
+                  </div>
+
+                  <div class="mt-4 grid grid-cols-4 gap-1.5 sm:gap-2">
+                    @for (stepItem of stepLabels; track stepItem.step) {
+                      <button
+                        type="button"
+                        (click)="goToCompletedStep(stepItem.step)"
+                        [disabled]="stepItem.step > currentStep()"
+                        class="min-h-[38px] border px-2 py-1.5 text-center text-[11px] font-medium transition sm:text-xs"
+                        [class]="
+                          currentStep() === stepItem.step
+                            ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                            : stepItem.step < currentStep()
+                              ? 'cursor-pointer border-[#B99B83]/60 bg-[#F8F3EC] text-[#35251F] hover:border-[#35251F]'
+                              : 'cursor-default border-[#E9DCCE] bg-[#FFFFFF] text-[#B99B83]'
+                        "
+                      >
+                        <span class="hidden sm:inline">0{{ stepItem.step }} · </span>{{ stepItem.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-7">
+                  <!-- Step 1: Recipient, Age, Gender & Relationship -->
+                  @if (currentStep() === 1) {
+                    <div>
+                      <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                        Who are we shopping for?
+                      </h2>
+                      <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
+                        Tell us their age group, gender, and your relationship so tone and picks fit naturally.
                       </p>
-                    } @else {
-                      @for (group of filteredRelationshipGroups(); track group.group) {
+
+                      <div class="mt-6 space-y-6">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              for="recipientName"
+                              class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                            >
+                              Recipient Name (Optional)
+                            </label>
+                            <input
+                              id="recipientName"
+                              type="text"
+                              formControlName="recipientName"
+                              placeholder="e.g. Riya"
+                              class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              for="exactAge"
+                              class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                            >
+                              Exact Age (Optional)
+                            </label>
+                            <input
+                              id="exactAge"
+                              type="number"
+                              min="1"
+                              max="120"
+                              formControlName="age"
+                              placeholder="e.g. 24"
+                              class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                            />
+                          </div>
+                        </div>
+
                         <div>
-                          <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
-                            {{ group.group }}
-                          </p>
-                          <div class="mt-1.5 flex flex-wrap gap-1.5">
-                            @for (rel of group.options; track rel) {
+                          <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                            Age Group *
+                          </span>
+                          <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                            @for (group of ageGroups; track group.value) {
                               <button
                                 type="button"
-                                (click)="selectRelationship(rel)"
-                                class="rounded-full border px-3 py-1.5 text-xs font-medium transition"
+                                (click)="form.controls.ageGroup.setValue(group.value)"
+                                class="min-h-[54px] rounded-[2px] border px-3 py-2.5 text-left transition"
                                 [class]="
-                                  formValues().relationship === rel
-                                    ? 'border-[#df5b33] bg-[#df5b33] text-white'
-                                    : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                                  form.controls.ageGroup.value === group.value
+                                    ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                    : 'border-[#B99B83]/50 bg-[#F8F3EC]/60 text-[#35251F] hover:border-[#35251F]'
                                 "
                               >
-                                {{ rel }}
+                                <span class="block text-xs font-medium">{{ group.label }}</span>
+                                <span
+                                  class="mt-0.5 block text-[10px]"
+                                  [class]="form.controls.ageGroup.value === group.value ? 'text-[#E9DCCE]' : 'text-[#795747]'"
+                                >
+                                  {{ group.range }}
+                                </span>
                               </button>
                             }
                           </div>
                         </div>
-                      }
-                    }
-                  </div>
 
-                  @if (formValues().relationship === 'Other') {
-                    <div class="mt-2.5">
-                      <input
-                        type="text"
-                        [ngModel]="customRelationship()"
-                        (ngModelChange)="customRelationship.set($event)"
-                        [ngModelOptions]="{ standalone: true }"
-                        placeholder="Specify relationship (optional, e.g. Neighbor, Client)..."
-                        class="w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2 text-xs outline-none focus:border-[#df5b33] focus:bg-white"
-                      />
+                        <!-- Compulsory Gender Selector (3 exact options) -->
+                        <div>
+                          <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                            What is the recipient's gender? *
+                          </span>
+                          <div class="mt-2.5 grid grid-cols-3 gap-2.5">
+                            @for (option of genderOptions; track option) {
+                              <button
+                                type="button"
+                                (click)="selectGender(option)"
+                                class="min-h-[46px] rounded-[2px] border px-3 py-2.5 text-center text-xs font-medium transition sm:text-sm"
+                                [class]="
+                                  formValues().gender === option
+                                    ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                    : 'border-[#B99B83]/50 bg-[#F8F3EC]/60 text-[#35251F] hover:border-[#35251F]'
+                                "
+                              >
+                                {{ option }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+
+                        <!-- Expanded Relationship Picker (No Scroll) -->
+                        <div>
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                              Relationship *
+                              <span class="ml-1 font-normal tracking-normal text-[#795747] normal-case">
+                                ({{ formValues().relationship }})
+                              </span>
+                            </span>
+                            <div class="flex w-full items-center gap-2 sm:w-auto">
+                              <input
+                                type="search"
+                                [ngModel]="relationshipQuery()"
+                                (ngModelChange)="relationshipQuery.set($event)"
+                                [ngModelOptions]="{ standalone: true }"
+                                placeholder="Filter relationships..."
+                                class="min-h-[40px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF] sm:w-52 sm:flex-none"
+                              />
+                              @if (relationshipQuery()) {
+                                <button
+                                  type="button"
+                                  (click)="relationshipQuery.set('')"
+                                  class="min-h-[40px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
+                                >
+                                  Clear
+                                </button>
+                              }
+                            </div>
+                          </div>
+
+                          <div class="mt-3 space-y-4 border border-[#B99B83]/45 bg-[#E9DCCE]/35 p-4 sm:p-5">
+                            @if (filteredRelationshipGroups().length === 0) {
+                              <p class="text-xs text-[#795747]">
+                                No relationships match "{{ relationshipQuery() }}".
+                              </p>
+                            } @else {
+                              @for (group of filteredRelationshipGroups(); track group.group) {
+                                <div>
+                                  <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                                    {{ group.group }}
+                                  </p>
+                                  <div class="mt-2 flex flex-wrap gap-2">
+                                    @for (rel of group.options; track rel) {
+                                      <button
+                                        type="button"
+                                        (click)="selectRelationship(rel)"
+                                        class="min-h-[36px] rounded-[2px] border px-3 py-1.5 text-xs font-medium transition"
+                                        [class]="
+                                          formValues().relationship === rel
+                                            ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                            : 'border-[#B99B83]/50 bg-[#FFFFFF] text-[#35251F] hover:border-[#35251F]'
+                                        "
+                                      >
+                                        {{ rel }}
+                                      </button>
+                                    }
+                                  </div>
+                                </div>
+                              }
+                            }
+                          </div>
+
+                          @if (formValues().relationship === 'Other') {
+                            <div class="mt-3">
+                              <input
+                                type="text"
+                                [ngModel]="customRelationship()"
+                                (ngModelChange)="customRelationship.set($event)"
+                                [ngModelOptions]="{ standalone: true }"
+                                placeholder="Specify relationship (optional, e.g. Neighbor, Client)..."
+                                class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                              />
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      @if (stepError()) {
+                        <p class="mt-5 border border-[#795747] bg-[#F8F3EC] px-3.5 py-2.5 text-xs font-medium text-[#35251F]">
+                          {{ stepError() }}
+                        </p>
+                      }
                     </div>
                   }
-                </div>
-              </div>
 
-              @if (stepError()) {
-                <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
-              }
-            </div>
-          }
-
-          <!-- Step 2: Unlimited Interests & Subcategories (Original Chip Format, No Scroll) -->
-          @if (currentStep() === 2) {
-            <div>
-              <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-                <div>
-                  <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                    What do they love doing?
-                  </h1>
-                  <p class="mt-1.5 text-sm text-[#453f3a]">
-                    Select as many interests as fit (40% of compatibility score). Results stay focused strictly on these interests.
-                  </p>
-                </div>
-                <span class="shrink-0 rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
-                  {{ selectedInterests().length }} selected
-                </span>
-              </div>
-
-              <!-- Search / Filter Box + Bulk Actions -->
-              <div class="mt-5 flex flex-wrap items-center gap-2">
-                <input
-                  type="search"
-                  [ngModel]="interestQuery()"
-                  (ngModelChange)="interestQuery.set($event)"
-                  [ngModelOptions]="{ standalone: true }"
-                  placeholder="Search interests (e.g. coffee, anime, pets, jewellery, gaming)..."
-                  class="min-h-[44px] w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white sm:min-w-[12rem] sm:flex-1"
-                />
-                @if (interestQuery()) {
-                  <button
-                    type="button"
-                    (click)="interestQuery.set('')"
-                    class="min-h-[42px] shrink-0 rounded-xl border border-[#dfd7cd] px-3 py-2 text-xs font-semibold text-[#453f3a]"
-                  >
-                    Clear
-                  </button>
-                }
-                <button
-                  type="button"
-                  (click)="selectAllInterests()"
-                  class="min-h-[42px] shrink-0 rounded-xl border border-[#df5b33]/40 bg-[#fdf5f2] px-3 py-2 text-xs font-semibold text-[#a53517] hover:bg-[#fae8e2]"
-                >
-                  Select All
-                </button>
-                @if (selectedInterests().length > 0) {
-                  <button
-                    type="button"
-                    (click)="clearAllInterests()"
-                    class="min-h-[42px] shrink-0 rounded-xl border border-[#dfd7cd] bg-white px-3 py-2 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
-                  >
-                    Clear All
-                  </button>
-                }
-              </div>
-
-              <!-- Selected Chips Summary -->
-              @if (selectedInterests().length > 0) {
-                <div class="mt-3 flex flex-wrap gap-1.5">
-                  @for (sel of selectedInterests(); track sel) {
-                    <button
-                      type="button"
-                      (click)="toggleSelection('interests', sel)"
-                      class="rounded-full bg-[#df5b33] px-3 py-1 text-xs font-semibold text-white"
-                    >
-                      {{ sel }} ✕
-                    </button>
-                  }
-                </div>
-              }
-
-              <!-- Grouped Interest Categories (Original Chip Format, No Scroll) -->
-              <div class="mt-5 space-y-5">
-                @if (filteredInterestGroups().length === 0) {
-                  <p class="rounded-xl bg-[#faf8f5] p-4 text-sm text-[#786f67]">
-                    No interest matches "{{ interestQuery() }}". Try clearing the filter.
-                  </p>
-                } @else {
-                  @for (group of filteredInterestGroups(); track group.group) {
+                  <!-- Step 2: Unlimited Interests & Subcategories -->
+                  @if (currentStep() === 2) {
                     <div>
-                      <h2 class="text-xs font-semibold tracking-wider text-[#786f67] uppercase">
-                        {{ group.group }}
-                      </h2>
-                      <div class="mt-2 flex flex-wrap gap-2">
-                        @for (item of group.items; track item.label) {
+                      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                        <div>
+                          <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                            What do they love doing?
+                          </h2>
+                          <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
+                            Select as many interests as fit (40% of compatibility score). Results stay focused strictly on these categories.
+                          </p>
+                        </div>
+                        <span class="shrink-0 self-start border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-3 py-1 text-xs font-medium text-[#35251F] sm:self-auto">
+                          {{ selectedInterests().length }} selected
+                        </span>
+                      </div>
+
+                      <!-- Search / Filter Box + Bulk Actions -->
+                      <div class="mt-5 flex flex-wrap items-center gap-2">
+                        <input
+                          type="search"
+                          [ngModel]="interestQuery()"
+                          (ngModelChange)="interestQuery.set($event)"
+                          [ngModelOptions]="{ standalone: true }"
+                          placeholder="Search interests (e.g. coffee, anime, pets, jewellery, gaming)..."
+                          class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/70 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF] sm:min-w-[12rem] sm:flex-1"
+                        />
+                        @if (interestQuery()) {
                           <button
                             type="button"
-                            (click)="toggleSelection('interests', item.label)"
-                            class="rounded-xl border px-3.5 py-2 text-xs font-medium transition sm:text-sm"
-                            [class]="
-                              selectedInterests().includes(item.label)
-                                ? 'border-[#df5b33] bg-[#fdf5f2] font-semibold text-[#a53517] shadow-2xs'
-                                : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                            "
+                            (click)="interestQuery.set('')"
+                            class="min-h-[44px] shrink-0 rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
                           >
-                            {{ item.label }}
+                            Clear
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          (click)="selectAllInterests()"
+                          class="min-h-[44px] shrink-0 rounded-[2px] border border-[#B99B83] bg-[#E9DCCE]/70 px-3.5 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]"
+                        >
+                          Select All
+                        </button>
+                        @if (selectedInterests().length > 0) {
+                          <button
+                            type="button"
+                            (click)="clearAllInterests()"
+                            class="min-h-[44px] shrink-0 rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#795747] hover:border-[#35251F] hover:text-[#35251F]"
+                          >
+                            Clear All
                           </button>
                         }
                       </div>
-                    </div>
-                  }
-                }
-              </div>
 
-              <!-- Optional Subcategories for Selected Interests -->
-              @if (availableSubcategories().length > 0) {
-                <div class="mt-5 rounded-2xl border border-[#eee7de] bg-[#faf8f5] p-4">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-xs font-semibold text-[#3d6b52]">
-                      Optional focus tags (refine keywords further)
-                    </p>
-                    <div class="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        (click)="selectAllSubInterests()"
-                        class="rounded-lg border border-[#3d6b52]/35 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#224733] hover:bg-[#f3f7f4]"
-                      >
-                        Select All
-                      </button>
-                      @if (selectedSubInterests().length > 0) {
-                        <button
-                          type="button"
-                          (click)="clearAllSubInterests()"
-                          class="rounded-lg border border-[#dfd7cd] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
-                        >
-                          Clear All
-                        </button>
+                      <!-- Selected Chips Summary -->
+                      @if (selectedInterests().length > 0) {
+                        <div class="mt-3.5 flex flex-wrap gap-1.5 border border-[#E9DCCE] bg-[#F8F3EC]/70 p-3">
+                          @for (sel of selectedInterests(); track sel) {
+                            <button
+                              type="button"
+                              (click)="toggleSelection('interests', sel)"
+                              class="rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                            >
+                              {{ sel }} ✕
+                            </button>
+                          }
+                        </div>
                       }
-                    </div>
-                  </div>
-                  <div class="mt-2 flex flex-wrap gap-2">
-                    @for (sub of availableSubcategories(); track sub) {
-                      <button
-                        type="button"
-                        (click)="toggleSubInterest(sub)"
-                        class="rounded-full border px-3 py-1 text-xs font-medium transition"
-                        [class]="
-                          selectedSubInterests().includes(sub)
-                            ? 'border-[#3d6b52] bg-[#3d6b52] text-white'
-                            : 'border-[#dfd7cd] bg-white text-[#453f3a] hover:bg-[#f3f7f4]'
-                        "
-                      >
-                        + {{ sub }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
 
-              @if (stepError()) {
-                <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
-              }
-            </div>
-          }
-
-          <!-- Step 3: Expanded Personality & Occasion (Original 2-Col Format, No Scroll) -->
-          @if (currentStep() === 3) {
-            <div>
-              <div class="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                    Personality &amp; Occasion
-                  </h1>
-                  <p class="mt-1.5 text-sm text-[#453f3a]">
-                    Pick all personality traits that describe them and the occasion you are celebrating.
-                  </p>
-                </div>
-                <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-semibold text-[#224733]">
-                  {{ selectedPersonality().length }} selected
-                </span>
-              </div>
-
-              <div class="mt-5 space-y-6">
-                <div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="w-full text-xs font-semibold text-[#453f3a] sm:mr-auto sm:w-auto">Personality Traits *</span>
-                    <input
-                      type="search"
-                      [ngModel]="personalityQuery()"
-                      (ngModelChange)="personalityQuery.set($event)"
-                      [ngModelOptions]="{ standalone: true }"
-                      placeholder="Filter traits (e.g. romantic, bookworm, calm)..."
-                      class="min-h-[40px] min-w-0 flex-1 rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-3 py-1.5 text-xs outline-none focus:border-[#3d6b52] focus:bg-white sm:w-56 sm:flex-none"
-                    />
-                    @if (personalityQuery()) {
-                      <button
-                        type="button"
-                        (click)="personalityQuery.set('')"
-                        class="min-h-[40px] rounded-lg border border-[#dfd7cd] px-2.5 py-1 text-[11px] font-medium text-[#453f3a] hover:bg-[#f2ece4]"
-                      >
-                        Clear
-                      </button>
-                    }
-                    <button
-                      type="button"
-                      (click)="selectAllPersonalities()"
-                      class="min-h-[40px] rounded-lg border border-[#3d6b52]/40 bg-[#f3f7f4] px-3 py-1 text-xs font-semibold text-[#224733] hover:bg-[#e5efe8]"
-                    >
-                      Select All
-                    </button>
-                    @if (selectedPersonality().length > 0) {
-                      <button
-                        type="button"
-                        (click)="clearAllPersonalities()"
-                        class="min-h-[40px] rounded-lg border border-[#dfd7cd] bg-white px-3 py-1 text-xs font-semibold text-[#453f3a] hover:bg-[#f2ece4]"
-                      >
-                        Clear All
-                      </button>
-                    }
-                  </div>
-
-                  @if (selectedPersonality().length > 0) {
-                    <div class="mt-2.5 flex flex-wrap gap-1.5">
-                      @for (trait of selectedPersonality(); track trait) {
-                        <button
-                          type="button"
-                          (click)="toggleSelection('personality', trait)"
-                          class="rounded-full bg-[#3d6b52] px-3 py-1 text-xs font-semibold text-white"
-                        >
-                          {{ trait }} ✕
-                        </button>
-                      }
-                    </div>
-                  }
-
-                  <div class="mt-3 space-y-4 rounded-2xl border border-[#eee7de] bg-[#faf8f5]/60 p-3.5">
-                    @if (filteredPersonalityGroups().length === 0) {
-                      <p class="text-xs text-[#786f67]">
-                        No traits match "{{ personalityQuery() }}".
-                      </p>
-                    } @else {
-                      @for (group of filteredPersonalityGroups(); track group.group) {
-                        <div>
-                          <p class="text-[11px] font-semibold tracking-wider text-[#786f67] uppercase">
-                            {{ group.group }}
+                      <!-- Grouped Interest Categories -->
+                      <div class="mt-6 space-y-6">
+                        @if (filteredInterestGroups().length === 0) {
+                          <p class="border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm text-[#795747]">
+                            No interest matches "{{ interestQuery() }}". Try clearing the filter.
                           </p>
-                          <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                            @for (trait of group.items; track trait.label) {
+                        } @else {
+                          @for (group of filteredInterestGroups(); track group.group) {
+                            <div>
+                              <h3 class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                                {{ group.group }}
+                              </h3>
+                              <div class="mt-2.5 flex flex-wrap gap-2">
+                                @for (item of group.items; track item.label) {
+                                  <button
+                                    type="button"
+                                    (click)="toggleSelection('interests', item.label)"
+                                    class="min-h-[42px] rounded-[2px] border px-3.5 py-2 text-xs font-medium transition sm:text-sm"
+                                    [class]="
+                                      selectedInterests().includes(item.label)
+                                        ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                        : 'border-[#B99B83]/50 bg-[#F8F3EC]/65 text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]/45'
+                                    "
+                                  >
+                                    {{ item.label }}
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        }
+                      </div>
+
+                      <!-- Optional Subcategories for Selected Interests -->
+                      @if (availableSubcategories().length > 0) {
+                        <div class="mt-6 border border-[#B99B83]/45 bg-[#E9DCCE]/45 p-4 sm:p-5">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-medium text-[#35251F]">
+                              Optional focus tags (refine keywords further)
+                            </p>
+                            <div class="flex items-center gap-2">
                               <button
                                 type="button"
-                                (click)="toggleSelection('personality', trait.label)"
-                                class="rounded-xl border px-3 py-2 text-left transition"
+                                (click)="selectAllSubInterests()"
+                                class="rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#35251F] hover:border-[#35251F]"
+                              >
+                                Select All
+                              </button>
+                              @if (selectedSubInterests().length > 0) {
+                                <button
+                                  type="button"
+                                  (click)="clearAllSubInterests()"
+                                  class="rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#795747] hover:border-[#35251F]"
+                                >
+                                  Clear All
+                                </button>
+                              }
+                            </div>
+                          </div>
+                          <div class="mt-3 flex flex-wrap gap-2">
+                            @for (sub of availableSubcategories(); track sub) {
+                              <button
+                                type="button"
+                                (click)="toggleSubInterest(sub)"
+                                class="min-h-[34px] rounded-[2px] border px-3 py-1 text-xs font-medium transition"
                                 [class]="
-                                  selectedPersonality().includes(trait.label)
-                                    ? 'border-[#3d6b52] bg-[#f3f7f4] text-[#224733]'
-                                    : 'border-[#e8e2da] bg-white text-[#453f3a] hover:bg-[#f2ece4]'
+                                  selectedSubInterests().includes(sub)
+                                    ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                    : 'border-[#B99B83]/60 bg-[#FFFFFF] text-[#35251F] hover:border-[#35251F]'
                                 "
                               >
-                                <span class="block text-xs font-semibold">{{ trait.label }}</span>
-                                <span class="block text-[11px] text-[#786f67]">{{ trait.hint }}</span>
+                                + {{ sub }}
                               </button>
                             }
                           </div>
                         </div>
                       }
-                    }
-                  </div>
-                </div>
 
-                <div>
-                  <span class="block text-xs font-semibold text-[#453f3a]">Occasion *</span>
-                  <div class="mt-2.5 flex flex-wrap gap-2">
-                    @for (occ of occasionOptions; track occ) {
+                      @if (stepError()) {
+                        <p class="mt-5 border border-[#795747] bg-[#F8F3EC] px-3.5 py-2.5 text-xs font-medium text-[#35251F]">
+                          {{ stepError() }}
+                        </p>
+                      }
+                    </div>
+                  }
+
+                  <!-- Step 3: Expanded Personality & Occasion -->
+                  @if (currentStep() === 3) {
+                    <div>
+                      <div class="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                            Personality &amp; Occasion
+                          </h2>
+                          <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
+                            Pick all personality traits that describe them and the occasion you are celebrating.
+                          </p>
+                        </div>
+                        <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-3 py-1 text-xs font-medium text-[#35251F]">
+                          {{ selectedPersonality().length }} selected
+                        </span>
+                      </div>
+
+                      <div class="mt-6 space-y-6">
+                        <div>
+                          <div class="flex flex-wrap items-center gap-2">
+                            <span class="w-full text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase sm:mr-auto sm:w-auto">
+                              Personality Traits *
+                            </span>
+                            <input
+                              type="search"
+                              [ngModel]="personalityQuery()"
+                              (ngModelChange)="personalityQuery.set($event)"
+                              [ngModelOptions]="{ standalone: true }"
+                              placeholder="Filter traits (e.g. romantic, bookworm, calm)..."
+                              class="min-h-[40px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF] sm:w-56 sm:flex-none"
+                            />
+                            @if (personalityQuery()) {
+                              <button
+                                type="button"
+                                (click)="personalityQuery.set('')"
+                                class="min-h-[40px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
+                              >
+                                Clear
+                              </button>
+                            }
+                            <button
+                              type="button"
+                              (click)="selectAllPersonalities()"
+                              class="min-h-[40px] rounded-[2px] border border-[#B99B83] bg-[#E9DCCE]/70 px-3 py-1 text-xs font-medium text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]"
+                            >
+                              Select All
+                            </button>
+                            @if (selectedPersonality().length > 0) {
+                              <button
+                                type="button"
+                                (click)="clearAllPersonalities()"
+                                class="min-h-[40px] rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#795747] hover:border-[#35251F] hover:text-[#35251F]"
+                              >
+                                Clear All
+                              </button>
+                            }
+                          </div>
+
+                          @if (selectedPersonality().length > 0) {
+                            <div class="mt-3 flex flex-wrap gap-1.5 border border-[#E9DCCE] bg-[#F8F3EC]/70 p-3">
+                              @for (trait of selectedPersonality(); track trait) {
+                                <button
+                                  type="button"
+                                  (click)="toggleSelection('personality', trait)"
+                                  class="rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                                >
+                                  {{ trait }} ✕
+                                </button>
+                              }
+                            </div>
+                          }
+
+                          <div class="mt-3.5 space-y-5 border border-[#B99B83]/45 bg-[#E9DCCE]/35 p-4 sm:p-5">
+                            @if (filteredPersonalityGroups().length === 0) {
+                              <p class="text-xs text-[#795747]">
+                                No traits match "{{ personalityQuery() }}".
+                              </p>
+                            } @else {
+                              @for (group of filteredPersonalityGroups(); track group.group) {
+                                <div>
+                                  <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                                    {{ group.group }}
+                                  </p>
+                                  <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                                    @for (trait of group.items; track trait.label) {
+                                      <button
+                                        type="button"
+                                        (click)="toggleSelection('personality', trait.label)"
+                                        class="rounded-[2px] border px-3.5 py-2.5 text-left transition"
+                                        [class]="
+                                          selectedPersonality().includes(trait.label)
+                                            ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                            : 'border-[#B99B83]/50 bg-[#FFFFFF] text-[#35251F] hover:border-[#35251F]'
+                                        "
+                                      >
+                                        <span class="block text-xs font-medium">{{ trait.label }}</span>
+                                        <span
+                                          class="mt-0.5 block text-[11px]"
+                                          [class]="
+                                            selectedPersonality().includes(trait.label)
+                                              ? 'text-[#E9DCCE]'
+                                              : 'text-[#795747]'
+                                          "
+                                        >
+                                          {{ trait.hint }}
+                                        </span>
+                                      </button>
+                                    }
+                                  </div>
+                                </div>
+                              }
+                            }
+                          </div>
+                        </div>
+
+                        <div>
+                          <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                            Occasion *
+                          </span>
+                          <div class="mt-2.5 flex flex-wrap gap-2">
+                            @for (occ of occasionOptions; track occ) {
+                              <button
+                                type="button"
+                                (click)="form.controls.occasion.setValue(occ)"
+                                class="min-h-[42px] rounded-[2px] border px-4 py-2 text-xs font-medium transition"
+                                [class]="
+                                  form.controls.occasion.value === occ
+                                    ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                    : 'border-[#B99B83]/50 bg-[#F8F3EC]/65 text-[#35251F] hover:border-[#35251F]'
+                                "
+                              >
+                                {{ occ }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      </div>
+
+                      @if (stepError()) {
+                        <p class="mt-5 border border-[#795747] bg-[#F8F3EC] px-3.5 py-2.5 text-xs font-medium text-[#35251F]">
+                          {{ stepError() }}
+                        </p>
+                      }
+                    </div>
+                  }
+
+                  <!-- Step 4: Budget & Notes -->
+                  @if (currentStep() === 4) {
+                    <div>
+                      <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                        Set your budget range (INR)
+                      </h2>
+                      <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
+                        Products exceeding your maximum budget are strictly filtered out.
+                      </p>
+
+                      <div class="mt-5 flex flex-wrap gap-2">
+                        @for (preset of budgetPresets; track preset.label) {
+                          <button
+                            type="button"
+                            (click)="applyBudgetPreset(preset.min, preset.max)"
+                            class="min-h-[40px] rounded-[2px] border px-3.5 py-1.5 text-xs font-medium transition"
+                            [class]="
+                              formValues().minBudget === preset.min && formValues().maxBudget === preset.max
+                                ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                                : 'border-[#B99B83]/60 bg-[#F8F3EC]/70 text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]/50'
+                            "
+                          >
+                            {{ preset.label }}
+                          </button>
+                        }
+                      </div>
+
+                      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label
+                            for="minBudget"
+                            class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                          >
+                            Minimum Budget (₹) *
+                          </label>
+                          <input
+                            id="minBudget"
+                            type="number"
+                            min="0"
+                            formControlName="minBudget"
+                            class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            for="maxBudget"
+                            class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                          >
+                            Maximum Budget (₹) *
+                          </label>
+                          <input
+                            id="maxBudget"
+                            type="number"
+                            min="100"
+                            formControlName="maxBudget"
+                            class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="mt-5">
+                        <label
+                          for="notes"
+                          class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
+                        >
+                          Extra Context for AI (Optional)
+                        </label>
+                        <textarea
+                          id="notes"
+                          rows="3"
+                          formControlName="notes"
+                          placeholder="e.g. Just moved into a new apartment, loves warm earth tones, avoids loud gadgets..."
+                          class="mt-2 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                        ></textarea>
+                      </div>
+
+                      <label class="mt-4 flex cursor-pointer items-start gap-3 border border-[#B99B83]/45 bg-[#E9DCCE]/45 p-3.5 text-xs text-[#795747]">
+                        <input
+                          type="checkbox"
+                          formControlName="allowBroaderSuggestions"
+                          class="mt-0.5 h-4 w-4 accent-[#35251F]"
+                        />
+                        <span>
+                          <strong class="font-medium text-[#35251F]">Allow broader complementary suggestions</strong>
+                          (Leave unchecked to strictly show gifts matching your selected interests only.)
+                        </span>
+                      </label>
+
+                      @if (stepError()) {
+                        <p class="mt-5 border border-[#795747] bg-[#F8F3EC] px-3.5 py-2.5 text-xs font-medium text-[#35251F]">
+                          {{ stepError() }}
+                        </p>
+                      }
+                    </div>
+                  }
+
+                  <!-- Navigation Buttons -->
+                  <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E9DCCE] pt-6">
+                    @if (currentStep() > 1) {
                       <button
                         type="button"
-                        (click)="form.controls.occasion.setValue(occ)"
-                        class="rounded-full border px-4 py-2 text-xs font-medium transition"
-                        [class]="
-                          form.controls.occasion.value === occ
-                            ? 'border-[#df5b33] bg-[#df5b33] text-white'
-                            : 'border-[#e8e2da] bg-[#faf8f5] text-[#453f3a] hover:bg-[#f2ece4]'
-                        "
+                        (click)="prevStep()"
+                        [disabled]="submitting()"
+                        class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-6 py-2.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/50"
                       >
-                        {{ occ }}
+                        ← Back
+                      </button>
+                    } @else {
+                      <span></span>
+                    }
+
+                    @if (currentStep() < 4) {
+                      <button
+                        type="button"
+                        (click)="nextStep()"
+                        class="min-h-[44px] rounded-[2px] bg-[#35251F] px-7 py-2.5 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
+                      >
+                        Continue →
+                      </button>
+                    } @else {
+                      <button
+                        type="submit"
+                        [disabled]="submitting()"
+                        class="min-h-[44px] w-full rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] disabled:opacity-60 sm:w-auto"
+                      >
+                        {{ submitting() ? 'Finding Best Matches...' : 'Find Personalized Gifts' }}
                       </button>
                     }
                   </div>
-                </div>
-              </div>
-
-              @if (stepError()) {
-                <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
+                </form>
               }
             </div>
-          }
-
-          <!-- Step 4: Budget & Notes -->
-          @if (currentStep() === 4) {
-            <div>
-              <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                Set your budget range (INR)
-              </h1>
-              <p class="mt-1.5 text-sm text-[#453f3a]">
-                Products exceeding your maximum budget are strictly filtered out.
-              </p>
-
-              <div class="mt-5 flex flex-wrap gap-2">
-                @for (preset of budgetPresets; track preset.label) {
-                  <button
-                    type="button"
-                    (click)="applyBudgetPreset(preset.min, preset.max)"
-                    class="rounded-full border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-1.5 text-xs font-medium text-[#453f3a] hover:border-[#df5b33] hover:text-[#a53517]"
-                  >
-                    {{ preset.label }}
-                  </button>
-                }
-              </div>
-
-              <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label for="minBudget" class="block text-xs font-semibold text-[#453f3a]">
-                    Minimum Budget (₹) *
-                  </label>
-                  <input
-                    id="minBudget"
-                    type="number"
-                    min="0"
-                    formControlName="minBudget"
-                    class="mt-1.5 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label for="maxBudget" class="block text-xs font-semibold text-[#453f3a]">
-                    Maximum Budget (₹) *
-                  </label>
-                  <input
-                    id="maxBudget"
-                    type="number"
-                    min="100"
-                    formControlName="maxBudget"
-                    class="mt-1.5 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div class="mt-5">
-                <label for="notes" class="block text-xs font-semibold text-[#453f3a]">
-                  Extra Context for AI (Optional)
-                </label>
-                <textarea
-                  id="notes"
-                  rows="3"
-                  formControlName="notes"
-                  placeholder="e.g. Just moved into a new apartment, loves pastel colors, avoids loud gadgets..."
-                  class="mt-1.5 w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-3.5 py-2.5 text-sm outline-none focus:border-[#df5b33] focus:bg-white"
-                ></textarea>
-              </div>
-
-              <label class="mt-4 flex items-start gap-2.5 rounded-xl border border-[#eee7de] bg-[#faf8f5] p-3 text-xs text-[#453f3a]">
-                <input
-                  type="checkbox"
-                  formControlName="allowBroaderSuggestions"
-                  class="mt-0.5 h-4 w-4 accent-[#3d6b52]"
-                />
-                <span>
-                  <strong class="text-[#1a1816]">Allow broader complementary suggestions</strong>
-                  (Leave unchecked to strictly show gifts matching your selected interests only.)
-                </span>
-              </label>
-
-              @if (stepError()) {
-                <p class="mt-4 text-xs font-medium text-[#a53517]">{{ stepError() }}</p>
-              }
-
-              @if (api.slowBackendNotice()) {
-                <p class="mt-4 rounded-xl bg-[#fdf5f2] p-3 text-xs font-medium text-[#a53517]">
-                  Analyzing preferences and waking up backend service — thank you for waiting a few seconds...
-                </p>
-              }
-            </div>
-          }
-
-          <!-- Navigation Buttons -->
-          <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0eae1] pt-6">
-            @if (currentStep() > 1) {
-              <button
-                type="button"
-                (click)="prevStep()"
-                [disabled]="submitting()"
-                class="min-h-[44px] rounded-xl border border-[#dfd7cd] bg-white px-5 py-2.5 text-sm font-semibold text-[#453f3a] hover:bg-[#f5efe8]"
-              >
-                ← Back
-              </button>
-            } @else {
-              <span></span>
-            }
-
-            @if (currentStep() < 4) {
-              <button
-                type="button"
-                (click)="nextStep()"
-                class="min-h-[44px] rounded-xl bg-[#df5b33] px-6 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#c84520]"
-              >
-                Continue →
-              </button>
-            } @else {
-              <button
-                type="submit"
-                [disabled]="submitting()"
-                class="min-h-[44px] w-full rounded-xl bg-[#3d6b52] px-6 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#2f5440] disabled:opacity-60 sm:w-auto"
-              >
-                {{ submitting() ? 'Finding Best Matches...' : 'Find Personalized Gifts' }}
-              </button>
-            }
           </div>
-        </form>
+
+          <!-- Editorial Live Curation Brief Sidebar -->
+          <aside class="min-w-0 lg:sticky lg:top-24 lg:col-span-4">
+            <div class="border border-[#B99B83]/45 bg-[#E9DCCE] p-6">
+              <p class="text-[10px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                Live Curation Brief
+              </p>
+              <h3 class="quiz-heading mt-2 font-['Fraunces'] text-xl font-normal text-[#35251F]">
+                {{ formValues().recipientName || formValues().relationship || 'Your Recipient' }}
+              </h3>
+
+              <dl class="mt-4 divide-y divide-[#B99B83]/45 border-y border-[#B99B83]/45 text-xs">
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Profile</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ formValues().relationship }} · {{ formValues().gender || 'Select gender' }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Interests</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ selectedInterests().length }} selected
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Personality</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ selectedPersonality().length }} traits
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 py-2.5">
+                  <dt class="text-[#795747]">Occasion &amp; Cap</dt>
+                  <dd class="text-right font-medium text-[#35251F]">
+                    {{ formValues().occasion }} · ₹{{ formValues().minBudget }}–₹{{ formValues().maxBudget }}
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="mt-5 overflow-hidden border border-[#B99B83]/40 bg-[#F8F3EC]">
+                <img
+                  src="/assets/landing/curated-objects.jpg"
+                  alt="Curated artisanal gifting objects arranged in warm cream and espresso tones"
+                  class="aspect-[16/10] w-full object-cover object-center"
+                />
+              </div>
+              <p class="mt-3 text-[11px] leading-relaxed text-[#795747]">
+                Every recommendation links directly to a verified merchant listing — zero invented products or prices.
+              </p>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   `,
@@ -624,6 +819,13 @@ export class GiftQuizComponent {
   private readonly giftState = inject(GiftStateService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+
+  readonly stepLabels = [
+    { step: 1, label: 'Recipient' },
+    { step: 2, label: 'Interests' },
+    { step: 3, label: 'Personality' },
+    { step: 4, label: 'Budget' },
+  ];
 
   readonly currentStep = signal(1);
   readonly submitting = signal(false);
@@ -883,6 +1085,13 @@ export class GiftQuizComponent {
     }
     return Array.from(subs);
   });
+
+  goToCompletedStep(step: number): void {
+    if (step <= this.currentStep()) {
+      this.stepError.set('');
+      this.currentStep.set(step);
+    }
+  }
 
   selectGender(option: RecipientGender): void {
     this.stepError.set('');

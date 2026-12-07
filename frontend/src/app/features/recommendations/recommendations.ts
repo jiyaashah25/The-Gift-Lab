@@ -15,246 +15,288 @@ type ViewMode = 'grouped' | 'all';
   selector: 'app-recommendations',
   standalone: true,
   imports: [RouterLink, FormsModule, ProductCardComponent],
+  styles: [
+    `
+      :host {
+        display: block;
+        background-color: #f8f3ec;
+        color: #35251f;
+      }
+
+      .rec-heading {
+        font-variation-settings: 'WONK' 0, 'SOFT' 0;
+      }
+    `,
+  ],
   template: `
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      @if (!result()) {
-        <div class="mx-auto max-w-xl rounded-3xl border border-[#e8e2da] bg-white p-10 text-center">
-          <h1 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
-            No active recommendation session yet
-          </h1>
-          <p class="mt-2 text-sm text-[#453f3a]">
-            Complete our 4-step gift quiz so Gemini AI and our matching engine can rank real gifts for your recipient.
-          </p>
-          <a
-            routerLink="/quiz"
-            class="mt-6 inline-block rounded-xl bg-[#df5b33] px-6 py-3 text-sm font-semibold text-white hover:bg-[#c84520]"
-          >
-            Take the Gift Quiz
-          </a>
-        </div>
-      } @else {
-        <!-- AI Strategy Banner -->
-        <section class="rounded-3xl border border-[#e8e2da] bg-white p-5 sm:p-8">
-          <div class="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-            <div class="min-w-0">
-              <span class="text-xs font-semibold tracking-wider text-[#3d6b52] uppercase">
-                AI Preference Intelligence
-              </span>
-              <h1 class="mt-1 font-['Fraunces'] text-2xl font-semibold text-[#1a1816] sm:text-3xl">
-                Gifts for {{ result()!.preferences.recipientName || result()!.preferences.relationship }}
-                ({{ result()!.preferences.occasion }})
-              </h1>
-              <p class="mt-1 text-xs break-words font-medium text-[#786f67]">
-                Relationship: {{ result()!.preferences.relationship }}
-                @if (result()!.preferences.gender) {
-                  • Gender: {{ result()!.preferences.gender }}
-                }
-                • Traits: {{ result()!.preferences.personality.join(', ') }} • Budget:
-                ₹{{ result()!.preferences.minBudget }}–₹{{ result()!.preferences.maxBudget }}
-              </p>
-              <p class="mt-2.5 max-w-3xl text-sm leading-relaxed text-[#453f3a]">
-                {{ result()!.intelligence.reasoning }}
-              </p>
-            </div>
-            <a
-              routerLink="/quiz"
-              class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center rounded-xl border border-[#dfd7cd] bg-[#faf8f5] px-4 py-2.5 text-sm font-semibold text-[#1a1816] hover:bg-[#f2ece4] md:w-auto"
-            >
-              Adjust Preferences
-            </a>
-          </div>
-
-          <div class="mt-5 flex flex-wrap gap-2">
-            @for (cat of result()!.intelligence.categories; track cat) {
-              <span class="rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
-                {{ cat }}
-              </span>
-            }
-            @for (kw of result()!.intelligence.keywords.slice(0, 6); track kw) {
-              <span class="rounded-full bg-[#f3f7f4] px-3 py-1 text-xs font-medium text-[#3d6b52]">
-                #{{ kw }}
-              </span>
-            }
-          </div>
-
-          <!-- Transparent Data Source Disclosure -->
-          <div class="mt-5 flex flex-wrap gap-3 border-t border-[#f0eae1] pt-4 text-xs text-[#786f67]">
-            <span>
-              AI Engine:
-              <strong class="text-[#1a1816]">
-                {{
-                  result()!.meta.aiStatus.usedFallback
-                    ? 'Rule-based fallback (Gemini key missing)'
-                    : 'Google Gemini (' + result()!.meta.aiStatus.model + ')'
-                }}
-              </strong>
-            </span>
-            <span>•</span>
-            <span>
-              Product Source:
-              <strong class="text-[#1a1816]">
-                {{ sourceSummary() }}
-              </strong>
-            </span>
-          </div>
-        </section>
-
-        <!-- Filter, View Toggle & Sort Toolbar -->
-        <div class="mt-6 flex flex-col justify-between gap-3.5 rounded-2xl border border-[#e8e2da] bg-white p-4 sm:mt-8 lg:flex-row lg:items-center lg:gap-4">
-          <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
-            <div class="inline-flex w-full rounded-xl border border-[#dfd7cd] bg-[#faf8f5] p-1 sm:w-auto">
-              <button
-                type="button"
-                (click)="viewMode.set('grouped')"
-                class="min-h-[38px] flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none"
-                [class]="
-                  viewMode() === 'grouped'
-                    ? 'bg-[#1a1816] text-white'
-                    : 'text-[#453f3a] hover:text-[#1a1816]'
-                "
-              >
-                By Interest
-              </button>
-              <button
-                type="button"
-                (click)="viewMode.set('all')"
-                class="min-h-[38px] flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:flex-none"
-                [class]="
-                  viewMode() === 'all'
-                    ? 'bg-[#1a1816] text-white'
-                    : 'text-[#453f3a] hover:text-[#1a1816]'
-                "
-              >
-                All Ranked
-              </button>
-            </div>
-
-            <label class="flex flex-col gap-1 text-xs font-semibold text-[#453f3a] sm:flex-row sm:items-center sm:gap-1.5">
-              <span>Merchant:</span>
-              <select
-                [ngModel]="merchantFilter()"
-                (ngModelChange)="merchantFilter.set($event)"
-                class="min-h-[40px] w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium sm:w-auto"
-              >
-                <option value="ALL">All Merchants</option>
-                @for (merchant of availableMerchants(); track merchant) {
-                  <option [value]="merchant">{{ merchant }}</option>
-                }
-              </select>
-            </label>
-
-            <label class="flex flex-col gap-1 text-xs font-semibold text-[#453f3a] sm:flex-row sm:items-center sm:gap-1.5">
-              <span>Category:</span>
-              <select
-                [ngModel]="categoryFilter()"
-                (ngModelChange)="categoryFilter.set($event)"
-                class="min-h-[40px] w-full max-w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium sm:w-auto"
-              >
-                <option value="ALL">All Categories</option>
-                @for (cat of availableCategories(); track cat) {
-                  <option [value]="cat">{{ cat }}</option>
-                }
-              </select>
-            </label>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
-            <span class="text-xs text-[#786f67]">{{ filteredProducts().length }} results</span>
-            <label class="flex flex-1 items-center justify-end gap-1.5 text-xs font-semibold text-[#453f3a] sm:flex-none">
-              <span>Sort:</span>
-              <select
-                [ngModel]="sortBy()"
-                (ngModelChange)="sortBy.set($event)"
-                class="min-h-[40px] max-w-full rounded-lg border border-[#dfd7cd] bg-[#faf8f5] px-2.5 py-1.5 text-xs font-medium"
-              >
-                <option value="match_desc">Highest Match</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-              </select>
-            </label>
-          </div>
-        </div>
-
-        <!-- Product Results -->
-        @if (result()!.recommendations.length === 0) {
-          <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-10 text-center">
-            <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
-              No verified products matched those strict interest &amp; budget constraints
-            </h2>
-            <p class="mt-2 text-sm text-[#453f3a]">
-              We avoided showing unrelated products. Try raising your maximum budget or selecting an additional interest in the quiz.
+    <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
+      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        @if (!result()) {
+          <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
+            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              Gift Finder Results
             </p>
-            <a
-              routerLink="/quiz"
-              class="mt-5 inline-block rounded-xl bg-[#df5b33] px-5 py-2.5 text-sm font-semibold text-white"
-            >
-              Adjust Quiz Search
-            </a>
-          </div>
-        } @else if (viewMode() === 'grouped' && filteredGroups().length > 0) {
-          <div class="mt-8 space-y-10">
-            @for (group of filteredGroups(); track group.interest) {
-              <section>
-                <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e8e2da] pb-3">
-                  <h2 class="font-['Fraunces'] text-2xl font-semibold text-[#1a1816]">
-                    {{ group.interest }}
-                  </h2>
-                  <span class="rounded-full bg-[#fdf5f2] px-3 py-1 text-xs font-semibold text-[#a53517]">
-                    {{ group.items.length }} {{ group.items.length === 1 ? 'option' : 'options' }}
-                  </span>
-                </div>
-
-                @if (group.items.length === 0) {
-                  <div class="mt-4 rounded-2xl border border-[#eee7de] bg-white p-6 text-sm text-[#453f3a]">
-                    {{
-                      group.emptyReason ||
-                        'No verified products matched this interest under your current filters.'
-                    }}
-                  </div>
-                } @else {
-                  <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    @for (product of group.items; track product.id) {
-                      <app-product-card
-                        [product]="product"
-                        [saved]="savedIds().has(product.id)"
-                        [saving]="savingId() === product.id"
-                        (saveRequested)="onSaveProduct($event)"
-                      />
-                    }
-                  </div>
-                }
-              </section>
-            }
-          </div>
-        } @else if (filteredProducts().length === 0) {
-          <div class="mt-8 rounded-2xl border border-[#e8e2da] bg-white p-10 text-center">
-            <h2 class="font-['Fraunces'] text-xl font-semibold text-[#1a1816]">
-              No matches fit these filter settings
-            </h2>
-            <p class="mt-2 text-sm text-[#453f3a]">
-              Try resetting your merchant/category filter or raising your maximum budget in the quiz.
+            <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-4xl">
+              No active recommendation session yet
+            </h1>
+            <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#795747]">
+              Complete our 4-step gift quiz so Gemini AI and our matching engine can curate verified
+              gifts tailored to your recipient.
             </p>
-            <button
-              type="button"
-              (click)="resetFilters()"
-              class="mt-4 rounded-xl bg-[#df5b33] px-5 py-2 text-sm font-semibold text-white"
-            >
-              Reset Filters
-            </button>
+            <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <a
+                routerLink="/quiz"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
+              >
+                Take the Gift Quiz
+              </a>
+              <a
+                routerLink="/dashboard"
+                class="inline-flex min-h-[40px] items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+              >
+                Back to Dashboard →
+              </a>
+            </div>
           </div>
         } @else {
-          <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            @for (product of filteredProducts(); track product.id) {
-              <app-product-card
-                [product]="product"
-                [saved]="savedIds().has(product.id)"
-                [saving]="savingId() === product.id"
-                (saveRequested)="onSaveProduct($event)"
-              />
-            }
+          <!-- AI Strategy Editorial Masthead -->
+          <section class="border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-8 lg:p-10">
+            <div class="flex flex-col justify-between gap-6 border-b border-[#E9DCCE] pb-6 md:flex-row md:items-end">
+              <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                  AI Preference Intelligence · Curated Matches
+                </p>
+                <h1 class="rec-heading mt-2.5 font-['Fraunces'] text-2xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
+                  Gifts for {{ result()!.preferences.recipientName || result()!.preferences.relationship }}
+                  <span class="text-[#795747]">({{ result()!.preferences.occasion }})</span>
+                </h1>
+                <p class="mt-2.5 text-xs leading-relaxed break-words text-[#795747]">
+                  <strong class="font-medium text-[#35251F]">Relationship:</strong>
+                  {{ result()!.preferences.relationship }}
+                  @if (result()!.preferences.gender) {
+                    · <strong class="font-medium text-[#35251F]">Gender:</strong>
+                    {{ result()!.preferences.gender }}
+                  }
+                  · <strong class="font-medium text-[#35251F]">Traits:</strong>
+                  {{ result()!.preferences.personality.join(', ') }} ·
+                  <strong class="font-medium text-[#35251F]">Budget:</strong>
+                  ₹{{ result()!.preferences.minBudget }}–₹{{ result()!.preferences.maxBudget }}
+                </p>
+              </div>
+
+              <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
+                <a
+                  routerLink="/quiz"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-5 py-2.5 text-xs font-medium tracking-wide text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 sm:w-auto"
+                >
+                  Adjust Preferences
+                </a>
+                <a
+                  routerLink="/wishlist"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] bg-[#35251F] px-5 py-2.5 text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] sm:w-auto"
+                >
+                  Open Wishlist →
+                </a>
+              </div>
+            </div>
+
+            <p class="mt-5 max-w-3xl text-sm leading-relaxed text-[#795747] sm:text-[15px]">
+              {{ result()!.intelligence.reasoning }}
+            </p>
+
+            <div class="mt-5 flex flex-wrap gap-2">
+              @for (cat of result()!.intelligence.categories; track cat) {
+                <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/65 px-3 py-1 text-xs font-medium text-[#35251F]">
+                  {{ cat }}
+                </span>
+              }
+              @for (kw of result()!.intelligence.keywords.slice(0, 6); track kw) {
+                <span class="border border-[#E9DCCE] bg-[#F8F3EC] px-3 py-1 text-xs text-[#795747]">
+                  #{{ kw }}
+                </span>
+              }
+            </div>
+
+            <!-- Transparent Data Source Disclosure -->
+            <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-[#E9DCCE] pt-4 text-xs text-[#795747]">
+              <span>
+                AI Engine:
+                <strong class="font-medium text-[#35251F]">
+                  {{
+                    result()!.meta.aiStatus.usedFallback
+                      ? 'Rule-based fallback (Gemini key missing)'
+                      : 'Google Gemini (' + result()!.meta.aiStatus.model + ')'
+                  }}
+                </strong>
+              </span>
+              <span class="text-[#B99B83]">•</span>
+              <span>
+                Product Source:
+                <strong class="font-medium text-[#35251F]">
+                  {{ sourceSummary() }}
+                </strong>
+              </span>
+            </div>
+          </section>
+
+          <!-- Filter, View Toggle & Sort Toolbar -->
+          <div class="mt-6 flex flex-col justify-between gap-4 border border-[#B99B83]/45 bg-[#FFFFFF] p-4 sm:mt-8 lg:flex-row lg:items-center">
+            <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
+              <div class="inline-flex w-full border border-[#B99B83]/50 bg-[#F8F3EC] p-1 sm:w-auto">
+                <button
+                  type="button"
+                  (click)="viewMode.set('grouped')"
+                  class="min-h-[38px] flex-1 rounded-[2px] px-3.5 py-1.5 text-xs font-medium transition sm:flex-none"
+                  [class]="
+                    viewMode() === 'grouped'
+                      ? 'bg-[#35251F] text-[#FFFFFF]'
+                      : 'text-[#795747] hover:text-[#35251F]'
+                  "
+                >
+                  By Interest
+                </button>
+                <button
+                  type="button"
+                  (click)="viewMode.set('all')"
+                  class="min-h-[38px] flex-1 rounded-[2px] px-3.5 py-1.5 text-xs font-medium transition sm:flex-none"
+                  [class]="
+                    viewMode() === 'all'
+                      ? 'bg-[#35251F] text-[#FFFFFF]'
+                      : 'text-[#795747] hover:text-[#35251F]'
+                  "
+                >
+                  All Ranked
+                </button>
+              </div>
+
+              <label class="flex flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+                <span class="text-[#795747]">Merchant:</span>
+                <select
+                  [ngModel]="merchantFilter()"
+                  (ngModelChange)="merchantFilter.set($event)"
+                  class="min-h-[40px] w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
+                >
+                  <option value="ALL">All Merchants</option>
+                  @for (merchant of availableMerchants(); track merchant) {
+                    <option [value]="merchant">{{ merchant }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+                <span class="text-[#795747]">Category:</span>
+                <select
+                  [ngModel]="categoryFilter()"
+                  (ngModelChange)="categoryFilter.set($event)"
+                  class="min-h-[40px] w-full max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
+                >
+                  <option value="ALL">All Categories</option>
+                  @for (cat of availableCategories(); track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
+              <span class="text-xs font-medium text-[#795747]">{{ filteredProducts().length }} results</span>
+              <label class="flex flex-1 items-center justify-end gap-2 text-xs font-medium text-[#35251F] sm:flex-none">
+                <span class="text-[#795747]">Sort:</span>
+                <select
+                  [ngModel]="sortBy()"
+                  (ngModelChange)="sortBy.set($event)"
+                  class="min-h-[40px] max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F]"
+                >
+                  <option value="match_desc">Highest Match</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                </select>
+              </label>
+            </div>
           </div>
+
+          <!-- Product Results -->
+          @if (result()!.recommendations.length === 0) {
+            <div class="mt-8 border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
+              <h2 class="rec-heading font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                No verified products matched those strict interest &amp; budget constraints
+              </h2>
+              <p class="mx-auto mt-2.5 max-w-lg text-sm text-[#795747]">
+                We avoided showing unrelated products. Try raising your maximum budget or selecting
+                an additional interest in the quiz.
+              </p>
+              <a
+                routerLink="/quiz"
+                class="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+              >
+                Adjust Quiz Search
+              </a>
+            </div>
+          } @else if (viewMode() === 'grouped' && filteredGroups().length > 0) {
+            <div class="mt-10 space-y-12">
+              @for (group of filteredGroups(); track group.interest) {
+                <section>
+                  <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#B99B83]/45 pb-3.5">
+                    <h2 class="rec-heading font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                      {{ group.interest }}
+                    </h2>
+                    <span class="border border-[#B99B83]/45 bg-[#E9DCCE]/60 px-3 py-1 text-xs font-medium text-[#35251F]">
+                      {{ group.items.length }} {{ group.items.length === 1 ? 'option' : 'options' }}
+                    </span>
+                  </div>
+
+                  @if (group.items.length === 0) {
+                    <div class="mt-4 border border-[#E9DCCE] bg-[#FFFFFF] p-6 text-sm text-[#795747]">
+                      {{
+                        group.emptyReason ||
+                          'No verified products matched this interest under your current filters.'
+                      }}
+                    </div>
+                  } @else {
+                    <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+                      @for (product of group.items; track product.id) {
+                        <app-product-card
+                          [product]="product"
+                          [saved]="savedIds().has(product.id)"
+                          [saving]="savingId() === product.id"
+                          (saveRequested)="onSaveProduct($event)"
+                        />
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+          } @else if (filteredProducts().length === 0) {
+            <div class="mt-8 border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
+              <h2 class="rec-heading font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                No matches fit these filter settings
+              </h2>
+              <p class="mt-2 text-sm text-[#795747]">
+                Try resetting your merchant/category filter or raising your maximum budget in the quiz.
+              </p>
+              <button
+                type="button"
+                (click)="resetFilters()"
+                class="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+              >
+                Reset Filters
+              </button>
+            </div>
+          } @else {
+            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+              @for (product of filteredProducts(); track product.id) {
+                <app-product-card
+                  [product]="product"
+                  [saved]="savedIds().has(product.id)"
+                  [saving]="savingId() === product.id"
+                  (saveRequested)="onSaveProduct($event)"
+                />
+              }
+            </div>
+          }
         }
-      }
+      </div>
     </div>
   `,
 })
