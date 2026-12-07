@@ -141,10 +141,23 @@ export const occasionCreateSchema = z.object({
 
 export const occasionUpdateSchema = occasionCreateSchema.partial();
 
+export const GIFT_CARD_THEMES = [
+  'terracotta-warm',
+  'botanical-sage',
+  'midnight-gold',
+  'berry-blush',
+  'prussian-navy',
+  'plum-burgundy',
+  'burnished-amber',
+  'slate-charcoal',
+  'dusty-rose',
+  'ivory-parchment',
+];
+
 export const giftCardCreateSchema = z.object({
   recipientName: z.string().min(1).max(80),
   senderName: z.string().min(1).max(80),
   occasion: z.string().min(2).max(60),
   message: z.string().min(5).max(500),
-  theme: z.enum(['terracotta-warm', 'botanical-sage', 'midnight-gold', 'berry-blush']).default('terracotta-warm'),
+  theme: z.enum(GIFT_CARD_THEMES).default('terracotta-warm'),
 });

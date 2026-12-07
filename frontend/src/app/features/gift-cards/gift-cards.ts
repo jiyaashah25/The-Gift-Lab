@@ -12,7 +12,75 @@ interface GiftCardThemeOption {
   value: GiftCardTheme;
   label: string;
   swatchClass: string;
+  cardClass: string;
 }
+
+const GIFT_CARD_THEMES: GiftCardThemeOption[] = [
+  {
+    value: 'terracotta-warm',
+    label: 'Warm Sienna',
+    swatchClass: 'bg-[#795747]',
+    cardClass: 'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]',
+  },
+  {
+    value: 'botanical-sage',
+    label: 'Botanical Olive',
+    swatchClass: 'bg-[#3B5242]',
+    cardClass: 'bg-gradient-to-br from-[#3B5242] to-[#26372C] text-[#F8F3EC]',
+  },
+  {
+    value: 'midnight-gold',
+    label: 'Espresso Noir',
+    swatchClass: 'bg-[#35251F]',
+    cardClass: 'bg-gradient-to-br from-[#35251F] to-[#1D1310] text-[#F8F3EC]',
+  },
+  {
+    value: 'berry-blush',
+    label: 'Rosewood Velvet',
+    swatchClass: 'bg-[#683745]',
+    cardClass: 'bg-gradient-to-br from-[#683745] to-[#47232E] text-[#F8F3EC]',
+  },
+  {
+    value: 'prussian-navy',
+    label: 'Prussian Navy',
+    swatchClass: 'bg-[#23394D]',
+    cardClass: 'bg-gradient-to-br from-[#23394D] to-[#142331] text-[#F8F3EC]',
+  },
+  {
+    value: 'plum-burgundy',
+    label: 'Mulberry Plum',
+    swatchClass: 'bg-[#4D2C49]',
+    cardClass: 'bg-gradient-to-br from-[#4D2C49] to-[#321B30] text-[#F8F3EC]',
+  },
+  {
+    value: 'burnished-amber',
+    label: 'Burnished Honey',
+    swatchClass: 'bg-[#9C6635]',
+    cardClass: 'bg-gradient-to-br from-[#9C6635] to-[#6E451F] text-[#F8F3EC]',
+  },
+  {
+    value: 'slate-charcoal',
+    label: 'Slate Graphite',
+    swatchClass: 'bg-[#3E4347]',
+    cardClass: 'bg-gradient-to-br from-[#3E4347] to-[#24282B] text-[#F8F3EC]',
+  },
+  {
+    value: 'dusty-rose',
+    label: 'Dusty Blush',
+    swatchClass: 'bg-[#D9A7A0]',
+    cardClass: 'bg-gradient-to-br from-[#F4DFDB] to-[#E6C7C2] text-[#35251F]',
+  },
+  {
+    value: 'ivory-parchment',
+    label: 'Ivory Linen',
+    swatchClass: 'bg-[#E2D3BE]',
+    cardClass: 'bg-gradient-to-br from-[#FCF9F4] to-[#EFE5D7] text-[#35251F]',
+  },
+];
+
+const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
+  GIFT_CARD_THEMES.map((option) => [option.value, option.cardClass])
+);
 
 @Component({
   selector: 'app-gift-cards',
@@ -446,12 +514,7 @@ export class GiftCardsComponent implements OnInit {
   readonly viewedCard = signal<DigitalGiftCard | null>(null);
   readonly myCards = signal<DigitalGiftCard[]>([]);
 
-  readonly themes: GiftCardThemeOption[] = [
-    { value: 'terracotta-warm', label: 'Warm Sienna', swatchClass: 'bg-[#795747]' },
-    { value: 'botanical-sage', label: 'Botanical Olive', swatchClass: 'bg-[#3B5242]' },
-    { value: 'midnight-gold', label: 'Espresso Noir', swatchClass: 'bg-[#35251F]' },
-    { value: 'berry-blush', label: 'Rosewood Velvet', swatchClass: 'bg-[#683745]' },
-  ];
+  readonly themes: GiftCardThemeOption[] = GIFT_CARD_THEMES;
 
   readonly form = this.fb.nonNullable.group({
     recipientName: ['', Validators.required],
@@ -505,16 +568,10 @@ export class GiftCardsComponent implements OnInit {
   }
 
   cardThemeClasses(theme: GiftCardTheme): string {
-    switch (theme) {
-      case 'botanical-sage':
-        return 'bg-gradient-to-br from-[#3B5242] to-[#26372C] text-[#F8F3EC]';
-      case 'midnight-gold':
-        return 'bg-gradient-to-br from-[#35251F] to-[#1D1310] text-[#F8F3EC]';
-      case 'berry-blush':
-        return 'bg-gradient-to-br from-[#683745] to-[#47232E] text-[#F8F3EC]';
-      default:
-        return 'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]';
-    }
+    return (
+      THEME_CLASS_MAP.get(theme) ||
+      'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]'
+    );
   }
 
   async onCreateCard(): Promise<void> {

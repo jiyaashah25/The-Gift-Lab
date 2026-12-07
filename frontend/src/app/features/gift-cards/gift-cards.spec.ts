@@ -134,4 +134,37 @@ describe('GiftCardsComponent', () => {
     expect(el.textContent).toContain('Wishing you a year filled with music and joy.');
     expect(el.textContent).toContain('Warmly, Jiya');
   });
+
+  it('offers expanded color theme choices and applies selected preview styles', () => {
+    const fixture = TestBed.createComponent(GiftCardsComponent);
+    fixture.detectChanges();
+    const cmp = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(cmp.themes.length).toBe(10);
+    for (const label of [
+      'Warm Sienna',
+      'Botanical Olive',
+      'Espresso Noir',
+      'Rosewood Velvet',
+      'Prussian Navy',
+      'Mulberry Plum',
+      'Burnished Honey',
+      'Slate Graphite',
+      'Dusty Blush',
+      'Ivory Linen',
+    ]) {
+      expect(el.textContent).toContain(label);
+    }
+
+    const navyButton = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Prussian Navy')
+    ) as HTMLButtonElement;
+    navyButton.click();
+    fixture.detectChanges();
+    expect(cmp.form.controls.theme.value).toBe('prussian-navy');
+    expect(cmp.cardThemeClasses('prussian-navy')).toContain('#23394D');
+
+    expect(cmp.cardThemeClasses('ivory-parchment')).toContain('text-[#35251F]');
+  });
 });

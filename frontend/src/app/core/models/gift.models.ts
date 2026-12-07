@@ -271,7 +271,17 @@ export interface Occasion {
   updatedAt: string;
 }
 
-export type GiftCardTheme = 'terracotta-warm' | 'botanical-sage' | 'midnight-gold' | 'berry-blush';
+export type GiftCardTheme =
+  | 'terracotta-warm'
+  | 'botanical-sage'
+  | 'midnight-gold'
+  | 'berry-blush'
+  | 'prussian-navy'
+  | 'plum-burgundy'
+  | 'burnished-amber'
+  | 'slate-charcoal'
+  | 'dusty-rose'
+  | 'ivory-parchment';
 
 export interface DigitalGiftCard {
   id: string;
