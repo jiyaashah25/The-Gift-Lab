@@ -10,7 +10,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
   imports: [CurrencyPipe],
   template: `
     <article
-      class="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e8e2da] bg-white shadow-xs transition hover:border-[#d7cdc0] hover:shadow-md"
+      class="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e8e2da] bg-white shadow-xs transition hover:border-[#d7cdc0] hover:shadow-md"
     >
       <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#f5efe8]">
         <img
@@ -21,6 +21,16 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           class="h-full w-full object-contain p-3"
           loading="lazy"
         />
+        @if (secondaryImage(); as second) {
+          <img
+            [src]="second"
+            [alt]="product().title + ' (alternate view)'"
+            (error)="failedSecondaryUrl.set(second)"
+            referrerpolicy="no-referrer"
+            class="absolute inset-0 h-full w-full bg-[#f5efe8] object-contain p-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            loading="lazy"
+          />
+        }
         <div class="absolute top-3 left-3 flex max-w-[65%] flex-wrap gap-1.5">
           <span
             class="rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide shadow-xs"
@@ -165,6 +175,16 @@ export class ProductCardComponent {
 
   readonly showBreakdown = signal(false);
   readonly failedImageUrl = signal<string | null>(null);
+  readonly failedSecondaryUrl = signal<string | null>(null);
+
+  readonly secondaryImage = computed(() => {
+    const url = this.product().secondaryImageUrl?.trim();
+    if (!url || url === this.product().imageUrl?.trim() || this.failedSecondaryUrl() === url) {
+      return null;
+    }
+    // Only show an alternate view when the main image is a real marketplace photo
+    return this.displayImageUrl().startsWith('/assets/') ? null : url;
+  });
 
   readonly displayImageUrl = computed(() => {
     const url = this.product().imageUrl?.trim();

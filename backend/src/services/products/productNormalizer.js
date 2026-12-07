@@ -54,6 +54,18 @@ const MERCHANT_HOST_MAP = new Map([
   ['www.tirabeauty.com', 'Tira'],
   ['savana.com', 'Savana'],
   ['www.savana.com', 'Savana'],
+  ['bluetokaicoffee.com', 'Blue Tokai'],
+  ['www.bluetokaicoffee.com', 'Blue Tokai'],
+  ['sleepyowl.co', 'Sleepy Owl'],
+  ['www.sleepyowl.co', 'Sleepy Owl'],
+  ['snitch.co.in', 'Snitch'],
+  ['www.snitch.co.in', 'Snitch'],
+  ['mokobara.com', 'Mokobara'],
+  ['www.mokobara.com', 'Mokobara'],
+  ['bombayshavingcompany.com', 'Bombay Shaving Company'],
+  ['www.bombayshavingcompany.com', 'Bombay Shaving Company'],
+  ['mamaearth.in', 'Mamaearth'],
+  ['www.mamaearth.in', 'Mamaearth'],
 ]);
 
 export const SUPPORTED_MERCHANTS = [...new Set(MERCHANT_HOST_MAP.values()), 'Curated'];
