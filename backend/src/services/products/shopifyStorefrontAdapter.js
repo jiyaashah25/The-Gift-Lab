@@ -129,6 +129,34 @@ export const SHOPIFY_STORES = [
     defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Housewarming', 'Other'],
     defaultRelationshipTags: ['Mother', 'Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Friend', 'Colleague'],
   },
+  {
+    merchant: 'Boldfit',
+    baseUrl: 'https://www.boldfit.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Fitness and Sports'],
+    fallbackCategory: 'Fitness & Sports',
+    excludeTitlePattern: /\b(camisole|crop top|leggings|shorts|skorts?|tights|sports bra|bras?|joggers|pants|track ?pants|t-?shirt|tee|tops?|tank|jacket|sweatshirt|jersey|innerwear|briefs|socks|vest|whey|creatine|bcaa|multivitamin|supplement|capsules|tablets|pre-?workout|protein powder)\b/i, defaultPersonalityTags: ['Fitness enthusiast', 'Sporty', 'Practical', 'Competitive'],
+    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Best Friend', 'Close Friend', 'Friend', 'Colleague'],
+  },
+  {
+    merchant: 'Noise',
+    baseUrl: 'https://www.gonoise.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Technology and Gadgets'],
+    fallbackCategory: 'Tech & Wearables',
+    excludeTitlePattern: /\b(straps?|screen (protector|guard)|tempered glass|jr|junior)\b/i, defaultPersonalityTags: ['Tech-savvy', 'Trendy', 'Practical', 'Fitness enthusiast', 'Music lover'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+  },
+  {
+    merchant: 'Ant Esports',
+    baseUrl: 'https://www.antesports.com',
+    feedPath: '/products.json?limit=100',
+    defaultPersonalityTags: ['Gamer', 'Tech-savvy', 'Competitive', 'Playful'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Best Friend', 'Close Friend', 'Friend', 'Son', 'Colleague'],
+  },
 ];
 
 const KEYWORD_RULES = [
@@ -284,6 +312,9 @@ function classifyProduct(raw, storeConfig) {
 
 export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().toISOString().slice(0, 10)) {
   if (!raw || !raw.title || !raw.handle) return null;
+
+  // Per-store opt-out for listings that are poor gifts (apparel needing a size, supplements, spare straps)
+  if (storeConfig.excludeTitlePattern && storeConfig.excludeTitlePattern.test(String(raw.title))) return null;
 
   const variants = Array.isArray(raw.variants) ? raw.variants : [];
   const pricedVariants = variants.filter((v) => Number(v?.price) > 0);

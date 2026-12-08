@@ -246,3 +246,28 @@ test('mapShopifyProductToGift admits gaming, fitness, photography, stationery an
     assert.ok(mapped.interests.includes(interest), `${title} should include ${interest}`);
   }
 });
+
+test('per-store exclusions drop straps and size-dependent apparel, and Ant Esports no longer tags everything as Gaming', () => {
+  const base = {
+    handle: 'sample',
+    variants: [{ price: '999.00', available: true }],
+    images: [{ src: 'https://cdn.shopify.com/s/files/sample.jpg' }],
+  };
+  const noise = SHOPIFY_STORES.find((s) => s.merchant === 'Noise');
+  const boldfit = SHOPIFY_STORES.find((s) => s.merchant === 'Boldfit');
+  const ant = SHOPIFY_STORES.find((s) => s.merchant === 'Ant Esports');
+
+  assert.equal(
+    mapShopifyProductToGift({ ...base, id: 1, title: 'Noise 18 MM Metal Strap for Diva Araya Smartwatch' }, noise),
+    null
+  );
+  assert.ok(mapShopifyProductToGift({ ...base, id: 2, title: 'Noise ColorFit Pulse Air Smartwatch' }, noise));
+
+  assert.equal(mapShopifyProductToGift({ ...base, id: 3, title: 'Womens Cropped Camisole - Black' }, boldfit), null);
+  assert.equal(mapShopifyProductToGift({ ...base, id: 4, title: 'Whey Protein Powder 1kg' }, boldfit), null);
+  assert.ok(mapShopifyProductToGift({ ...base, id: 5, title: 'Cyclone Shaker 500ml - Orange' }, boldfit));
+
+  assert.equal(mapShopifyProductToGift({ ...base, id: 6, title: 'Flora Love Personal Weighing Scale' }, ant), null);
+  const mouse = mapShopifyProductToGift({ ...base, id: 7, title: 'GM60 RGB Gaming Mouse - Black' }, ant);
+  assert.ok(mouse && mouse.interests.includes('Gaming'));
+});
