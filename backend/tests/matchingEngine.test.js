@@ -476,3 +476,124 @@ test('Hard budget, availability, and link gates reject over-budget, null-price, 
   assert.equal(ranked.length, 1);
   assert.equal(ranked[0].id, 'valid-1');
 });
+
+test('Gemini keywords and productTypes meaningfully differentiate products and guide broader suggestions', () => {
+  const candidates = [
+    {
+      id: 'tea-generic',
+      title: 'Assorted Tea Sampler Box',
+      description: 'Selection of green herbal teas.',
+      category: 'Coffee & Tea',
+      interests: ['Coffee and Tea'],
+      personalityTags: ['Calm'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Friend'],
+      price: 1100,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.vahdam.in/products/tea-box',
+      merchant: 'Vahdam',
+    },
+    {
+      id: 'coffee-press',
+      title: 'Borosilicate French Press Coffee Maker',
+      description: 'Artisan French press coffee brewer for minimalist mornings.',
+      category: 'Coffee & Tea',
+      interests: ['Coffee and Tea'],
+      personalityTags: ['Calm'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Friend'],
+      price: 1100,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.flipkart.com/instacuppa-french-press/p/itm52089d072d65f',
+      merchant: 'Flipkart',
+    },
+    {
+      id: 'broader-mug',
+      title: 'Handcrafted Ceramic Coffee Mug Set',
+      description: 'Warm earthy stoneware mugs for cozy home decor.',
+      category: 'Home Decor',
+      interests: ['Home Decor'],
+      personalityTags: ['Calm'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Friend'],
+      price: 900,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.chumbak.com/products/ceramic-mug-set',
+      merchant: 'Chumbak',
+    },
+    {
+      id: 'unrelated-broader',
+      title: 'Car Tyre Inflator Pump',
+      description: 'Portable 12V compressor for car tyres.',
+      category: 'Cars',
+      interests: ['Cars and Automobiles'],
+      personalityTags: ['Calm'],
+      occasionTags: ['Birthday'],
+      relationshipTags: ['Friend'],
+      price: 1500,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.amazon.in/dp/B09TYRE123',
+      merchant: 'Amazon',
+    },
+  ];
+
+  const strictRanked = scoreAndRankProducts(
+    candidates,
+    {
+      ageGroup: 'adults',
+      gender: 'Other',
+      interests: ['Coffee and Tea'],
+      personality: ['Calm'],
+      relationship: 'Friend',
+      occasion: 'Birthday',
+      minBudget: 500,
+      maxBudget: 3000,
+      allowBroaderSuggestions: false,
+    },
+    {
+      categories: ['Coffee and Tea'],
+      productTypes: ['French Press Coffee Maker'],
+      keywords: ['french press', 'ceramic'],
+      keywordsByInterest: { 'Coffee and Tea': ['french press'] },
+    }
+  );
+
+  assert.equal(strictRanked.length, 2);
+  assert.equal(strictRanked[0].id, 'coffee-press');
+  assert.ok(
+    strictRanked[0].scoreBreakdown.interest > strictRanked[1].scoreBreakdown.interest,
+    `Expected AI-matched French Press (${strictRanked[0].scoreBreakdown.interest}) to exceed generic tea (${strictRanked[1].scoreBreakdown.interest})`
+  );
+
+  const broaderRanked = scoreAndRankProducts(
+    candidates,
+    {
+      ageGroup: 'adults',
+      gender: 'Other',
+      interests: ['Coffee and Tea'],
+      personality: ['Calm'],
+      relationship: 'Friend',
+      occasion: 'Birthday',
+      minBudget: 500,
+      maxBudget: 3000,
+      allowBroaderSuggestions: true,
+    },
+    {
+      categories: ['Coffee and Tea', 'Home Decor'],
+      productTypes: ['French Press Coffee Maker', 'Ceramic Coffee Mug'],
+      keywords: ['french press', 'ceramic'],
+      keywordsByInterest: { 'Coffee and Tea': ['french press'] },
+    }
+  );
+
+  assert.ok(broaderRanked.some((p) => p.id === 'broader-mug'));
+  assert.equal(
+    broaderRanked.some((p) => p.id === 'unrelated-broader'),
+    false,
+    'Broader mode should stay guided by AI categories/keywords rather than letting unrelated car gadgets pass'
+  );
+});

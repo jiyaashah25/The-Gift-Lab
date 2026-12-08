@@ -46,6 +46,31 @@ const responseJsonSchema = {
   required: ['categories', 'productTypes', 'keywords', 'considerations', 'reasoning'],
 };
 
+const GEMINI_CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_GEMINI_CACHE_ENTRIES = 50;
+const intelligenceCache = new Map();
+
+export function clearGeminiCache() {
+  intelligenceCache.clear();
+}
+
+function buildCacheKey(preferences) {
+  return JSON.stringify({
+    ageGroup: preferences.ageGroup || '',
+    age: preferences.age ?? null,
+    gender: preferences.gender || '',
+    interests: [...(preferences.interests || [])].sort(),
+    subInterests: [...(preferences.subInterests || [])].sort(),
+    personality: [...(preferences.personality || [])].sort(),
+    relationship: preferences.relationship || '',
+    occasion: preferences.occasion || '',
+    minBudget: preferences.minBudget ?? 0,
+    maxBudget: preferences.maxBudget ?? 0,
+    notes: String(preferences.notes || '').trim().toLowerCase(),
+    allowBroaderSuggestions: Boolean(preferences.allowBroaderSuggestions),
+  });
+}
+
 function cleanStrategyTerms(items = []) {
   return items
     .map((item) => String(item || '').trim())
@@ -132,12 +157,24 @@ function buildDeterministicFallback(preferences, reason) {
   };
 }
 
-export async function interpretGiftPreferences(preferences) {
+export async function interpretGiftPreferences(preferences, { bypassCache = false } = {}) {
   if (!isGeminiConfigured()) {
     return buildDeterministicFallback(
       preferences,
       'GEMINI_API_KEY is not configured on the backend; using deterministic preference mapping.'
     );
+  }
+
+  const cacheKey = buildCacheKey(preferences);
+  const cached = !bypassCache ? intelligenceCache.get(cacheKey) : null;
+  if (cached && Date.now() - cached.cachedAt < GEMINI_CACHE_TTL_MS) {
+    return {
+      intelligence: cached.intelligence,
+      aiStatus: {
+        ...cached.aiStatus,
+        cached: true,
+      },
+    };
   }
 
   const subInterestsLine =
@@ -179,7 +216,6 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
       config: {
         responseMimeType: 'application/json',
         responseSchema: responseJsonSchema,
-        temperature: 0.35,
       },
     });
 
@@ -191,15 +227,27 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
     const parsedJson = JSON.parse(rawText);
     const validated = geminiOutputSchema.parse(parsedJson);
     const intelligence = sanitizeAiIntelligence(validated, preferences);
+    const aiStatus = {
+      provider: 'gemini',
+      model: env.gemini.model,
+      usedFallback: false,
+      cached: false,
+      reason: null,
+    };
+
+    if (intelligenceCache.size >= MAX_GEMINI_CACHE_ENTRIES) {
+      const oldestKey = intelligenceCache.keys().next().value;
+      intelligenceCache.delete(oldestKey);
+    }
+    intelligenceCache.set(cacheKey, {
+      cachedAt: Date.now(),
+      intelligence,
+      aiStatus,
+    });
 
     return {
       intelligence,
-      aiStatus: {
-        provider: 'gemini',
-        model: env.gemini.model,
-        usedFallback: false,
-        reason: null,
-      },
+      aiStatus,
     };
   } catch (err) {
     console.warn('[GeminiService] Falling back to deterministic preference mapping:', err.message);

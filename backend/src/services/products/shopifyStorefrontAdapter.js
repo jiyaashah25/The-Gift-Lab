@@ -1,4 +1,7 @@
-import { matchProductToSingleInterest } from '../matching/matchingEngine.js';
+import {
+  computeAiKeywordRelevance,
+  matchProductToSingleInterest,
+} from '../matching/matchingEngine.js';
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const STORE_TIMEOUT_MS = 5000;
@@ -413,12 +416,23 @@ export async function searchShopifyStorefrontProducts(
     const subInterests = preferences?.subInterests || [];
     const allowBroader = Boolean(preferences?.allowBroaderSuggestions);
 
-    const relevantProducts =
-      allowBroader || interests.length === 0
-        ? snapshot.products
-        : snapshot.products.filter((product) =>
-          interests.some((interest) => matchProductToSingleInterest(product, interest, subInterests) > 0)
-        );
+    const scoredCandidates = snapshot.products
+      .map((product) => {
+        const interestMatch =
+          interests.length === 0 ||
+          interests.some((interest) => matchProductToSingleInterest(product, interest, subInterests) > 0);
+        const aiRel = computeAiKeywordRelevance(product, intelligence);
+        return { product, interestMatch, aiHits: aiRel.hitCount, aiHasTerms: aiRel.hasTerms };
+      })
+      .filter(({ interestMatch, aiHits, aiHasTerms }) => {
+        if (interestMatch) return true;
+        if (!allowBroader) return false;
+        return aiHasTerms ? aiHits > 0 : true;
+      })
+      .sort((a, b) => b.aiHits - a.aiHits);
+
+    const relevantProducts = scoredCandidates.map((entry) => entry.product);
+    const aiMatchedCount = scoredCandidates.filter((entry) => entry.aiHits > 0).length;
 
     const activeStores = snapshot.storeStatuses.filter((s) => s.ok).length;
 
@@ -429,6 +443,7 @@ export async function searchShopifyStorefrontProducts(
         configured: true,
         used: activeStores > 0,
         count: relevantProducts.length,
+        aiMatchedCount,
         activeStores,
         totalStores: SHOPIFY_STORES.length,
         reason:

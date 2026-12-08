@@ -150,6 +150,20 @@ test('searchShopifyStorefrontProducts fetches, filters by interest, caches, and 
   assert.equal(second.products.length, 1);
   assert.equal(second.products[0].merchant, 'Crossword');
 
+  // Intelligence prioritizes matching Shopify candidates and tracks aiMatchedCount
+  const third = await searchShopifyStorefrontProducts(
+    {
+      categories: ['Books and Literature'],
+      productTypes: ['Mystery Paperback'],
+      keywords: ['mystery'],
+      keywordsByInterest: { 'Books and Literature': ['mystery'] },
+    },
+    { interests: ['Books and Literature'] },
+    { fetchImpl: mockFetch }
+  );
+  assert.equal(third.status.aiMatchedCount, 1);
+  assert.equal(third.products[0].merchant, 'Crossword');
+
   clearShopifyCache();
 });
 
