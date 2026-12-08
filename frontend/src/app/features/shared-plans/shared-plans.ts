@@ -48,9 +48,16 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
               <button
                 type="button"
                 (click)="toggleCreateForm()"
-                class="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
-                {{ showCreateForm() ? 'Close Form' : '+ Create Plan' }}
+                @if (showCreateForm()) {
+                  <span>Close Form</span>
+                } @else {
+                  <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3.75v8.5M3.75 8h8.5" />
+                  </svg>
+                  <span class="sr-only">+{{ ' ' }}</span><span>Create Plan</span>
+                }
               </button>
               <button
                 type="button"
@@ -323,9 +330,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   <button
                     type="button"
                     (click)="showCreateForm.set(true); showJoinForm.set(false)"
-                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
                   >
-                    + Create Plan
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                      <path d="M8 3.75v8.5M3.75 8h8.5" />
+                    </svg>
+                    <span class="sr-only">+{{ ' ' }}</span><span>Create Plan</span>
                   </button>
                   <button
                     type="button"
@@ -398,19 +408,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     class="mt-4 grid w-full grid-cols-3 gap-2 border-t pt-3 text-[11px]"
                     [class]="selectedPlan()?.id === plan.id ? 'border-[#795747]/60' : 'border-[#E9DCCE]'"
                   >
-                    <div>
+                    <div class="min-w-0">
                       <dt [class]="selectedPlan()?.id === plan.id ? 'text-[#B99B83]' : 'text-[#795747]'">
                         Members
                       </dt>
                       <dd class="mt-0.5 font-medium">{{ plan.collaborators.length + 1 }}</dd>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                       <dt [class]="selectedPlan()?.id === plan.id ? 'text-[#B99B83]' : 'text-[#795747]'">
                         Ideas
                       </dt>
                       <dd class="mt-0.5 font-medium">{{ plan.ideas.length }}</dd>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                       <dt [class]="selectedPlan()?.id === plan.id ? 'text-[#B99B83]' : 'text-[#795747]'">
                         Budget
                       </dt>
@@ -583,9 +593,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     </div>
                     <button
                       type="submit"
-                      class="mt-4 min-h-[44px] w-full rounded-[2px] bg-[#35251F] px-5 py-2.5 text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747]"
+                      class="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[2px] bg-[#35251F] px-5 py-2.5 text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747]"
                     >
-                      + Add Idea
+                      <svg class="h-3 w-3 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                        <path d="M8 3.75v8.5M3.75 8h8.5" />
+                      </svg>
+                      <span class="sr-only">+{{ ' ' }}</span><span>Add Idea</span>
                     </button>
                   </form>
                 </div>
@@ -608,36 +621,36 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                       </div>
                     } @else {
                       @for (idea of plan.ideas; track idea.id) {
-                        <div class="flex flex-wrap items-center justify-between gap-3 border border-[#B99B83]/45 bg-[#F8F3EC]/65 p-4 transition hover:border-[#35251F]">
+                        <div class="flex flex-col gap-3 border border-[#B99B83]/45 bg-[#F8F3EC]/65 p-4 transition hover:border-[#35251F] sm:flex-row sm:items-center sm:justify-between">
                           <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2.5">
                               <input
                                 type="checkbox"
                                 [checked]="idea.picked"
                                 (change)="onToggleIdea(plan.id, idea.id)"
-                                class="h-4 w-4 accent-[#35251F]"
+                                class="h-4 w-4 shrink-0 accent-[#35251F]"
                               />
                               <span
-                                class="text-sm font-medium"
+                                class="min-w-0 break-words text-sm font-medium"
                                 [class]="idea.picked ? 'text-[#795747] line-through' : 'text-[#35251F]'"
                               >
                                 {{ idea.title }}
                               </span>
                               @if (idea.estimatedPrice) {
-                                <span class="border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#35251F]">
+                                <span class="shrink-0 border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#35251F]">
                                   ₹{{ idea.estimatedPrice }}
                                 </span>
                               }
                             </div>
                             @if (idea.note) {
-                              <p class="mt-1.5 pl-6.5 text-xs text-[#795747]">{{ idea.note }}</p>
+                              <p class="mt-1.5 pl-6 text-xs break-words text-[#795747]">{{ idea.note }}</p>
                             }
-                            <p class="mt-1 pl-6.5 text-[11px] text-[#B99B83]">
+                            <p class="mt-1 pl-6 text-[11px] text-[#B99B83]">
                               Added by {{ idea.addedByName }}
                             </p>
                           </div>
 
-                          <div class="flex items-center gap-2">
+                          <div class="flex shrink-0 flex-wrap items-center gap-2 pl-6 sm:pl-0">
                             @if (idea.productUrl) {
                               <a
                                 [href]="idea.productUrl"

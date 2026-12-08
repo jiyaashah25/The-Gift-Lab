@@ -33,6 +33,8 @@ test('Protected endpoints reject unauthenticated requests with 401', async () =>
     const endpoints = [
       ['GET', '/api/users/me'],
       ['POST', '/api/gifts/recommend'],
+      ['GET', '/api/gifts/search-history'],
+      ['GET', '/api/gifts/search-history/search-123'],
       ['GET', '/api/wishlist'],
       ['GET', '/api/plans'],
       ['GET', '/api/occasions'],

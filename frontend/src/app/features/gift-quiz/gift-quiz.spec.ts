@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
+import { BehaviorSubject, of } from 'rxjs';
+import { vi } from 'vitest';
 import { GiftQuizComponent } from './gift-quiz';
+import { ApiService } from '../../core/services/api.service';
+import { GiftStateService } from '../../core/services/gift-state.service';
 
 const EXPECTED_RELATIONSHIPS = [
   'Mother',
@@ -82,10 +86,29 @@ const EXPECTED_PERSONALITIES = [
 ];
 
 describe('GiftQuizComponent', () => {
+  const queryParams$ = new BehaviorSubject(convertToParamMap({}));
+  let getSearchHistoryByIdMock: ReturnType<typeof vi.fn>;
+
   beforeEach(async () => {
+    queryParams$.next(convertToParamMap({}));
+    getSearchHistoryByIdMock = vi.fn();
     await TestBed.configureTestingModule({
       imports: [GiftQuizComponent],
-      providers: [provideRouter([]), provideHttpClient()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: queryParams$.asObservable() },
+        },
+        {
+          provide: ApiService,
+          useValue: {
+            getSearchHistoryById: getSearchHistoryByIdMock,
+            recommendGifts: vi.fn(),
+          },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -251,5 +274,171 @@ describe('GiftQuizComponent', () => {
     expect(component.form.controls.ageGroup.value).toBe('teens');
     expect(component.form.controls.age.value).toBeNull();
     expect(component.briefAgeGroup()).toBe('Teens');
+  });
+
+  it('scrolls to the top after rendering on forward, backward, and completed-step navigation while preserving selections', () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    try {
+      // Failed validation on Step 1 must not scroll
+      document.documentElement.scrollTop = 420;
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(1);
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      // Complete Step 1 and advance -> Step 2 scrolls to top after render
+      component.selectAgeGroup('young_adults');
+      component.selectGender('Female');
+      component.selectRelationship('Best Friend');
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(2);
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(document.documentElement.scrollTop).toBe(0);
+
+      // Failed validation on Step 2 (no interests) must not scroll
+      document.documentElement.scrollTop = 640;
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(2);
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+
+      // Select interest and advance -> Step 3 scrolls to top after render
+      component.toggleSelection('interests', 'Gaming');
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(3);
+      expect(scrollToSpy).toHaveBeenCalledTimes(2);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(document.documentElement.scrollTop).toBe(0);
+
+      // Failed validation on Step 3 (no personality) must not scroll
+      document.documentElement.scrollTop = 780;
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(3);
+      expect(scrollToSpy).toHaveBeenCalledTimes(2);
+
+      // Select personality and advance -> Step 4 scrolls to top after render
+      component.toggleSelection('personality', 'Creative');
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(4);
+      expect(scrollToSpy).toHaveBeenCalledTimes(3);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+
+      // Backward navigation via prevStep() (4 -> 3 -> 2 -> 1) scrolls to top and keeps selections
+      document.documentElement.scrollTop = 500;
+      component.prevStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(3);
+      expect(scrollToSpy).toHaveBeenCalledTimes(4);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(component.selectedPersonality()).toEqual(['Creative']);
+
+      document.documentElement.scrollTop = 500;
+      component.prevStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(2);
+      expect(scrollToSpy).toHaveBeenCalledTimes(5);
+      expect(component.selectedInterests()).toEqual(['Gaming']);
+
+      document.documentElement.scrollTop = 500;
+      component.prevStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(1);
+      expect(scrollToSpy).toHaveBeenCalledTimes(6);
+      expect(component.form.controls.relationship.value).toBe('Best Friend');
+
+      // Advance back to Step 3, then jump back via completed step pill
+      component.nextStep();
+      fixture.detectChanges();
+      component.nextStep();
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(3);
+
+      // Clicking the active step should not scroll redundantly
+      const callsBeforeSameStep = scrollToSpy.mock.calls.length;
+      component.goToCompletedStep(3);
+      fixture.detectChanges();
+      expect(scrollToSpy).toHaveBeenCalledTimes(callsBeforeSameStep);
+
+      // Clicking completed Step 1 scrolls to top after render
+      document.documentElement.scrollTop = 700;
+      component.goToCompletedStep(1);
+      fixture.detectChanges();
+      expect(component.currentStep()).toBe(1);
+      expect(scrollToSpy).toHaveBeenCalledTimes(callsBeforeSameStep + 1);
+      expect(scrollToSpy).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'instant' });
+      expect(document.documentElement.scrollTop).toBe(0);
+    } finally {
+      scrollToSpy.mockRestore();
+      document.documentElement.scrollTop = 0;
+    }
+  });
+
+  it('pre-fills saved quiz answers on Search Again including custom relationship without keeping stale defaults on fresh quiz visits', () => {
+    const giftState = TestBed.inject(GiftStateService);
+    giftState.clearResult();
+
+    getSearchHistoryByIdMock.mockReturnValue(
+      of({
+        searchId: 'saved-search-1',
+        preferences: {
+          recipientName: 'Tara',
+          age: 29,
+          ageGroup: 'young_adults',
+          gender: 'Female',
+          relationship: 'Sister-in-law',
+          interests: ['Coffee and Tea', 'Photography'],
+          subInterests: ['Pour-Over Brewing'],
+          personality: ['Creative', 'Minimalist'],
+          occasion: 'Anniversary',
+          minBudget: 1500,
+          maxBudget: 7500,
+          notes: 'Loves warm ceramic tones',
+          allowBroaderSuggestions: true,
+        },
+        intelligence: {
+          categories: [],
+          productTypes: [],
+          keywords: [],
+          considerations: [],
+          reasoning: '',
+        },
+        recommendations: [],
+        meta: {
+          aiStatus: { provider: 'gemini', model: null, usedFallback: false, reason: null },
+          discoveryMeta: { providers: [], curatedFallbackUsed: false, curatedSource: null, totalCandidateCount: 0 },
+          totalMatches: 0,
+        },
+      })
+    );
+
+    queryParams$.next(convertToParamMap({ searchId: 'saved-search-1' }));
+
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    expect(getSearchHistoryByIdMock).toHaveBeenCalledWith('saved-search-1');
+    expect(component.form.controls.recipientName.value).toBe('Tara');
+    expect(component.form.controls.age.value).toBe(29);
+    expect(component.form.controls.ageGroup.value).toBe('young_adults');
+    expect(component.form.controls.gender.value).toBe('Female');
+    expect(component.form.controls.relationship.value).toBe('Other');
+    expect(component.customRelationship()).toBe('Sister-in-law');
+    expect(component.selectedInterests()).toEqual(['Coffee and Tea', 'Photography']);
+    expect(component.selectedPersonality()).toEqual(['Creative', 'Minimalist']);
+    expect(component.form.controls.occasion.value).toBe('Anniversary');
+    expect(component.form.controls.minBudget.value).toBe(1500);
+    expect(component.form.controls.maxBudget.value).toBe(7500);
+    expect(component.form.controls.notes.value).toBe('Loves warm ceramic tones');
+    expect(component.form.controls.allowBroaderSuggestions.value).toBe(true);
   });
 });

@@ -52,11 +52,11 @@ import { firstValueFrom } from 'rxjs';
             </div>
 
             <dl class="divide-y divide-[#B99B83]/45 border-t border-[#B99B83]/45 text-xs">
-              <div class="flex items-baseline justify-between gap-4 py-2.5">
+              <div class="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <dt class="font-['Fraunces'] text-sm text-[#35251F]">Tailored Scoring</dt>
                 <dd class="text-[#795747]">Interest, personality &amp; budget fit</dd>
               </div>
-              <div class="flex items-baseline justify-between gap-4 pt-2.5">
+              <div class="flex flex-col gap-0.5 pt-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
                 <dt class="font-['Fraunces'] text-sm text-[#35251F]">Occasion Alerts</dt>
                 <dd class="text-[#795747]">Automated 7d, 3d, 1d &amp; day-of emails</dd>
               </div>

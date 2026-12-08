@@ -51,9 +51,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
           <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
             <a
               routerLink="/quiz"
-              class="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
             >
-              + Explore Gifts
+              <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 3.75v8.5M3.75 8h8.5" />
+              </svg>
+              <span class="sr-only">+{{ ' ' }}</span><span>Explore Gifts</span>
             </a>
             <a
               routerLink="/dashboard"
@@ -155,12 +158,12 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     loading="lazy"
                   />
 
-                  <div class="absolute top-3 left-3 flex max-w-[66%] flex-wrap gap-1.5">
+                  <div class="absolute top-3 left-3 flex max-w-[58%] flex-wrap gap-1.5">
                     <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
                       {{ item.merchant }}
                     </span>
                     @if (item.category) {
-                      <span class="border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
+                      <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
                         {{ item.category }}
                       </span>
                     }

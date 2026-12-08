@@ -1,9 +1,10 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { GiftStateService } from '../../core/services/gift-state.service';
 import {
   GiftSearchHistory,
   Occasion,
@@ -111,9 +112,12 @@ import {
             <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
               <a
                 routerLink="/quiz"
-                class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center whitespace-nowrap rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
-                + Start New Gift Search
+                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                  <path d="M8 3.75v8.5M3.75 8h8.5" />
+                </svg>
+                <span class="sr-only">+{{ ' ' }}</span><span>Start New Gift Search</span>
               </a>
               <a
                 routerLink="/recommendations"
@@ -175,7 +179,7 @@ import {
             <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
               <a
                 routerLink="/quiz"
-                class="group flex h-[188px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
               >
                 <div class="min-w-0 w-full">
                   <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
@@ -195,7 +199,7 @@ import {
 
               <a
                 routerLink="/recommendations"
-                class="group flex h-[188px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
               >
                 <div class="min-w-0 w-full">
                   <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
@@ -215,7 +219,7 @@ import {
 
               <a
                 routerLink="/wishlist"
-                class="group flex h-[188px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
               >
                 <div class="min-w-0 w-full">
                   <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
@@ -236,7 +240,7 @@ import {
               <a
                 href="#profile-section"
                 (click)="scrollToProfile(); $event.preventDefault()"
-                class="group flex h-[188px] w-full min-w-0 flex-col justify-between border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747]"
+                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747]"
               >
                 <div class="min-w-0 w-full">
                   <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
@@ -364,20 +368,42 @@ import {
                 } @else {
                   <div class="mt-4 divide-y divide-[#E9DCCE]">
                     @for (search of searches().slice(0, 4); track search.id) {
-                      <div class="py-3.5">
-                        <div class="flex flex-wrap items-baseline justify-between gap-1.5 sm:gap-2">
-                          <span class="min-w-0 font-['Fraunces'] text-base text-[#35251F]">
-                            {{ search.preferences.occasion }} for
-                            {{ search.preferences.recipientName || search.preferences.relationship }}
-                          </span>
-                          <span class="shrink-0 text-[11px] text-[#B99B83]">
-                            {{ search.createdAt | date: 'mediumDate' }}
-                          </span>
+                      <div class="group -mx-2 px-2 py-3.5 transition hover:bg-[#F8F3EC]/70">
+                        <a
+                          [routerLink]="['/recommendations']"
+                          [queryParams]="{ searchId: search.id }"
+                          class="block focus:outline-none"
+                        >
+                          <div class="flex flex-wrap items-baseline justify-between gap-1.5 sm:gap-2">
+                            <span class="min-w-0 font-['Fraunces'] text-base text-[#35251F] transition group-hover:text-[#795747]">
+                              {{ search.preferences.occasion }} for
+                              {{ search.preferences.recipientName || search.preferences.relationship }}
+                            </span>
+                            <span class="shrink-0 text-[11px] text-[#B99B83]">
+                              {{ search.createdAt | date: 'mediumDate' }}
+                            </span>
+                          </div>
+                          <p class="mt-1 text-xs break-words text-[#795747]">
+                            Interests: {{ search.preferences.interests.join(', ') }} · Max
+                            ₹{{ search.preferences.maxBudget }}
+                          </p>
+                        </a>
+                        <div class="mt-2 flex flex-wrap items-center gap-4 text-xs">
+                          <a
+                            [routerLink]="['/recommendations']"
+                            [queryParams]="{ searchId: search.id }"
+                            class="inline-flex min-h-[32px] items-center border-b border-[#795747]/50 font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                          >
+                            View Gifts →
+                          </a>
+                          <button
+                            type="button"
+                            (click)="onSearchAgain(search)"
+                            class="inline-flex min-h-[32px] items-center border-b border-transparent font-medium text-[#795747] transition hover:border-[#795747] hover:text-[#35251F]"
+                          >
+                            Search Again
+                          </button>
                         </div>
-                        <p class="mt-1 text-xs break-words text-[#795747]">
-                          Interests: {{ search.preferences.interests.join(', ') }} · Max
-                          ₹{{ search.preferences.maxBudget }}
-                        </p>
                       </div>
                     }
                   </div>
@@ -609,6 +635,8 @@ import {
 export class DashboardComponent {
   readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
+  private readonly giftState = inject(GiftStateService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly loading = signal(true);
@@ -664,6 +692,11 @@ export class DashboardComponent {
         this.loadDashboard();
       }
     });
+  }
+
+  onSearchAgain(search: GiftSearchHistory): void {
+    this.giftState.setPrefillPreferences(search.preferences);
+    void this.router.navigate(['/quiz'], { queryParams: { searchId: search.id } });
   }
 
   scrollToProfile(): void {

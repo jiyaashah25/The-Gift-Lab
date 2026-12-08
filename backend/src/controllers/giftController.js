@@ -1,11 +1,129 @@
 import { getDb, isFirebaseInitialized } from '../config/firebaseAdmin.js';
 import { interpretGiftPreferences } from '../services/gemini/geminiService.js';
+import { CURATED_CATALOGUE } from '../services/products/curatedCatalogueData.js';
 import { discoverProducts } from '../services/products/productDiscoveryService.js';
 import {
   groupRecommendationsByInterest,
   scoreAndRankProducts,
 } from '../services/matching/matchingEngine.js';
-import { sendSuccess } from '../utils/apiResponse.js';
+import { AppError, sendSuccess } from '../utils/apiResponse.js';
+
+const CURATED_BY_ID = new Map(CURATED_CATALOGUE.map((item) => [item.id, item]));
+
+function stripUndefinedDeep(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item));
+  }
+  if (value && typeof value === 'object') {
+    const cleaned = {};
+    for (const [key, val] of Object.entries(value)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefinedDeep(val);
+      }
+    }
+    return cleaned;
+  }
+  return value;
+}
+
+function hydrateLegacyPreviewProduct(preview, preferences) {
+  const catalogMatch = preview?.id ? CURATED_BY_ID.get(preview.id) : null;
+  const fallbackInterests =
+    catalogMatch?.interests ||
+    (Array.isArray(preferences?.interests) && preferences.interests.length > 0
+      ? [preferences.interests[0]]
+      : []);
+
+  return {
+    id: preview.id,
+    title: preview.title || catalogMatch?.title || 'Saved Gift Recommendation',
+    description:
+      catalogMatch?.description ||
+      'Previously recommended gift saved in your Gift Lab search archive.',
+    imageUrl: preview.imageUrl || catalogMatch?.imageUrl || '/assets/gifts/placeholder.svg',
+    imageType: catalogMatch?.imageType || 'marketplace',
+    secondaryImageUrl: catalogMatch?.secondaryImageUrl ?? null,
+    images: catalogMatch?.images || (preview.imageUrl ? [preview.imageUrl] : []),
+    price: preview.price ?? catalogMatch?.price ?? null,
+    priceStatus: preview.priceStatus || catalogMatch?.priceStatus || 'indicative',
+    currency: catalogMatch?.currency || 'INR',
+    merchant: preview.merchant || catalogMatch?.merchant || 'Curated',
+    productUrl: preview.productUrl || catalogMatch?.productUrl || '#',
+    category: catalogMatch?.category || 'Curated Gift',
+    interests: fallbackInterests,
+    personalityTags: catalogMatch?.personalityTags || [],
+    occasionTags: catalogMatch?.occasionTags || [],
+    availability: catalogMatch?.availability || 'Check merchant page',
+    lastVerifiedAt: catalogMatch?.lastVerifiedAt ?? null,
+    source: catalogMatch?.source || 'saved-search-preview',
+    matchScore: typeof preview.matchScore === 'number' ? preview.matchScore : 80,
+    scoreBreakdown: {
+      interest: 100,
+      personality: 80,
+      occasion: 80,
+      budget: 80,
+    },
+    matchExplanation: 'Saved from your original gift search.',
+    matchedInterests: fallbackInterests,
+  };
+}
+
+export function buildSavedRecommendationResult(searchId, data) {
+  const preferences = data?.preferences || {
+    ageGroup: 'young_adults',
+    interests: [],
+    personality: [],
+    relationship: 'Friend',
+    occasion: 'Birthday',
+    minBudget: 0,
+    maxBudget: 5000,
+  };
+
+  const intelligence = data?.aiIntelligence || {
+    categories: preferences.interests || [],
+    productTypes: [],
+    keywords: [],
+    considerations: [],
+    reasoning: 'Loaded from your saved Gift Lab search.',
+  };
+
+  const recommendations = Array.isArray(data?.recommendations)
+    ? data.recommendations
+    : (Array.isArray(data?.recommendationsPreview) ? data.recommendationsPreview : []).map((item) =>
+        hydrateLegacyPreviewProduct(item, preferences)
+      );
+
+  const groupedRecommendations =
+    Array.isArray(data?.groupedRecommendations) && data.groupedRecommendations.length > 0
+      ? data.groupedRecommendations
+      : groupRecommendationsByInterest(recommendations, preferences, 6);
+
+  const discoveryMeta = data?.discoveryMeta || {
+    providers: [],
+    curatedFallbackUsed: true,
+    curatedSource: 'saved-search-archive',
+    totalCandidateCount: recommendations.length,
+  };
+
+  return {
+    searchId,
+    preferences,
+    intelligence,
+    recommendations,
+    groupedRecommendations,
+    meta: {
+      aiStatus: data?.aiStatus || {
+        provider: 'saved-search',
+        model: null,
+        usedFallback: false,
+        reason: null,
+      },
+      discoveryMeta,
+      totalMatches:
+        typeof data?.totalMatches === 'number' ? data.totalMatches : recommendations.length,
+    },
+  };
+}
 
 export async function recommendGifts(req, res) {
   const preferences = { ...req.validatedBody };
@@ -23,16 +141,20 @@ export async function recommendGifts(req, res) {
   const recommendations = scoreAndRankProducts(products, preferences, intelligence);
   const groupedRecommendations = groupRecommendationsByInterest(recommendations, preferences, 6);
 
-  // 4. Persist search history in Firestore for authenticated user
+  // 4. Persist search history and full generated recommendations in Firestore for authenticated user
   let searchId = null;
   if (isFirebaseInitialized()) {
     const db = getDb();
-    const searchDoc = {
+    const searchDoc = stripUndefinedDeep({
       userId: req.user.uid,
       preferences,
       aiIntelligence: intelligence,
       aiStatus,
+      discoveryMeta,
+      totalMatches: recommendations.length,
       recommendationIds: recommendations.map((item) => item.id),
+      recommendations,
+      groupedRecommendations,
       recommendationsPreview: recommendations.slice(0, 6).map((item) => ({
         id: item.id,
         title: item.title,
@@ -44,7 +166,7 @@ export async function recommendGifts(req, res) {
         imageUrl: item.imageUrl,
       })),
       createdAt: new Date().toISOString(),
-    };
+    });
     const docRef = await db.collection('giftSearches').add(searchDoc);
     searchId = docRef.id;
   }
@@ -71,12 +193,51 @@ export async function getSearchHistory(req, res) {
     .get();
 
   const history = snapshot.docs
-    .map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }))
+    .map((doc) => {
+      const data = doc.data() || {};
+      return {
+        id: doc.id,
+        userId: data.userId,
+        preferences: data.preferences,
+        aiIntelligence: data.aiIntelligence,
+        recommendationIds: Array.isArray(data.recommendationIds) ? data.recommendationIds : [],
+        recommendationsPreview: Array.isArray(data.recommendationsPreview)
+          ? data.recommendationsPreview
+          : [],
+        totalMatches:
+          typeof data.totalMatches === 'number'
+            ? data.totalMatches
+            : Array.isArray(data.recommendations)
+              ? data.recommendations.length
+              : Array.isArray(data.recommendationIds)
+                ? data.recommendationIds.length
+                : 0,
+        createdAt: data.createdAt,
+      };
+    })
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
     .slice(0, 20);
 
   return sendSuccess(res, history);
+}
+
+export async function findOwnedSearchById(db, searchId, uid) {
+  const snap = await db.collection('giftSearches').doc(searchId).get();
+
+  if (!snap.exists) {
+    throw new AppError(404, 'NOT_FOUND', 'Saved gift search not found.');
+  }
+
+  const data = snap.data() || {};
+  if (data.userId !== uid) {
+    throw new AppError(403, 'FORBIDDEN', 'You do not have permission to view this search.');
+  }
+
+  return buildSavedRecommendationResult(snap.id, data);
+}
+
+export async function getSearchHistoryById(req, res) {
+  const db = getDb();
+  const result = await findOwnedSearchById(db, req.params.id, req.user.uid);
+  return sendSuccess(res, result);
 }

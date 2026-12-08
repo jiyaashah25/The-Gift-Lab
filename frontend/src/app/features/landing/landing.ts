@@ -78,7 +78,7 @@ import { AuthService } from '../../core/services/auth.service';
               AI Preference Intelligence · Verified Retail Discovery
             </p>
             <h1
-              class="hero-enter-delay-1 mt-4 font-['Fraunces'] text-[2.25rem] leading-[1.04] font-normal tracking-[-0.025em] text-[#35251F] sm:text-5xl lg:text-[4.4rem]"
+              class="hero-enter-delay-1 mt-4 font-['Fraunces'] text-[1.95rem] leading-[1.06] font-normal tracking-[-0.025em] text-[#35251F] sm:text-5xl lg:text-[4.4rem]"
             >
               Thoughtful gifts, chosen with
               <em class="font-normal italic text-[#795747]">quiet certainty.</em>
@@ -435,12 +435,12 @@ import { AuthService } from '../../core/services/auth.service';
                 send a private link alongside your gift.
               </p>
 
-              <div class="mt-5 flex items-center gap-2.5 text-xs text-[#795747]">
-                <span class="h-4 w-4 bg-[#35251F]" title="Midnight Gold"></span>
-                <span class="h-4 w-4 bg-[#795747]" title="Mocha"></span>
-                <span class="h-4 w-4 bg-[#B99B83]" title="Beige"></span>
-                <span class="h-4 w-4 border border-[#795747]/40 bg-[#F8F3EC]" title="Ivory"></span>
-                <span class="ml-1">Four curated stationery finishes</span>
+              <div class="mt-5 flex flex-wrap items-center gap-2.5 text-xs text-[#795747]">
+                <span class="h-4 w-4 shrink-0 rounded-[2px] bg-[#35251F]" title="Midnight Gold"></span>
+                <span class="h-4 w-4 shrink-0 rounded-[2px] bg-[#795747]" title="Mocha"></span>
+                <span class="h-4 w-4 shrink-0 rounded-[2px] bg-[#B99B83]" title="Beige"></span>
+                <span class="h-4 w-4 shrink-0 rounded-[2px] border border-[#795747]/40 bg-[#F8F3EC]" title="Ivory"></span>
+                <span class="ml-0.5">Four curated stationery finishes</span>
               </div>
 
               <div class="mt-7">

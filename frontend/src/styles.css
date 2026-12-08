@@ -3,18 +3,30 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
-  --color-brand-50: #fdf5f2;
-  --color-brand-100: #fbe8e1;
-  --color-brand-200: #f7cfc0;
-  --color-brand-500: #df5b33;
-  --color-brand-600: #c84520;
-  --color-brand-700: #a53517;
-  --color-sage-50: #f3f7f4;
-  --color-sage-600: #3d6b52;
-  --color-ink-900: #1a1816;
-  --color-ink-700: #453f3a;
-  --color-ink-500: #786f67;
-  --color-surface-50: #faf8f5;
+  --color-brand-50: #f8f3ec;
+  --color-brand-100: #e9dcce;
+  --color-brand-200: #b99b83;
+  --color-brand-500: #795747;
+  --color-brand-600: #35251f;
+  --color-brand-700: #35251f;
+  --color-sage-50: #f8f3ec;
+  --color-sage-600: #795747;
+  --color-ink-900: #35251f;
+  --color-ink-700: #795747;
+  --color-ink-500: #b99b83;
+  --color-surface-50: #f8f3ec;
+}
+
+:root {
+  --tgl-bg: #f8f3ec;
+  --tgl-surface: #ffffff;
+  --tgl-sand: #e9dcce;
+  --tgl-ink: #35251f;
+  --tgl-muted: #795747;
+  --tgl-subtle: #b99b83;
+  --tgl-border: rgba(185, 155, 131, 0.48);
+  --tgl-radius: 2px;
+  --tgl-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -26,7 +38,78 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    color: #1a1816;
-    background-color: #faf8f5;
+    color: var(--tgl-ink);
+    background-color: var(--tgl-bg);
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--tgl-muted);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes tglFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tglSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tgl-modal-backdrop {
+  animation: tglFadeIn 0.2s var(--tgl-ease) both;
+}
+
+.tgl-modal-panel {
+  animation: tglSlideUp 0.24s var(--tgl-ease) both;
+}
+
+.tgl-toast-enter {
+  animation: tglSlideUp 0.22s var(--tgl-ease) both;
+}
+
+.tgl-drawer-enter {
+  animation: tglSlideUp 0.2s var(--tgl-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .tgl-modal-backdrop,
+  .tgl-modal-panel,
+  .tgl-toast-enter,
+  .tgl-drawer-enter {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

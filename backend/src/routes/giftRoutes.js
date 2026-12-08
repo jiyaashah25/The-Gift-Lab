@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { getSearchHistory, recommendGifts } from '../controllers/giftController.js';
+import {
+  getSearchHistory,
+  getSearchHistoryById,
+  recommendGifts,
+} from '../controllers/giftController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validateMiddleware.js';
 import { recommendRequestSchema } from '../models/schemas.js';
@@ -10,6 +14,7 @@ const router = Router();
 router.use(requireAuth);
 router.post('/recommend', validateBody(recommendRequestSchema), asyncHandler(recommendGifts));
 router.get('/search-history', asyncHandler(getSearchHistory));
+router.get('/search-history/:id', asyncHandler(getSearchHistoryById));
 
 export default router;
 

@@ -68,7 +68,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             type="button"
             (click)="prevSlide($event)"
             aria-label="Previous product image"
-            class="absolute top-1/2 left-2 z-10 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#B99B83]/50 bg-[#FFFFFF]/90 text-xs font-medium text-[#35251F] opacity-0 shadow-xs transition group-hover:opacity-100 hover:bg-[#35251F] hover:text-[#FFFFFF]"
+            class="absolute top-1/2 left-2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#B99B83]/60 bg-[#FFFFFF]/95 text-sm font-medium text-[#35251F] opacity-90 shadow-xs transition hover:bg-[#35251F] hover:text-[#FFFFFF] sm:h-7 sm:w-7 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
           >
             ‹
           </button>
@@ -76,7 +76,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             type="button"
             (click)="nextSlide($event)"
             aria-label="Next product image"
-            class="absolute top-1/2 right-2 z-10 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#B99B83]/50 bg-[#FFFFFF]/90 text-xs font-medium text-[#35251F] opacity-0 shadow-xs transition group-hover:opacity-100 hover:bg-[#35251F] hover:text-[#FFFFFF]"
+            class="absolute top-1/2 right-2 z-10 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#B99B83]/60 bg-[#FFFFFF]/95 text-sm font-medium text-[#35251F] opacity-90 shadow-xs transition hover:bg-[#35251F] hover:text-[#FFFFFF] sm:h-7 sm:w-7 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
           >
             ›
           </button>
@@ -103,11 +103,11 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           </div>
         }
 
-        <div class="pointer-events-none absolute top-3 left-3 flex max-w-[64%] flex-wrap gap-1.5">
+        <div class="pointer-events-none absolute top-3 left-3 flex max-w-[58%] flex-wrap gap-1.5">
           <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
             {{ product().merchant }}
           </span>
-          <span class="border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
+          <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
             {{ product().category }}
           </span>
         </div>

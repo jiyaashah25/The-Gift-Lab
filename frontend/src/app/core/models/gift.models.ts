@@ -30,7 +30,7 @@ export type MerchantName =
   | (string & {});
 
 const MERCHANT_BADGE_CLASSES: Record<string, string> = {
-  Amazon: 'bg-[#1a1816] text-white',
+  Amazon: 'bg-[#35251F] text-[#FFFFFF]',
   Flipkart: 'bg-[#2874f0] text-white',
   Myntra: 'bg-[#d6245d] text-white',
   Nykaa: 'bg-[#c4246f] text-white',
@@ -58,7 +58,7 @@ const MERCHANT_BADGE_CLASSES: Record<string, string> = {
 };
 
 export function getMerchantBadgeClass(merchant: string): string {
-  return MERCHANT_BADGE_CLASSES[merchant] || 'bg-[#453f3a] text-white';
+  return MERCHANT_BADGE_CLASSES[merchant] || 'bg-[#795747] text-[#FFFFFF]';
 }
 
 export interface ApiSuccessResponse<T> {
@@ -190,6 +190,8 @@ export interface GiftSearchHistory {
   userId: string;
   preferences: GiftPreferences;
   aiIntelligence: AiIntelligence;
+  recommendationIds?: string[];
+  totalMatches?: number;
   recommendationsPreview?: Array<{
     id: string;
     title: string;

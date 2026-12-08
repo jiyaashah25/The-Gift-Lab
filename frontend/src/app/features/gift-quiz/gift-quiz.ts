@@ -1,8 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { AgeGroup, GiftPreferences, RecipientGender } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
@@ -120,7 +120,7 @@ interface PersonalityGroup {
                     ></div>
                   </div>
 
-                  <div class="mt-4 grid grid-cols-4 gap-1.5 sm:gap-2">
+                  <div class="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
                     @for (stepItem of stepLabels; track stepItem.step) {
                       <button
                         type="button"
@@ -197,7 +197,7 @@ interface PersonalityGroup {
                           <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
                             Age Group *
                           </span>
-                          <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                          <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
                             @for (group of ageGroups; track group.value) {
                               <button
                                 type="button"
@@ -226,12 +226,12 @@ interface PersonalityGroup {
                           <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
                             What is the recipient's gender? *
                           </span>
-                          <div class="mt-2.5 grid grid-cols-3 gap-2.5">
+                          <div class="mt-2.5 grid grid-cols-3 gap-2 sm:gap-2.5">
                             @for (option of genderOptions; track option) {
                               <button
                                 type="button"
                                 (click)="selectGender(option)"
-                                class="min-h-[46px] rounded-[2px] border px-3 py-2.5 text-center text-xs font-medium transition sm:text-sm"
+                                class="min-h-[46px] min-w-0 rounded-[2px] border px-2 py-2.5 text-center text-xs font-medium transition sm:px-3 sm:text-sm"
                                 [class]="
                                   formValues().gender === option
                                     ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
@@ -392,9 +392,10 @@ interface PersonalityGroup {
                             <button
                               type="button"
                               (click)="toggleSelection('interests', sel)"
-                              class="rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                              class="inline-flex min-h-[34px] items-center gap-1.5 rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
                             >
-                              {{ sel }} ✕
+                              <span>{{ sel }}</span>
+                              <span aria-hidden="true">✕</span>
                             </button>
                           }
                         </div>
@@ -444,7 +445,7 @@ interface PersonalityGroup {
                               <button
                                 type="button"
                                 (click)="selectAllSubInterests()"
-                                class="rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#35251F] hover:border-[#35251F]"
+                                class="min-h-[34px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#35251F] hover:border-[#35251F]"
                               >
                                 Select All
                               </button>
@@ -452,7 +453,7 @@ interface PersonalityGroup {
                                 <button
                                   type="button"
                                   (click)="clearAllSubInterests()"
-                                  class="rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#795747] hover:border-[#35251F]"
+                                  class="min-h-[34px] rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#795747] hover:border-[#35251F]"
                                 >
                                   Clear All
                                 </button>
@@ -464,14 +465,17 @@ interface PersonalityGroup {
                               <button
                                 type="button"
                                 (click)="toggleSubInterest(sub)"
-                                class="min-h-[34px] rounded-[2px] border px-3 py-1 text-xs font-medium transition"
+                                class="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-[2px] border px-3 py-1 text-xs font-medium transition"
                                 [class]="
                                   selectedSubInterests().includes(sub)
                                     ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
                                     : 'border-[#B99B83]/60 bg-[#FFFFFF] text-[#35251F] hover:border-[#35251F]'
                                 "
                               >
-                                + {{ sub }}
+                                <svg class="h-3 w-3 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+                                  <path d="M8 3.75v8.5M3.75 8h8.5" />
+                                </svg>
+                                <span class="sr-only">+{{ ' ' }}</span><span>{{ sub }}</span>
                               </button>
                             }
                           </div>
@@ -550,9 +554,10 @@ interface PersonalityGroup {
                                 <button
                                   type="button"
                                   (click)="toggleSelection('personality', trait)"
-                                  class="rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                                  class="inline-flex min-h-[34px] items-center gap-1.5 rounded-[2px] bg-[#35251F] px-3 py-1 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
                                 >
-                                  {{ trait }} ✕
+                                  <span>{{ trait }}</span>
+                                  <span aria-hidden="true">✕</span>
                                 </button>
                               }
                             </div>
@@ -841,8 +846,12 @@ interface PersonalityGroup {
     </div>
   `,
 })
-export class GiftQuizComponent {
+export class GiftQuizComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   readonly api = inject(ApiService);
   private readonly giftState = inject(GiftStateService);
   private readonly router = inject(Router);
@@ -1083,6 +1092,83 @@ export class GiftQuizComponent {
       });
   }
 
+  ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(
+        switchMap((params) => {
+          const searchId = params.get('searchId');
+          const reuse = params.get('reuse');
+
+          if (searchId) {
+            const prefill = this.giftState.prefillPreferences();
+            if (prefill) {
+              this.applySavedPreferences(prefill);
+              this.giftState.clearPrefillPreferences();
+              return EMPTY;
+            }
+            const latest = this.giftState.latestResult();
+            if (latest?.searchId === searchId) {
+              this.applySavedPreferences(latest.preferences);
+              return EMPTY;
+            }
+            return this.api.getSearchHistoryById(searchId).pipe(
+              tap((saved) => this.applySavedPreferences(saved.preferences)),
+              catchError((err) => {
+                this.toast.error(
+                  err instanceof Error ? err.message : 'Unable to load saved quiz answers.'
+                );
+                return of(null);
+              })
+            );
+          }
+
+          if (reuse === '1') {
+            const prefs =
+              this.giftState.prefillPreferences() || this.giftState.lastPreferences();
+            if (prefs) {
+              this.applySavedPreferences(prefs);
+              this.giftState.clearPrefillPreferences();
+            }
+          }
+
+          return EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
+  }
+
+  applySavedPreferences(prefs: GiftPreferences): void {
+    const knownRelationships = new Set(this.relationshipGroups.flatMap((g) => g.options));
+    const rawRel = (prefs.relationship || '').trim();
+    const isKnown = rawRel !== '' && knownRelationships.has(rawRel);
+    const resolvedRel = isKnown ? rawRel : rawRel ? 'Other' : null;
+    this.customRelationship.set(!isKnown && rawRel ? rawRel : '');
+
+    this.form.patchValue({
+      recipientName: prefs.recipientName ?? '',
+      age: prefs.age ?? null,
+      ageGroup: prefs.ageGroup ?? null,
+      gender: prefs.gender ?? null,
+      relationship: resolvedRel,
+      interests: [...(prefs.interests || [])],
+      subInterests: [...(prefs.subInterests || [])],
+      personality: [...(prefs.personality || [])],
+      occasion: prefs.occasion || 'Birthday',
+      minBudget: Number(prefs.minBudget ?? 500),
+      maxBudget: Number(prefs.maxBudget ?? 8000),
+      notes: prefs.notes ?? '',
+      allowBroaderSuggestions: Boolean(prefs.allowBroaderSuggestions),
+    });
+
+    if (prefs.ageGroup) {
+      this.form.controls.ageGroup.setValue(prefs.ageGroup);
+    }
+
+    this.currentStep.set(1);
+    this.stepError.set('');
+  }
+
   readonly briefHeading = computed(() => {
     const name = this.formValues().recipientName?.trim();
     return name || 'Your recipient';
@@ -1182,8 +1268,12 @@ export class GiftQuizComponent {
 
   goToCompletedStep(step: number): void {
     if (step <= this.currentStep()) {
+      const stepChanged = step !== this.currentStep();
       this.stepError.set('');
       this.currentStep.set(step);
+      if (stepChanged) {
+        this.scrollToTopAfterRender();
+      }
     }
   }
 
@@ -1319,12 +1409,47 @@ export class GiftQuizComponent {
       return;
     }
 
-    this.currentStep.set(Math.min(4, step + 1));
+    const next = Math.min(4, step + 1);
+    if (next !== step) {
+      this.currentStep.set(next);
+      this.scrollToTopAfterRender();
+    }
   }
 
   prevStep(): void {
     this.stepError.set('');
-    this.currentStep.set(Math.max(1, this.currentStep() - 1));
+    const step = this.currentStep();
+    const prev = Math.max(1, step - 1);
+    if (prev !== step) {
+      this.currentStep.set(prev);
+      this.scrollToTopAfterRender();
+    }
+  }
+
+  private scrollToTopAfterRender(): void {
+    afterNextRender(
+      () => {
+        if (typeof window !== 'undefined') {
+          try {
+            window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          } catch {
+            window.scrollTo(0, 0);
+          }
+        }
+        if (typeof document !== 'undefined') {
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+        }
+        let parent = this.elementRef.nativeElement.parentElement;
+        while (parent) {
+          if (parent.scrollTop > 0) {
+            parent.scrollTop = 0;
+          }
+          parent = parent.parentElement;
+        }
+      },
+      { injector: this.injector }
+    );
   }
 
   async onSubmit(): Promise<void> {
@@ -1372,11 +1497,15 @@ export class GiftQuizComponent {
     };
 
     this.submitting.set(true);
+    this.scrollToTopAfterRender();
     try {
       const result = await firstValueFrom(this.api.recommendGifts(payload));
       this.giftState.setResult(result);
       this.toast.success(`Found ${result.recommendations.length} personalized gift matches!`);
-      await this.router.navigate(['/recommendations']);
+      await this.router.navigate(
+        ['/recommendations'],
+        result.searchId ? { queryParams: { searchId: result.searchId } } : undefined
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to fetch gift recommendations.';
       this.stepError.set(msg);

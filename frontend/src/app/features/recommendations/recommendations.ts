@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, EMPTY, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { InterestRecommendationGroup, RecommendedProduct } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
@@ -31,7 +32,45 @@ type ViewMode = 'grouped' | 'all';
   template: `
     <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
       <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        @if (!result()) {
+        @if (loadingSavedSearch()) {
+          <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
+            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              Gift Finder Archive
+            </p>
+            <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+              Loading your saved gift recommendations...
+            </h1>
+            <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#795747]">
+              Retrieving the original curated matches from your search history.
+            </p>
+          </div>
+        } @else if (savedSearchError()) {
+          <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
+            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              Gift Finder Archive
+            </p>
+            <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+              Unable to open that saved search
+            </h1>
+            <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#795747]">
+              {{ savedSearchError() }}
+            </p>
+            <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <a
+                routerLink="/dashboard"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+              >
+                Back to Dashboard
+              </a>
+              <a
+                routerLink="/quiz"
+                class="inline-flex min-h-[40px] items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+              >
+                Start a New Search →
+              </a>
+            </div>
+          </div>
+        } @else if (!result()) {
           <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
             <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
               Gift Finder Results
@@ -85,12 +124,13 @@ type ViewMode = 'grouped' | 'all';
               </div>
 
               <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
-                <a
-                  routerLink="/quiz"
+                <button
+                  type="button"
+                  (click)="onSearchAgain()"
                   class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-5 py-2.5 text-xs font-medium tracking-wide text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 sm:w-auto"
                 >
-                  Adjust Preferences
-                </a>
+                  Search Again
+                </button>
                 <a
                   routerLink="/wishlist"
                   class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] bg-[#35251F] px-5 py-2.5 text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] sm:w-auto"
@@ -118,24 +158,32 @@ type ViewMode = 'grouped' | 'all';
             </div>
 
             <!-- Transparent Data Source Disclosure -->
-            <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-[#E9DCCE] pt-4 text-xs text-[#795747]">
-              <span>
-                AI Engine:
-                <strong class="font-medium text-[#35251F]">
-                  {{
-                    result()!.meta.aiStatus.usedFallback
-                      ? 'Rule-based fallback (Gemini key missing)'
-                      : 'Google Gemini (' + result()!.meta.aiStatus.model + ')'
-                  }}
-                </strong>
-              </span>
-              <span class="text-[#B99B83]">•</span>
-              <span>
-                Product Source:
-                <strong class="font-medium text-[#35251F]">
-                  {{ sourceSummary() }}
-                </strong>
-              </span>
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E9DCCE] pt-4 text-xs text-[#795747]">
+              <div class="flex flex-wrap items-center gap-3">
+                <span>
+                  AI Engine:
+                  <strong class="font-medium text-[#35251F]">
+                    {{
+                      result()!.meta.aiStatus.usedFallback
+                        ? 'Rule-based fallback (Gemini key missing)'
+                        : 'Google Gemini (' + result()!.meta.aiStatus.model + ')'
+                    }}
+                  </strong>
+                </span>
+                <span class="text-[#B99B83]">•</span>
+                <span>
+                  Product Source:
+                  <strong class="font-medium text-[#35251F]">
+                    {{ sourceSummary() }}
+                  </strong>
+                </span>
+              </div>
+              <a
+                routerLink="/dashboard"
+                class="border-b border-[#795747]/50 pb-0.5 font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+              >
+                ← Dashboard
+              </a>
             </div>
           </section>
 
@@ -169,12 +217,12 @@ type ViewMode = 'grouped' | 'all';
                 </button>
               </div>
 
-              <label class="flex flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+              <label class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
                 <span class="text-[#795747]">Merchant:</span>
                 <select
                   [ngModel]="merchantFilter()"
                   (ngModelChange)="merchantFilter.set($event)"
-                  class="min-h-[40px] w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
+                  class="min-h-[40px] w-full min-w-0 rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
                 >
                   <option value="ALL">All Merchants</option>
                   @for (merchant of availableMerchants(); track merchant) {
@@ -183,12 +231,12 @@ type ViewMode = 'grouped' | 'all';
                 </select>
               </label>
 
-              <label class="flex flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+              <label class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
                 <span class="text-[#795747]">Category:</span>
                 <select
                   [ngModel]="categoryFilter()"
                   (ngModelChange)="categoryFilter.set($event)"
-                  class="min-h-[40px] w-full max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
+                  class="min-h-[40px] w-full min-w-0 max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
                 >
                   <option value="ALL">All Categories</option>
                   @for (cat of availableCategories(); track cat) {
@@ -200,12 +248,12 @@ type ViewMode = 'grouped' | 'all';
 
             <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
               <span class="text-xs font-medium text-[#795747]">{{ filteredProducts().length }} results</span>
-              <label class="flex flex-1 items-center justify-end gap-2 text-xs font-medium text-[#35251F] sm:flex-none">
-                <span class="text-[#795747]">Sort:</span>
+              <label class="flex min-w-0 flex-1 items-center justify-end gap-2 text-xs font-medium text-[#35251F] sm:flex-none">
+                <span class="shrink-0 text-[#795747]">Sort:</span>
                 <select
                   [ngModel]="sortBy()"
                   (ngModelChange)="sortBy.set($event)"
-                  class="min-h-[40px] max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F]"
+                  class="min-h-[40px] min-w-0 max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F]"
                 >
                   <option value="match_desc">Highest Match</option>
                   <option value="price_asc">Price: Low to High</option>
@@ -304,8 +352,13 @@ export class RecommendationsComponent implements OnInit {
   private readonly giftState = inject(GiftStateService);
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly result = this.giftState.latestResult;
+  readonly loadingSavedSearch = signal(false);
+  readonly savedSearchError = signal('');
   readonly viewMode = signal<ViewMode>('grouped');
   readonly merchantFilter = signal('ALL');
   readonly categoryFilter = signal('ALL');
@@ -358,6 +411,39 @@ export class RecommendationsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.queryParamMap
+      .pipe(
+        switchMap((params) => {
+          const searchId = params.get('searchId');
+          this.savedSearchError.set('');
+          if (!searchId) {
+            this.loadingSavedSearch.set(false);
+            return EMPTY;
+          }
+          if (this.giftState.latestResult()?.searchId === searchId) {
+            this.loadingSavedSearch.set(false);
+            return EMPTY;
+          }
+          this.resetFilters();
+          this.loadingSavedSearch.set(true);
+          return this.api.getSearchHistoryById(searchId).pipe(
+            tap((savedResult) => {
+              this.giftState.setResult(savedResult);
+              this.loadingSavedSearch.set(false);
+            }),
+            catchError((err) => {
+              this.savedSearchError.set(
+                err instanceof Error ? err.message : 'Could not load saved gift search.'
+              );
+              this.loadingSavedSearch.set(false);
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe();
+
     this.api.getWishlist().subscribe({
       next: (items) => {
         this.savedIds.set(new Set(items.map((w) => w.productId)));
@@ -365,6 +451,18 @@ export class RecommendationsComponent implements OnInit {
       error: () => {
         // Non-blocking if wishlist hasn't been configured yet
       },
+    });
+  }
+
+  onSearchAgain(): void {
+    const current = this.result();
+    if (!current) {
+      void this.router.navigate(['/quiz']);
+      return;
+    }
+    this.giftState.setPrefillPreferences(current.preferences);
+    void this.router.navigate(['/quiz'], {
+      queryParams: current.searchId ? { searchId: current.searchId } : { reuse: '1' },
     });
   }
 

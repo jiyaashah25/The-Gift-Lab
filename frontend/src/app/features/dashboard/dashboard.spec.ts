@@ -245,4 +245,60 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     expect(html).toContain('Fujifilm Instax Mini 12 Instant Camera');
     expect(html).toContain('jiya@example.com');
   });
+
+  it('makes Recent Gift Searches actionable with View Gifts links and Search Again prefill', () => {
+    apiSpy.getSearchHistory.mockReturnValue(
+      of([
+        {
+          id: 'search-42',
+          userId: 'user-1',
+          preferences: {
+            recipientName: 'Meera',
+            ageGroup: 'young_adults',
+            gender: 'Female',
+            relationship: 'Best Friend',
+            interests: ['Books and Literature'],
+            personality: ['Bookworm'],
+            occasion: 'Birthday',
+            minBudget: 500,
+            maxBudget: 3500,
+          },
+          aiIntelligence: {
+            categories: ['Books'],
+            productTypes: ['fiction'],
+            keywords: ['novel'],
+            considerations: [],
+            reasoning: 'Bookworm picks.',
+          },
+          createdAt: '2026-12-07T00:00:00.000Z',
+        },
+      ])
+    );
+
+    mockAuth.finishAuthAs({ uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' });
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const giftState = TestBed.inject(GiftStateService);
+
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('View Gifts');
+    expect(el.textContent).toContain('Search Again');
+    const viewLink = Array.from(el.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('View Gifts')
+    );
+    expect(viewLink?.getAttribute('href')).toContain('/recommendations?searchId=search-42');
+
+    const searchAgainBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Search Again')
+    );
+    expect(searchAgainBtn).toBeTruthy();
+    searchAgainBtn!.click();
+
+    expect(giftState.prefillPreferences()?.recipientName).toBe('Meera');
+    expect(giftState.prefillPreferences()?.interests).toEqual(['Books and Literature']);
+    expect(navSpy).toHaveBeenCalledWith(['/quiz'], { queryParams: { searchId: 'search-42' } });
+  });
 });

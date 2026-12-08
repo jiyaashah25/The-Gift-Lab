@@ -85,9 +85,16 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="toggleForm()"
-                class="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
-                {{ showForm() ? 'Close Form' : '+ Add Occasion' }}
+                @if (showForm()) {
+                  <span>Close Form</span>
+                } @else {
+                  <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3.75v8.5M3.75 8h8.5" />
+                  </svg>
+                  <span class="sr-only">+{{ ' ' }}</span><span>Add Occasion</span>
+                }
               </button>
               <a
                 routerLink="/dashboard"
@@ -327,11 +334,11 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
         <!-- Filter Bar -->
         @if (!loading() && occasions().length > 0) {
           <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex border border-[#B99B83]/50 bg-[#FFFFFF] p-1">
+            <div class="flex w-full border border-[#B99B83]/50 bg-[#FFFFFF] p-1 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 (click)="statusFilter.set('all')"
-                class="min-h-[38px] rounded-[2px] px-4 py-1.5 text-xs font-medium transition"
+                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'all'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -343,7 +350,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="statusFilter.set('upcoming')"
-                class="min-h-[38px] rounded-[2px] px-4 py-1.5 text-xs font-medium transition"
+                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'upcoming'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -355,7 +362,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="statusFilter.set('past')"
-                class="min-h-[38px] rounded-[2px] px-4 py-1.5 text-xs font-medium transition"
+                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'past'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -414,9 +421,12 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   <button
                     type="button"
                     (click)="showForm.set(true)"
-                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
                   >
-                    + Add Occasion
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                      <path d="M8 3.75v8.5M3.75 8h8.5" />
+                    </svg>
+                    <span class="sr-only">+{{ ' ' }}</span><span>Add Occasion</span>
                   </button>
                   <a
                     routerLink="/quiz"

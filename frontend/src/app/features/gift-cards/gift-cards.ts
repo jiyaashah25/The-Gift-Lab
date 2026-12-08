@@ -324,7 +324,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
                   Card Theme
                 </span>
-                <div class="mt-2 grid grid-cols-2 gap-2.5">
+                <div class="mt-2 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
                   @for (t of themes; track t.value) {
                     <button
                       type="button"

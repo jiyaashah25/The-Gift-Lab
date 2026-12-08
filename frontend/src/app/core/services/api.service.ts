@@ -68,6 +68,14 @@ export class ApiService {
     );
   }
 
+  getSearchHistoryById(id: string): Observable<RecommendationResult> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<RecommendationResult>>(
+        `${this.baseUrl}/gifts/search-history/${encodeURIComponent(id)}`
+      )
+    );
+  }
+
   getWishlist(): Observable<WishlistItem[]> {
     return this.request(this.http.get<ApiSuccessResponse<WishlistItem[]>>(`${this.baseUrl}/wishlist`));
   }

@@ -49,7 +49,7 @@ import { ToastService } from '../../core/services/toast.service';
               />
             </div>
 
-            <dl class="grid grid-cols-2 gap-4 border-t border-[#B99B83]/50 pt-5 text-xs">
+            <dl class="grid grid-cols-1 gap-4 border-t border-[#B99B83]/50 pt-5 text-xs sm:grid-cols-2">
               <div>
                 <dt class="font-medium tracking-[0.14em] text-[#795747] uppercase">Verified Picks</dt>
                 <dd class="mt-1 font-['Fraunces'] text-base text-[#35251F]">
