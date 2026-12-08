@@ -192,6 +192,31 @@ const KEYWORD_RULES = [
     interests: ['Home Decor'],
     category: 'Home Decor',
   },
+  {
+    pattern: /\b(gaming|gamer|joystick|gamepad|console controller|mechanical keyboard)\b/i,
+    interests: ['Gaming', 'Technology and Gadgets'],
+    category: 'Gaming',
+  },
+  {
+    pattern: /\b(yoga|dumbbell|kettlebell|resistance band|skipping rope|foam roller|gym|workout|badminton|racquet|cricket bat)\b/i,
+    interests: ['Fitness and Sports'],
+    category: 'Fitness & Sports',
+  },
+  {
+    pattern: /\b(camera|tripod|ring light|instax|polaroid|gimbal)\b/i,
+    interests: ['Photography', 'Technology and Gadgets'],
+    category: 'Photography',
+  },
+  {
+    pattern: /\b(notebook|journal|diary|planner|fountain pen|gel pen|ballpoint|sketchbook|stationery|highlighter)\b/i,
+    interests: ['Stationery'],
+    category: 'Books & Stationery',
+  },
+  {
+    pattern: /\b(anime|manga|naruto|one piece|funko|figurine|action figure|collectible)\b/i,
+    interests: ['Anime and Pop Culture'],
+    category: 'Anime & Pop Culture',
+  },
 ];
 
 let cacheState = {

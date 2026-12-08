@@ -225,3 +225,24 @@ test('mapShopifyProductToGift exposes discount info and deduplicated multi-image
   );
   assert.equal(soldOut, null);
 });
+
+test('mapShopifyProductToGift admits gaming, fitness, photography, stationery and anime products', () => {
+  const store = SHOPIFY_STORES.find((s) => s.merchant === 'Crossword');
+  const base = {
+    handle: 'sample',
+    variants: [{ price: '999.00', available: true }],
+    images: [{ src: 'https://cdn.shopify.com/s/files/sample.jpg' }],
+  };
+  const cases = [
+    ['Pro Gaming Gamepad', 'Gaming'],
+    ['Cork Yoga Mat 6mm', 'Fitness and Sports'],
+    ['Instax Mini Instant Camera', 'Photography'],
+    ['Hardbound Ruled Notebook', 'Stationery'],
+    ['Naruto Action Figure', 'Anime and Pop Culture'],
+  ];
+  for (const [title, interest] of cases) {
+    const mapped = mapShopifyProductToGift({ ...base, id: title, title }, store, '2026-12-08');
+    assert.ok(mapped, `${title} should be admitted`);
+    assert.ok(mapped.interests.includes(interest), `${title} should include ${interest}`);
+  }
+});
