@@ -129,9 +129,14 @@ export function isProductAvailable(product) {
 
 export function isWithinMaxBudget(product, maxBudget) {
   if (typeof maxBudget !== 'number' || !Number.isFinite(maxBudget) || maxBudget <= 0) {
-    return true;
+    return false;
   }
-  if (typeof product?.price !== 'number' || !Number.isFinite(product.price) || product.price < 0) {
+  if (
+    product?.priceStatus === 'unavailable' ||
+    typeof product?.price !== 'number' ||
+    !Number.isFinite(product.price) ||
+    product.price < 0
+  ) {
     return false;
   }
   return product.price <= maxBudget;
@@ -199,19 +204,111 @@ function normalizeProductImages(rawImages, primaryImageUrl, primaryImageType, ra
   return [...new Set(ordered)].slice(0, 6);
 }
 
+function optionalIdentityValue(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const normalized = String(value).trim();
+  return normalized || null;
+}
+
+function normalizedIdentityToken(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+export function getProductDeduplicationKeys(product) {
+  const keys = [];
+  const add = (prefix, value) => {
+    if (value) keys.push(`${prefix}:${value}`);
+  };
+  const productIdentity =
+    product?.productIdentity && typeof product.productIdentity === 'object'
+      ? product.productIdentity
+      : {};
+
+  add('id', String(product?.id || '').trim().toLowerCase());
+
+  let canonicalUrl = product?._dedupeKey;
+  if (!canonicalUrl && typeof product?.productUrl === 'string') {
+    try {
+      const url = new URL(product.productUrl.trim());
+      canonicalUrl = `${url.hostname.toLowerCase()}${url.pathname.replace(/\/+$/, '')}`;
+    } catch {
+      canonicalUrl = '';
+    }
+  }
+  add('url', String(canonicalUrl || '').trim().toLowerCase());
+
+  const canonicalProductId = optionalIdentityValue(product?.canonicalProductId);
+  add('canonical-product', canonicalProductId?.toLowerCase());
+
+  const gtin = optionalIdentityValue(
+    product?.gtin ||
+      product?.ean ||
+      product?.upc ||
+      productIdentity.gtin ||
+      productIdentity.ean ||
+      productIdentity.upc
+  );
+  const normalizedGtin = gtin?.replace(/\D/g, '');
+  if (normalizedGtin && [8, 12, 13, 14].includes(normalizedGtin.length)) {
+    add('gtin', normalizedGtin);
+  }
+
+  const merchant = normalizedIdentityToken(product?.merchant);
+  if (merchant) {
+    for (const identifier of [product?.marketplaceId, product?.sourceProductId]) {
+      const marketplaceId = optionalIdentityValue(identifier);
+      if (marketplaceId) add('marketplace-id', `${merchant}:${marketplaceId.toLowerCase()}`);
+    }
+  }
+
+  const brand = normalizedIdentityToken(product?.brand || productIdentity.brand);
+  const model = normalizedIdentityToken(product?.model || productIdentity.model || product?.mpn || productIdentity.mpn);
+  if (brand && model) add('brand-model', `${brand}:${model}`);
+  const sku = normalizedIdentityToken(product?.sku || productIdentity.sku);
+  if (brand && sku) add('brand-sku', `${brand}:${sku}`);
+
+  add('title', normalizedIdentityToken(product?.title));
+  return [...new Set(keys)];
+}
+
 export function normalizeProduct(raw) {
-  if (!raw || !raw.title || !isValidMerchantUrl(raw.productUrl)) {
+  if (!raw) {
     return null;
   }
+  const title = String(raw.title || '').trim();
+  if (!title || !isValidMerchantUrl(raw.productUrl)) return null;
 
   const cleanUrl = new URL(raw.productUrl.trim());
   const canonicalKey = `${cleanUrl.hostname.toLowerCase()}${cleanUrl.pathname.replace(/\/+$/, '')}`;
   const { imageUrl, imageType } = normalizeImageUrl(raw.imageUrl, raw.imageType);
   const images = normalizeProductImages(raw.images, imageUrl, imageType, raw.secondaryImageUrl);
+  const productIdentity =
+    raw.productIdentity && typeof raw.productIdentity === 'object' && !Array.isArray(raw.productIdentity)
+      ? { ...raw.productIdentity }
+      : null;
+  const identityFields = {
+    marketplaceId: optionalIdentityValue(raw.marketplaceId),
+    sourceProductId: optionalIdentityValue(raw.sourceProductId),
+    canonicalProductId: optionalIdentityValue(raw.canonicalProductId),
+    brand: optionalIdentityValue(raw.brand || productIdentity?.brand),
+    model: optionalIdentityValue(raw.model || productIdentity?.model),
+    gtin: optionalIdentityValue(raw.gtin || productIdentity?.gtin),
+    ean: optionalIdentityValue(raw.ean || productIdentity?.ean),
+    upc: optionalIdentityValue(raw.upc || productIdentity?.upc),
+    sku: optionalIdentityValue(raw.sku || productIdentity?.sku),
+    mpn: optionalIdentityValue(raw.mpn || productIdentity?.mpn),
+  };
+  const availableIdentityFields = Object.fromEntries(
+    Object.entries(identityFields).filter(([, value]) => value !== null)
+  );
 
   return {
     id: String(raw.id || canonicalKey),
-    title: String(raw.title).trim(),
+    title,
     description: String(raw.description || '').trim(),
     imageUrl,
     imageType,
@@ -222,15 +319,19 @@ export function normalizeProduct(raw) {
       typeof raw.discountPercent === 'number' && Number.isFinite(raw.discountPercent) ? raw.discountPercent : null,
     secondaryImageUrl: images[1] || null,
     images,
-    priceStatus: raw.priceStatus || (typeof raw.price === 'number' ? 'verified' : 'unavailable'),
+    priceStatus: raw.priceStatus || (typeof raw.price === 'number' ? 'indicative' : 'unavailable'),
     currency: raw.currency || 'INR',
     merchant: raw.merchant || inferMerchantFromUrl(raw.productUrl),
     productUrl: raw.productUrl.trim(),
     category: String(raw.category || 'Gift').trim(),
+    ...availableIdentityFields,
+    ...(productIdentity ? { productIdentity } : {}),
     interests: Array.isArray(raw.interests) ? raw.interests : [],
+    genderTags: Array.isArray(raw.genderTags) ? raw.genderTags : [],
     personalityTags: Array.isArray(raw.personalityTags) ? raw.personalityTags : [],
     occasionTags: Array.isArray(raw.occasionTags) ? raw.occasionTags : [],
     relationshipTags: Array.isArray(raw.relationshipTags) ? raw.relationshipTags : [],
+    giftingIntentTags: Array.isArray(raw.giftingIntentTags) ? raw.giftingIntentTags : [],
     minAge: typeof raw.minAge === 'number' ? raw.minAge : 0,
     maxAge: typeof raw.maxAge === 'number' ? raw.maxAge : 120,
     availability: normalizeAvailability(raw.availability, raw.inStock),
@@ -241,9 +342,7 @@ export function normalizeProduct(raw) {
 }
 
 export function normalizeAndFilterProducts(rawProducts, maxBudget) {
-  const seenIds = new Set();
   const seenKeys = new Set();
-  const seenTitles = new Set();
   const result = [];
   const excludedCounts = {
     invalidLink: 0,
@@ -272,16 +371,13 @@ export function normalizeAndFilterProducts(rawProducts, maxBudget) {
       continue;
     }
 
-    const idKey = normalized.id.toLowerCase();
-    const titleKey = normalized.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (seenIds.has(idKey) || seenKeys.has(normalized._dedupeKey) || seenTitles.has(titleKey)) {
+    const dedupeKeys = getProductDeduplicationKeys(normalized);
+    if (dedupeKeys.some((key) => seenKeys.has(key))) {
       excludedCounts.duplicate += 1;
       continue;
     }
 
-    seenIds.add(idKey);
-    seenKeys.add(normalized._dedupeKey);
-    seenTitles.add(titleKey);
+    dedupeKeys.forEach((key) => seenKeys.add(key));
 
     const { _dedupeKey, ...cleanProduct } = normalized;
     result.push(cleanProduct);

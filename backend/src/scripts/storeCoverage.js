@@ -9,15 +9,12 @@ import { SHOPIFY_STORES, mapShopifyProductToGift } from '../services/products/sh
 
 // Unverified guesses. A store only counts if its public /products.json responds.
 const CANDIDATES = [
-    { merchant: 'Nestasia', baseUrl: 'https://www.nestasia.com', fallbackInterests: ['Home Decor'], fallbackCategory: 'Home Decor' },
-    { merchant: 'The Wishing Chair', baseUrl: 'https://thewishingchair.in', fallbackInterests: ['Home Decor'], fallbackCategory: 'Home Decor' },
-    { merchant: 'Zouk', baseUrl: 'https://zouk.co.in', fallbackInterests: ['Fashion and Accessories'], fallbackCategory: 'Fashion & Accessories' },
-    { merchant: 'Redwolf', baseUrl: 'https://www.redwolf.in', fallbackInterests: ['Anime and Pop Culture'], fallbackCategory: 'Anime & Pop Culture' },
+    { merchant: 'Nestasia', baseUrl: 'https://www.nestasia.com' },
+    { merchant: 'The Wishing Chair', baseUrl: 'https://thewishingchair.in' },
+    { merchant: 'Zouk', baseUrl: 'https://zouk.co.in' },
+    { merchant: 'Redwolf', baseUrl: 'https://www.redwolf.in' },
 ].map((c) => ({
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: [],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend'],
     ...c,
 }));
 

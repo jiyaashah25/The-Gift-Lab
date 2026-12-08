@@ -6,7 +6,7 @@ import {
   interpretGiftPreferences,
 } from '../src/services/gemini/geminiService.js';
 
-test('deterministic fallback adds romantic search terms for romantic partner relationships only', async () => {
+test('deterministic fallback combines relationship and occasion intent terms', async () => {
   const originalApiKey = env.gemini.apiKey;
   env.gemini.apiKey = '';
   clearGeminiCache();
@@ -37,7 +37,7 @@ test('deterministic fallback adds romantic search terms for romantic partner rel
 
       assert.equal(aiStatus.provider, 'deterministic-fallback');
       assert.ok(intelligence.keywordsByInterest.Photography.includes('romantic photography'));
-      assert.ok(intelligence.keywordsByInterest.Photography.includes('keepsake photography'));
+      assert.ok(intelligence.keywordsByInterest.Photography.includes('personalized photography'));
     }
 
     const { intelligence } = await interpretGiftPreferences({
@@ -45,7 +45,7 @@ test('deterministic fallback adds romantic search terms for romantic partner rel
       relationship: 'Boss',
     });
     assert.equal(intelligence.keywords.includes('romantic photography'), false);
-    assert.equal(intelligence.keywords.includes('keepsake photography'), false);
+    assert.ok(intelligence.keywords.includes('thoughtful photography'));
   } finally {
     env.gemini.apiKey = originalApiKey;
     clearGeminiCache();

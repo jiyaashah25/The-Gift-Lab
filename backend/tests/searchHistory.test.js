@@ -49,7 +49,7 @@ test('findOwnedSearchById returns exact persisted recommendations for owning UID
     lastVerifiedAt: '2026-12-01T00:00:00.000Z',
     source: 'curated',
     matchScore: 95,
-    scoreBreakdown: { interest: 100, personality: 90, occasion: 100, budget: 90 },
+    scoreBreakdown: { interest: 100, personality: 90, context: 100, budget: 90 },
     matchExplanation: 'Strong match for Technology and Gadgets.',
     matchedInterests: ['Technology and Gadgets'],
     primaryInterest: 'Technology and Gadgets',
@@ -159,5 +159,115 @@ test('buildSavedRecommendationResult hydrates legacy preview-only records withou
   assert.equal(result.recommendations[0].title, curatedSample.title);
   assert.equal(result.recommendations[0].description, curatedSample.description);
   assert.equal(result.recommendations[0].productUrl, curatedSample.productUrl);
+  assert.equal(result.recommendations[0].scoreBreakdown.context, 80);
   assert.equal(result.groupedRecommendations.length, 1);
+});
+
+test('legacy saved previews do not inherit quiz interests without product metadata', () => {
+  const result = buildSavedRecommendationResult('legacy-unmatched', {
+    preferences: {
+      interests: ['Books and Literature'],
+      minBudget: 0,
+      maxBudget: 2000,
+    },
+    recommendationsPreview: [
+      {
+        id: 'not-in-curated-catalogue',
+        title: 'Archived Product',
+        price: 500,
+        productUrl: 'https://www.amazon.in/dp/B000GAWSDG',
+      },
+    ],
+  });
+
+  assert.deepEqual(result.recommendations[0].interests, []);
+  assert.deepEqual(result.recommendations[0].matchedInterests, []);
+});
+
+test('saved recommendations map legacy occasion scores to context in flat and grouped results', () => {
+  const savedProduct = {
+    id: 'legacy-score-product',
+    title: 'Archived recommendation',
+    interests: ['Books and Literature'],
+    scoreBreakdown: {
+      interest: 90,
+      personality: 75,
+      occasion: 88,
+      budget: 65,
+    },
+  };
+  const result = buildSavedRecommendationResult('legacy-score-shape', {
+    preferences: {
+      interests: ['Books and Literature'],
+      minBudget: 0,
+      maxBudget: 2000,
+    },
+    recommendations: [savedProduct],
+    groupedRecommendations: [
+      { interest: 'Books and Literature', items: [savedProduct], count: 1 },
+    ],
+  });
+  const expected = {
+    interest: 90,
+    personality: 75,
+    context: 88,
+    budget: 65,
+  };
+
+  assert.deepEqual(result.recommendations[0].scoreBreakdown, expected);
+  assert.deepEqual(result.groupedRecommendations[0].items[0].scoreBreakdown, expected);
+});
+
+test('saved recommendations preserve the new context score over any legacy occasion field', () => {
+  const result = buildSavedRecommendationResult('new-score-shape', {
+    recommendations: [
+      {
+        id: 'new-score-product',
+        title: 'Current recommendation',
+        scoreBreakdown: {
+          interest: 95,
+          personality: 80,
+          context: 82,
+          occasion: 20,
+          budget: 70,
+        },
+      },
+    ],
+  });
+
+  assert.deepEqual(result.recommendations[0].scoreBreakdown, {
+    interest: 95,
+    personality: 80,
+    context: 82,
+    budget: 70,
+  });
+});
+
+test('saved recommendations default missing score breakdown fields safely', () => {
+  const result = buildSavedRecommendationResult('incomplete-score-shape', {
+    recommendations: [
+      {
+        id: 'partial-score-product',
+        title: 'Partially scored recommendation',
+        scoreBreakdown: { interest: 60 },
+      },
+      {
+        id: 'missing-score-product',
+        title: 'Unscored recommendation',
+      },
+    ],
+  });
+
+  assert.deepEqual(result.recommendations[0].scoreBreakdown, {
+    interest: 60,
+    personality: 0,
+    context: 0,
+    budget: 0,
+  });
+  assert.deepEqual(result.recommendations[1].scoreBreakdown, {
+    interest: 0,
+    personality: 0,
+    context: 0,
+    budget: 0,
+  });
 });

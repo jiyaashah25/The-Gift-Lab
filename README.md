@@ -17,9 +17,9 @@ Node.js + Express Backend (Render)
    ├─ Product Discovery Service
    │     ├─ Shopify Storefront Feed Adapter (free live feeds, 15-min TTL cache)
    │     ├─ Flipkart Affiliate Adapter (optional credentials)
-   │     └─ Verified Firestore Curated Catalogue (per-interest fallback, 61 seeded items)
+   │     └─ Verified Firestore Curated Catalogue (per-interest fallback, 127 curated catalogue products)
    ├─ Product Normalization, Host Allowlist, Deduplication & Budget Filtering
-   └─ Custom Weighted Matching Engine (40% Interest / 25% Personality / 20% Occasion / 15% Budget)
+   └─ Contextual Matching Engine (35% Interest / 15% Personality / 40% Relationship + Occasion / 10% Budget)
 ```
 
 > **AI & Product Integrity Rule:** Gemini generates search categories, product types, keywords, and reasoning only. It never invents fictional products, prices, illustrations, or links. All product cards display genuine product photography (`placeholder.svg` neutral fallback when unavailable) and link directly to verified merchant product listings.
@@ -59,7 +59,7 @@ TheGiftLab/
 │  │  ├─ gemini/                 # Structured JSON preference interpreter
 │  │  ├─ products/               # shopifyStorefrontAdapter, flipkartAdapter,
 │  │  │                          # firestoreCatalogueService, curatedCatalogueData, productNormalizer
-│  │  ├─ matching/               # 40/25/20/15 weighted scoring engine
+│  │  ├─ matching/               # Contextual intent mapping and relevance-scored matching
 │  │  └─ reminders/              # Scheduled occasion reminder dispatcher
 │  ├─ src/controllers/           # Route controllers
 │  ├─ src/routes/                # Express route modules

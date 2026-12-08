@@ -14,12 +14,13 @@ test('mapShopifyProductToGift converts Shopify JSON into verified marketplace pr
   const mapped = mapShopifyProductToGift(
     {
       id: 987654,
+      vendor: 'Chumbak',
       title: 'Chumbak Hibiscus Enamel Tea Kettle',
       handle: 'hibiscus-enamel-tea-kettle',
       product_type: 'Kitchen & Tea',
-      tags: ['Tea', 'Home Decor', 'Gift'],
+      tags: ['Tea', 'Gift'],
       body_html: '<p>Handcrafted <strong>floral kettle</strong> for chai lovers.</p>',
-      variants: [{ price: '2499.00', available: true }],
+      variants: [{ price: '2499.00', available: true, sku: 'CHK-KETTLE-1', barcode: '8901234567890' }],
       images: [{ src: 'http://cdn.shopify.com/s/files/sample-kettle.jpg' }],
     },
     sampleStoreConfig,
@@ -30,6 +31,11 @@ test('mapShopifyProductToGift converts Shopify JSON into verified marketplace pr
   assert.equal(mapped.merchant, 'Chumbak');
   assert.equal(mapped.price, 2499);
   assert.equal(mapped.priceStatus, 'verified');
+  assert.equal(mapped.marketplaceId, 987654);
+  assert.equal(mapped.sourceProductId, 987654);
+  assert.equal(mapped.brand, 'Chumbak');
+  assert.equal(mapped.sku, 'CHK-KETTLE-1');
+  assert.equal(mapped.gtin, '8901234567890');
   assert.equal(mapped.imageType, 'marketplace');
   assert.equal(mapped.imageUrl, 'https://cdn.shopify.com/s/files/sample-kettle.jpg');
   assert.equal(mapped.productUrl, 'https://www.chumbak.com/products/hibiscus-enamel-tea-kettle');
@@ -37,6 +43,7 @@ test('mapShopifyProductToGift converts Shopify JSON into verified marketplace pr
   assert.deepEqual(mapped.genderTags, []);
   assert.equal(mapped.description, 'Handcrafted floral kettle for chai lovers.');
   assert.ok(normalizeProduct(mapped));
+  assert.equal(mapped.interests.includes('Home Decor'), false);
 });
 
 test('mapShopifyProductToGift infers gender tags from explicit Shopify listing metadata', () => {
@@ -293,7 +300,7 @@ test('per-store exclusions drop straps and size-dependent apparel, and Ant Espor
   assert.ok(mouse && mouse.interests.includes('Gaming'));
 });
 
-test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utilitarian tech tags align cleanly', () => {
+test('Shopify tags reflect product metadata rather than store-wide recipient, occasion, or personality defaults', () => {
   const base = {
     handle: 'sample-item',
     variants: [{ price: '1499.00', available: true }],
@@ -310,6 +317,10 @@ test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utili
   assert.ok(necklace);
   assert.deepEqual(necklace.genderTags, ['female']);
   assert.equal(necklace.relationshipTags.includes('Boyfriend'), false);
+  assert.deepEqual(necklace.occasionTags, []);
+  assert.equal(necklace.personalityTags.includes('Romantic'), false);
+  assert.ok(necklace.giftingIntentTags.includes('romantic'));
+  assert.ok(necklace.giftingIntentTags.includes('meaningful jewellery'));
 
   const anklets = mapShopifyProductToGift(
     { ...base, id: 102, handle: 'silver-anklets', title: 'Sterling Silver Charm Anklets', product_type: 'Anklet', tags: ['Silver'] },
@@ -318,6 +329,7 @@ test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utili
   assert.ok(anklets);
   assert.deepEqual(anklets.genderTags, ['female']);
   assert.equal(anklets.relationshipTags.includes('Boyfriend'), false);
+  assert.deepEqual(anklets.occasionTags, []);
 
   const mensBracelet = mapShopifyProductToGift(
     { ...base, id: 103, handle: 'ixia-mens-bracelet', title: 'IXIA by GIVA Pitch Black Bracelet For Men', product_type: 'Bracelet', tags: ['Men'] },
@@ -325,8 +337,17 @@ test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utili
   );
   assert.ok(mensBracelet);
   assert.deepEqual(mensBracelet.genderTags, ['male']);
-  assert.equal(mensBracelet.relationshipTags.includes('Boyfriend'), true);
-  assert.equal(mensBracelet.personalityTags.includes('Romantic'), true);
+  assert.equal(mensBracelet.relationshipTags.includes('Boyfriend'), false);
+  assert.equal(mensBracelet.giftingIntentTags.includes('romantic'), false);
+  assert.equal(mensBracelet.giftingIntentTags.includes('meaningful jewellery'), false);
+
+  const personalizedBracelet = mapShopifyProductToGift(
+    { ...base, id: 107, handle: 'engraved-mens-bracelet', title: 'Personalized Engraved Bracelet For Men', product_type: 'Bracelet', tags: ['Men'] },
+    giva
+  );
+  assert.ok(personalizedBracelet);
+  assert.ok(personalizedBracelet.giftingIntentTags.includes('personalized'));
+  assert.ok(personalizedBracelet.giftingIntentTags.includes('meaningful jewellery'));
 
   const powerBank = mapShopifyProductToGift(
     { ...base, id: 104, handle: 'energyshroom-power-bank', title: 'boAt Energyshroom 10000mAh Power Bank', product_type: 'Power Bank' },
@@ -335,12 +356,40 @@ test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utili
   assert.ok(powerBank);
   assert.equal(powerBank.relationshipTags.includes('Boyfriend'), false);
   assert.equal(powerBank.personalityTags.includes('Romantic'), false);
+  assert.equal(powerBank.giftingIntentTags.includes('romantic'), false);
 
   const perfume = mapShopifyProductToGift(
     { ...base, id: 105, handle: 'noir-edp-perfume', title: 'Snitch Noir Eau De Parfum Perfume', product_type: 'Fragrance' },
     snitch
   );
   assert.ok(perfume);
-  assert.equal(perfume.relationshipTags.includes('Boyfriend'), true);
-  assert.equal(perfume.personalityTags.includes('Romantic'), true);
+  assert.equal(perfume.relationshipTags.includes('Boyfriend'), false);
+  assert.equal(perfume.personalityTags.includes('Romantic'), false);
+  assert.equal(perfume.giftingIntentTags.includes('romantic'), false);
+
+  const chumbak = SHOPIFY_STORES.find((s) => s.merchant === 'Chumbak');
+  const genericMug = mapShopifyProductToGift(
+    { ...base, id: 106, handle: 'ceramic-mug', title: 'Ceramic Coffee Mug', product_type: 'Drinkware', tags: ['Ceramic'] },
+    chumbak
+  );
+  assert.ok(genericMug);
+  assert.deepEqual(genericMug.relationshipTags, []);
+  assert.deepEqual(genericMug.personalityTags, []);
+  assert.deepEqual(genericMug.occasionTags, []);
+
+  assert.equal(
+    mapShopifyProductToGift(
+      {
+        ...base,
+        id: 108,
+        handle: 'unclassified-item',
+        title: 'Unclassified Product',
+        product_type: 'Miscellaneous',
+        tags: [],
+        body_html: '<p>A product without a gift category.</p>',
+      },
+      giva
+    ),
+    null
+  );
 });

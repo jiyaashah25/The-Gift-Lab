@@ -7,10 +7,15 @@ import {
   matchProductToSingleInterest,
 } from '../matching/matchingEngine.js';
 
-export async function discoverProducts(intelligence, preferences) {
-  const [flipkartRes, shopifyRes] = await Promise.all([
-    searchFlipkartProducts(intelligence, preferences),
-    searchShopifyStorefrontProducts(intelligence, preferences),
+export async function discoverProducts(intelligence, preferences, {
+  flipkartSearcher = searchFlipkartProducts,
+  shopifySearcher = searchShopifyStorefrontProducts,
+  curatedProductLoader = getCuratedProducts,
+} = {}) {
+  const [flipkartRes, shopifyRes, curatedRes] = await Promise.all([
+    flipkartSearcher(intelligence, preferences),
+    shopifySearcher(intelligence, preferences),
+    curatedProductLoader(),
   ]);
 
   const liveProducts = [
@@ -31,14 +36,6 @@ export async function discoverProducts(intelligence, preferences) {
         return matchesForInterest.length < 4;
       });
 
-  let curatedRes = { products: [], sourceName: null };
-  let usedCuratedFallback = false;
-
-  if (needsCurated) {
-    curatedRes = await getCuratedProducts();
-    usedCuratedFallback = true;
-  }
-
   // Prioritize candidates aligning with Gemini keywords & productTypes while keeping live products ahead on ties
   const curatedPrioritized = [...curatedRes.products].sort(
     (a, b) =>
@@ -56,7 +53,7 @@ export async function discoverProducts(intelligence, preferences) {
     products: normalized,
     discoveryMeta: {
       providers: [flipkartRes.status, shopifyRes.status],
-      curatedFallbackUsed: usedCuratedFallback,
+      curatedFallbackUsed: needsCurated && curatedRes.products.length > 0,
       curatedSource: curatedRes.sourceName,
       totalCandidateCount: normalized.length,
       aiMatchedCandidateCount,

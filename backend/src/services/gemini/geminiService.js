@@ -1,6 +1,10 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { env, isGeminiConfigured } from '../../config/env.js';
+import {
+  getOccasionGiftingIntents,
+  getRelationshipGiftingIntents,
+} from '../matching/giftingIntent.js';
 
 const geminiOutputSchema = z.object({
   categories: z.array(z.string().min(1)).min(1),
@@ -133,13 +137,26 @@ function isRomanticPartnerRelationship(relationship) {
 function buildDeterministicFallback(preferences, reason) {
   const keywordsByInterest = {};
   const allKeywords = [];
-  const romanticPartner = isRomanticPartnerRelationship(preferences.relationship);
+  const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
+  const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
+  const sharedIntents = relationshipIntents.filter((intent) => occasionIntents.includes(intent));
+  const contextualIntents = [
+    ...new Set([...sharedIntents, ...relationshipIntents, ...occasionIntents]),
+  ]
+    .filter((intent) => intent !== 'interest based')
+    .slice(0, 4);
 
   for (const interest of preferences.interests) {
     const clean = interest.toLowerCase();
     const interestTerms = [clean, `${clean} gift`];
-    if (romanticPartner) {
-      interestTerms.push(`romantic ${clean}`, `keepsake ${clean}`);
+    for (const intent of contextualIntents) {
+      if (
+        intent === 'meaningful jewellery' &&
+        !/\b(?:jewellery|jewelry|fashion|accessories)\b/i.test(clean)
+      ) {
+        continue;
+      }
+      interestTerms.push(`${intent} ${clean}`);
     }
     if (preferences.personality.length > 0) {
       interestTerms.push(`${preferences.personality[0].toLowerCase()} ${clean}`);
