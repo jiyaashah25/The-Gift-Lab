@@ -252,4 +252,39 @@ describe('GiftQuizComponent', () => {
     expect(component.form.controls.age.value).toBeNull();
     expect(component.briefAgeGroup()).toBe('Teens');
   });
+
+  it('hides opposite-gender relationships when Female or Male is selected and clears conflicting relationship selection', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    // Selecting Female hides all male-specific relationships while keeping female & neutral ones
+    component.selectGender('Female');
+    fixture.detectChanges();
+    const femaleVisible = component.filteredRelationshipGroups().flatMap((g) => g.options);
+    for (const maleRel of ['Father', 'Brother', 'Son', 'Husband', 'Boyfriend', 'Grandfather', 'Uncle', 'Male Cousin', 'Nephew', 'Male Friend']) {
+      expect(femaleVisible).not.toContain(maleRel);
+    }
+    expect(femaleVisible).toContain('Mother');
+    expect(femaleVisible).toContain('Sister');
+    expect(femaleVisible).toContain('Best Friend');
+
+    // Selecting Male hides all female-specific relationships while keeping male & neutral ones
+    component.selectGender('Male');
+    fixture.detectChanges();
+    const maleVisible = component.filteredRelationshipGroups().flatMap((g) => g.options);
+    for (const femaleRel of ['Mother', 'Sister', 'Daughter', 'Wife', 'Girlfriend', 'Grandmother', 'Aunt', 'Female Cousin', 'Niece', 'Female Friend']) {
+      expect(maleVisible).not.toContain(femaleRel);
+    }
+    expect(maleVisible).toContain('Father');
+    expect(maleVisible).toContain('Brother');
+    expect(maleVisible).toContain('Best Friend');
+
+    // Selecting Brother as Male and switching to Female clears the incompatible relationship
+    component.selectRelationship('Brother');
+    expect(component.formValues().relationship).toBe('Brother');
+    component.selectGender('Female');
+    fixture.detectChanges();
+    expect(component.formValues().relationship).toBeNull();
+  });
 });

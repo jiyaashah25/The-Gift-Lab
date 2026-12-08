@@ -12,6 +12,10 @@ export class ToastService {
   readonly toasts = signal<ToastMessage[]>([]);
 
   show(text: string, type: 'success' | 'error' | 'info' = 'info', durationMs = 4500): void {
+    const existing = this.toasts().find((t) => t.type === type && t.text === text);
+    if (existing) {
+      return;
+    }
     const id = this.nextId++;
     this.toasts.update((list) => [...list, { id, type, text }]);
     if (durationMs > 0) {
