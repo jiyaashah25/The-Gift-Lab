@@ -34,8 +34,29 @@ test('mapShopifyProductToGift converts Shopify JSON into verified marketplace pr
   assert.equal(mapped.imageUrl, 'https://cdn.shopify.com/s/files/sample-kettle.jpg');
   assert.equal(mapped.productUrl, 'https://www.chumbak.com/products/hibiscus-enamel-tea-kettle');
   assert.ok(mapped.interests.includes('Coffee and Tea'));
+  assert.deepEqual(mapped.genderTags, []);
   assert.equal(mapped.description, 'Handcrafted floral kettle for chai lovers.');
   assert.ok(normalizeProduct(mapped));
+});
+
+test('mapShopifyProductToGift infers gender tags from explicit Shopify listing metadata', () => {
+  const giva = SHOPIFY_STORES.find((store) => store.merchant === 'GIVA');
+  const mapped = mapShopifyProductToGift(
+    {
+      id: 987655,
+      title: 'Silver Bloom Pearl Anklet',
+      handle: 'silver-bloom-pearl-anklet',
+      product_type: 'Anklets',
+      tags: ['Women', 'Pearl'],
+      body_html: '<p>925 sterling silver anklet with pearl accents.</p>',
+      variants: [{ price: '1999.00', available: true }],
+      images: [{ src: 'https://cdn.shopify.com/s/files/sample-anklet.jpg' }],
+    },
+    giva,
+    '2026-12-07'
+  );
+
+  assert.deepEqual(mapped.genderTags, ['female']);
 });
 
 test('mapShopifyProductToGift filters out promo bundles, gift cards, and imageless products', () => {

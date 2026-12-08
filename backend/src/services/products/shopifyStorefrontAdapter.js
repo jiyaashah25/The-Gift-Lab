@@ -310,6 +310,21 @@ function classifyProduct(raw, storeConfig) {
   };
 }
 
+function inferGenderTags(raw) {
+  const rawTags = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
+  const signalText = `${raw?.title || ''} ${raw?.product_type || ''} ${rawTags}`.toLowerCase();
+
+  if (/\b(?:unisex|gender-neutral|all genders)\b/.test(signalText)) {
+    return ['unisex'];
+  }
+
+  const femaleSpecific = /\b(?:women(?:'s)?|womens|woman(?:'s)?|ladies|female|girls|for her)\b/.test(signalText);
+  const maleSpecific = /\b(?:men(?:'s)?|mens|man(?:'s)?|male|boys|for him)\b/.test(signalText);
+  if (femaleSpecific && !maleSpecific) return ['female'];
+  if (maleSpecific && !femaleSpecific) return ['male'];
+  return [];
+}
+
 export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().toISOString().slice(0, 10)) {
   if (!raw || !raw.title || !raw.handle) return null;
 
@@ -358,6 +373,7 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     description: cleanDesc || `Live ${storeConfig.merchant} storefront listing.`,
     category: classification.category,
     interests: classification.interests,
+    genderTags: inferGenderTags(raw),
     personalityTags: storeConfig.defaultPersonalityTags,
     occasionTags: storeConfig.defaultOccasionTags,
     relationshipTags: storeConfig.defaultRelationshipTags,

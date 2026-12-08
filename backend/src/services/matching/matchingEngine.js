@@ -221,7 +221,10 @@ const RELATIONSHIP_PROFILE_MAP = {
   girlfriend: { tags: ['girlfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'sentimental', 'trendy', 'creative', 'beauty enthusiast'] },
   boyfriend: { tags: ['boyfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'tech-savvy', 'gamer', 'trendy', 'adventurous'] },
   'fiancé / fiancée': { tags: ['fiancé / fiancée', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
-  partner: { tags: ['partner', 'partner / spouse', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'practical'] },
+  partner: {
+    tags: ['partner', 'partner / spouse', 'wife', 'husband', 'girlfriend', 'boyfriend', 'fiancé / fiancée'],
+    tones: ['romantic', 'sentimental', 'practical'],
+  },
   'partner / spouse': { tags: ['partner / spouse', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
   'best friend': { tags: ['best friend', 'close friend', 'friend'], tones: ['playful', 'sentimental', 'trendy', 'creative', 'experience-seeker'] },
   'close friend': { tags: ['close friend', 'best friend', 'friend'], tones: ['sentimental', 'playful', 'creative', 'practical'] },
@@ -483,6 +486,58 @@ function computeSoftGenderSignal(product, gender) {
   return 50;
 }
 
+function hasExplicitGenderMismatch(product, gender) {
+  const normalized = String(gender || '').trim().toLowerCase();
+  if (normalized !== 'male' && normalized !== 'female') {
+    return false;
+  }
+
+  const genderTags = normalizeTokens(product.genderTags || []);
+  if (genderTags.includes('unisex') || genderTags.includes(normalized)) {
+    return false;
+  }
+
+  const oppositeGender = normalized === 'male' ? 'female' : 'male';
+  if (genderTags.includes(oppositeGender)) {
+    return true;
+  }
+
+  const title = String(product.title || '').toLowerCase();
+  if (/\b(?:unisex|gender-neutral|all genders)\b/.test(title)) {
+    return false;
+  }
+  const isFemaleSpecific =
+    /\b(?:mangalsutra|anklet|women(?:'s)?|womens|woman(?:'s)?|ladies|for her)\b/.test(title);
+  const isMaleSpecific =
+    /\b(?:men(?:'s)?|mens|gentlemen|for him)\b/.test(title);
+
+  return normalized === 'male'
+    ? isFemaleSpecific && !isMaleSpecific
+    : isMaleSpecific && !isFemaleSpecific;
+}
+
+function hasValentinePartnerFit(product, preferences) {
+  const occasion = String(preferences.occasion || '').trim().toLowerCase();
+  const relationship = String(preferences.relationship || '').trim().toLowerCase();
+  const romanticRelationships = new Set([
+    'partner',
+    'girlfriend',
+    'boyfriend',
+    'wife',
+    'husband',
+    'fiancé / fiancée',
+  ]);
+
+  if (occasion !== "valentine's day" || !romanticRelationships.has(relationship)) {
+    return true;
+  }
+
+  const occasionTags = normalizeTokens(product.occasionTags || []);
+  const occasionFits = occasionTags.some((tag) => tag === "valentine's day" || tag === 'anniversary');
+  const relationshipFits = computeRelationshipAffinity(product, preferences.relationship) >= 80;
+  return occasionFits && relationshipFits;
+}
+
 function buildMatchExplanation(product, preferences, matchedInterests, relationshipAffinity) {
   const reasons = [];
 
@@ -545,6 +600,15 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     }
 
     if (!isWithinMaxBudget(product, preferences.maxBudget)) {
+      continue;
+    }
+
+    // Keep gender as a soft preference unless the product is explicitly gender-specific.
+    if (hasExplicitGenderMismatch(product, preferences.gender)) {
+      continue;
+    }
+
+    if (!hasValentinePartnerFit(product, preferences)) {
       continue;
     }
 
