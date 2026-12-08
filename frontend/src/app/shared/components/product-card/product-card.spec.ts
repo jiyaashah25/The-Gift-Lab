@@ -114,4 +114,18 @@ describe('ProductCardComponent multi-image carousel', () => {
     expect(el.querySelectorAll('[role="tablist"] button').length).toBe(0);
     expect(el.querySelector('button[aria-label="Next product image"]')).toBeNull();
   });
+
+  it('labels products priced below the preferred minimum as budget-friendly alternatives', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', buildProduct({ price: 499 }));
+    fixture.componentRef.setInput('minBudget', 500);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Budget-friendly alternative');
+
+    fixture.componentRef.setInput('product', buildProduct({ price: 500 }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Budget-friendly alternative');
+  });
 });

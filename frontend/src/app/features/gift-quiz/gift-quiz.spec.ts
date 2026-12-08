@@ -176,6 +176,17 @@ describe('GiftQuizComponent', () => {
     expect(component.currentStep()).toBe(2);
   });
 
+  it('explains that the preferred minimum is flexible and the maximum is enforced', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    fixture.componentInstance.currentStep.set(4);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Set your preferred budget (INR)');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Your maximum budget is strictly enforced. We may also suggest more affordable alternatives.'
+    );
+  });
+
   it('removes selection caps, supports Select All / Clear All, search, and keeps options unclipped without scrollboxes', () => {
     const fixture = TestBed.createComponent(GiftQuizComponent);
     const component = fixture.componentInstance;

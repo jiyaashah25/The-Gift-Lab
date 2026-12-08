@@ -641,10 +641,10 @@ interface PersonalityGroup {
                   @if (currentStep() === 4) {
                     <div>
                       <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
-                        Set your budget range (INR)
+                        Set your preferred budget (INR)
                       </h2>
                       <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
-                        Products exceeding your maximum budget are strictly filtered out.
+                        Your maximum budget is strictly enforced. We may also suggest more affordable alternatives.
                       </p>
 
                       <div class="mt-5 flex flex-wrap gap-2">

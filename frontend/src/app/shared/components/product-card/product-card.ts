@@ -159,6 +159,11 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           >
             {{ product().priceStatus === 'verified' ? 'Verified live price' : 'Indicative price' }}
           </span>
+          @if (isBudgetFriendlyAlternative()) {
+            <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-[10px] font-medium text-[#35251F]">
+              Budget-friendly alternative
+            </span>
+          }
         </div>
 
         <p class="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#795747]">
@@ -244,6 +249,7 @@ export class ProductCardComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly product = input.required<RecommendedProduct>();
+  readonly minBudget = input<number | null>(null);
   readonly saved = input(false);
   readonly saving = input(false);
   readonly hoverIntervalMs = input(1500);
@@ -255,6 +261,12 @@ export class ProductCardComponent {
   readonly failedImageUrls = signal<Set<string>>(new Set());
   readonly activeIndex = signal(0);
   readonly isHovered = signal(false);
+
+  readonly isBudgetFriendlyAlternative = computed(() => {
+    const minBudget = this.minBudget();
+    const price = this.product().price;
+    return minBudget !== null && price !== null && price < minBudget;
+  });
 
   private hoverTimer: ReturnType<typeof setInterval> | null = null;
   private programmaticScrollUntil = 0;

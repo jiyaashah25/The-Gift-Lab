@@ -308,7 +308,7 @@ test('Schema accepts unlimited interests and personalities, deduplicates, and va
   );
 });
 
-test('Gender is soft personalization only: does not stereotype, alter 40/25/20/15 formula, or leak unrelated categories', () => {
+test('Gender remains soft personalization for products without explicit gender conflicts', () => {
   const gamingFemale = scoreAndRankProducts(CURATED_CATALOGUE, {
     ageGroup: 'young_adults',
     gender: 'Female',
@@ -377,6 +377,104 @@ test('Gender is soft personalization only: does not stereotype, alter 40/25/20/1
   for (const item of manyRanked) {
     assert.ok(item.matchedInterests.some((m) => twelveInterests.includes(m)));
   }
+});
+
+test('Excludes explicitly gender-specific products for an incompatible selected gender', () => {
+  const mangalsutra = {
+    id: 'mangalsutra-test',
+    title: 'Silver Karishma Mangalsutra Chain',
+    description: 'Traditional silver mangalsutra chain.',
+    category: 'Jewellery & Accessories',
+    interests: ['Jewellery'],
+    personalityTags: ['Sentimental', 'Traditional'],
+    occasionTags: ['Birthday'],
+    relationshipTags: ['Wife', 'Girlfriend'],
+    minAge: 18,
+    maxAge: 80,
+    price: 2999,
+    priceStatus: 'verified',
+    currency: 'INR',
+    availability: 'in_stock',
+    productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+    merchant: 'Amazon',
+  };
+  const preferences = {
+    ageGroup: 'adults',
+    interests: ['Jewellery'],
+    personality: ['Traditional'],
+    relationship: 'Best Friend',
+    occasion: 'Birthday',
+    minBudget: 500,
+    maxBudget: 5000,
+  };
+
+  const maleRecipientResults = scoreAndRankProducts([mangalsutra], {
+    ...preferences,
+    gender: 'Male',
+  });
+  const femaleRecipientResults = scoreAndRankProducts([mangalsutra], {
+    ...preferences,
+    gender: 'Female',
+  });
+  const pearlAnklet = {
+    ...mangalsutra,
+    id: 'pearl-anklet-test',
+    title: 'Silver Bloom Pearl Anklet',
+    description: '925 sterling silver anklet with pearl accents.',
+  };
+  const maleAnkletResults = scoreAndRankProducts([pearlAnklet], {
+    ...preferences,
+    gender: 'Male',
+  });
+  const femaleAnkletResults = scoreAndRankProducts([pearlAnklet], {
+    ...preferences,
+    gender: 'Female',
+  });
+
+  assert.equal(maleRecipientResults.length, 0);
+  assert.equal(femaleRecipientResults.length, 1);
+  assert.equal(maleAnkletResults.length, 0);
+  assert.equal(femaleAnkletResults.length, 1);
+});
+
+test('Valentine gifts for romantic partners require both occasion and relationship fit', () => {
+  const tea = {
+    id: 'tea-test',
+    title: 'Premium Darjeeling First Flush Tea',
+    description: 'Premium loose-leaf Darjeeling tea.',
+    category: 'Coffee & Tea',
+    interests: ['Food and Cooking'],
+    personalityTags: ['Calm', 'Foodie'],
+    occasionTags: ['Anniversary'],
+    relationshipTags: ['Mother', 'Father', 'Colleague'],
+    minAge: 18,
+    maxAge: 80,
+    price: 1699,
+    priceStatus: 'verified',
+    currency: 'INR',
+    availability: 'in_stock',
+    productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+    merchant: 'Amazon',
+  };
+  const preferences = {
+    ageGroup: 'adults',
+    gender: 'Male',
+    interests: ['Food and Cooking'],
+    personality: ['Calm', 'Foodie'],
+    relationship: 'Partner',
+    occasion: "Valentine's Day",
+    minBudget: 1000,
+    maxBudget: 3000,
+  };
+
+  assert.equal(scoreAndRankProducts([tea], preferences).length, 0);
+
+  const valentineTeaForPartner = {
+    ...tea,
+    occasionTags: ["Valentine's Day"],
+    relationshipTags: ['Partner'],
+  };
+  assert.equal(scoreAndRankProducts([valentineTeaForPartner], preferences).length, 1);
 });
 
 test('Hard budget, availability, and link gates reject over-budget, null-price, out_of_stock, and search links even when score is high', () => {
