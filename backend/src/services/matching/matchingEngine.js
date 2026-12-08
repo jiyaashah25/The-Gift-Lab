@@ -378,14 +378,98 @@ function computeStrictInterestScore(preferences, product, aiIntelligence = {}) {
   };
 }
 
+const ROMANTIC_PARTNER_RELATIONSHIPS = new Set([
+  'boyfriend',
+  'girlfriend',
+  'husband',
+  'wife',
+  'partner',
+  'partner / spouse',
+  'fiancé / fiancée',
+]);
+
+const MALE_RELATIONSHIPS = new Set([
+  'boyfriend',
+  'husband',
+  'brother',
+  'father',
+  'son',
+  'uncle',
+  'grandfather',
+  'nephew',
+  'male friend',
+  'male cousin',
+]);
+
+const FEMALE_RELATIONSHIPS = new Set([
+  'girlfriend',
+  'wife',
+  'sister',
+  'mother',
+  'daughter',
+  'aunt',
+  'grandmother',
+  'niece',
+  'female friend',
+  'female cousin',
+]);
+
+const UTILITARIAN_GIFT_REGEX =
+  /\b(?:power ?bank|powerbank|charger|charging cable|usb cable|data cable|adapter|extension cord|webcam|router|mouse ?pad|neckband|wired earphones?|earphones?|airdopes|earbuds?|weighing scale|shaker|tyre inflator|watering can|catnip|litter)\b/i;
+
+const GIFT_SET_PACK_REGEX = /\b(?:gift ?box|gift ?set|hamper|combo|luxury|signature|couple)\b/i;
+
+const ROMANTIC_GIFT_CUE_REGEX =
+  /\b(?:gift ?set|gift ?box|hamper|fragrance|perfume|parfum|cologne|eau de|watch|wrist ?watch|chronograph|bracelet|ring|chain|pendant|projector|instant camera|instax|polaroid|candle|lamp|date ?night|couple|keepsake|personalised|personalized|chocolate|luxury|signature)\b/i;
+
+function isUtilitarianGift(product) {
+  const title = String(product?.title || '');
+  return UTILITARIAN_GIFT_REGEX.test(title) && !GIFT_SET_PACK_REGEX.test(title);
+}
+
+function computeRomanticFitScore(product) {
+  const productTraits = new Set(normalizeTokens(product?.personalityTags || []));
+  const occasionTags = normalizeTokens(product?.occasionTags || []);
+  const text = `${product?.title || ''} ${product?.description || ''}`.toLowerCase();
+
+  let score = 35;
+  if (productTraits.has('romantic')) score += 40;
+  if (productTraits.has('sentimental')) score += 25;
+  if (
+    productTraits.has('luxury-loving') ||
+    productTraits.has('stylish') ||
+    productTraits.has('creative') ||
+    productTraits.has('experience-seeker')
+  ) {
+    score += 15;
+  }
+  if (occasionTags.includes("valentine's day") || occasionTags.includes('anniversary')) {
+    score += 15;
+  }
+  if (ROMANTIC_GIFT_CUE_REGEX.test(text)) {
+    score += 20;
+  }
+  if (isUtilitarianGift(product)) {
+    score -= 55;
+  }
+
+  return Math.max(0, Math.min(100, score));
+}
+
 function computePersonalityScore(userPersonalities = [], product, relationship) {
   const targetTokens = normalizeTokens(userPersonalities);
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
   const relKey = String(relationship || '').trim().toLowerCase();
   const relProfile = RELATIONSHIP_PROFILE_MAP[relKey];
+  const isRomanticPartner = ROMANTIC_PARTNER_RELATIONSHIPS.has(relKey);
+  const relationshipAffinity = relProfile ? computeRelationshipAffinity(product, relationship) : 0;
 
   if (targetTokens.length === 0) {
-    return relProfile ? Math.round(computeRelationshipAffinity(product, relationship) * 0.6) : 0;
+    if (isRomanticPartner) {
+      const romanticFit = computeRomanticFitScore(product);
+      return Math.round(Math.max(0, Math.min(100, (relationshipAffinity || 40) * 0.4 + romanticFit * 0.6)));
+    }
+    return relProfile ? Math.round(relationshipAffinity * 0.6) : 0;
   }
 
   let matchedUnits = 0;
@@ -401,7 +485,12 @@ function computePersonalityScore(userPersonalities = [], product, relationship) 
   }
 
   const traitScore = Math.min(100, (matchedUnits / targetTokens.length) * 100);
-  const relationshipAffinity = relProfile ? computeRelationshipAffinity(product, relationship) : 0;
+
+  if (isRomanticPartner) {
+    const romanticFit = computeRomanticFitScore(product);
+    const blended = traitScore * 0.4 + relationshipAffinity * 0.22 + romanticFit * 0.38;
+    return Math.round(Math.max(0, Math.min(100, blended)));
+  }
 
   // Blend relationship appropriateness into the 25% Personality & Recipient-Fit component
   const blended = relProfile ? traitScore * 0.72 + relationshipAffinity * 0.28 : traitScore;
@@ -451,12 +540,20 @@ function computeRelationshipAffinity(product, relationship) {
 
   const relTags = normalizeTokens(product.relationshipTags || []);
   const profile = RELATIONSHIP_PROFILE_MAP[relKey];
+  const isRomanticRel = ROMANTIC_PARTNER_RELATIONSHIPS.has(relKey);
+  const utilitarian = isRomanticRel && isUtilitarianGift(product);
 
-  if (relTags.includes(relKey)) return 100;
-  if (profile?.tags?.some((alias) => relTags.includes(alias))) return 80;
+  if (relTags.includes(relKey)) {
+    return utilitarian ? 30 : 100;
+  }
+  if (profile?.tags?.some((alias) => relTags.includes(alias))) {
+    return utilitarian ? 25 : 80;
+  }
 
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
-  if (profile?.tones?.some((tone) => productTraits.has(tone))) return 50;
+  if (profile?.tones?.some((tone) => productTraits.has(tone))) {
+    return utilitarian ? 15 : 50;
+  }
 
   return 0;
 }
@@ -486,34 +583,69 @@ function computeSoftGenderSignal(product, gender) {
   return 50;
 }
 
-function hasExplicitGenderMismatch(product, gender) {
+function hasExplicitGenderMismatch(product, gender, relationship = '') {
   const normalized = String(gender || '').trim().toLowerCase();
-  if (normalized !== 'male' && normalized !== 'female') {
+  const relKey = String(relationship || '').trim().toLowerCase();
+  let effectiveGender = null;
+
+  if (normalized === 'male' || normalized === 'female') {
+    effectiveGender = normalized;
+  } else if (MALE_RELATIONSHIPS.has(relKey)) {
+    effectiveGender = 'male';
+  } else if (FEMALE_RELATIONSHIPS.has(relKey)) {
+    effectiveGender = 'female';
+  } else {
     return false;
   }
 
   const genderTags = normalizeTokens(product.genderTags || []);
-  if (genderTags.includes('unisex') || genderTags.includes(normalized)) {
+  if (genderTags.includes('unisex') || genderTags.includes(effectiveGender)) {
     return false;
   }
 
-  const oppositeGender = normalized === 'male' ? 'female' : 'male';
+  const oppositeGender = effectiveGender === 'male' ? 'female' : 'male';
   if (genderTags.includes(oppositeGender)) {
     return true;
   }
 
-  const title = String(product.title || '').toLowerCase();
-  if (/\b(?:unisex|gender-neutral|all genders)\b/.test(title)) {
+  const textBlob = `${product.title || ''} ${product.description || ''} ${product.category || ''}`.toLowerCase();
+  if (/\b(?:unisex|gender[- ]neutral|all genders|for couples?|his & her|his and her)\b/.test(textBlob)) {
     return false;
   }
-  const isFemaleSpecific =
-    /\b(?:mangalsutra|anklet|women(?:'s)?|womens|woman(?:'s)?|ladies|for her)\b/.test(title);
-  const isMaleSpecific =
-    /\b(?:men(?:'s)?|mens|gentlemen|for him)\b/.test(title);
 
-  return normalized === 'male'
-    ? isFemaleSpecific && !isMaleSpecific
-    : isMaleSpecific && !isFemaleSpecific;
+  const isMaleSpecific =
+    /\b(?:men(?:'s)?|mens|gentlemen|for him|boy(?:'s)?|boys|boyfriend|husband|beard|shaving|razor|aftershave)\b/.test(textBlob);
+  const isFemaleSpecific =
+    /\b(?:mangalsutras?|anklets?|payals?|necklaces?|chokers?|earrings?|jhumkas?|stud earrings?|drop earrings?|hoop earrings?|bangles?|toe[- ]rings?|nose[- ]pins?|nose[- ]rings?|maang[- ]?tikkas?|pendants?|lockets?|lipsticks?|lip[- ]?gloss(?:es)?|kajals?|mascaras?|eyeliners?|handbags?|clutches?|potlis?|sarees?|kurtis?|lehengas?|women(?:'s)?|womens|woman(?:'s)?|ladies|for her|bridal|bride|girlfriend|wife)\b/.test(textBlob);
+
+  if (effectiveGender === 'male') {
+    if (isFemaleSpecific && !isMaleSpecific) return true;
+    const relTags = new Set(normalizeTokens(product.relationshipTags || []));
+    const interestBlob = `${product.category || ''} ${(product.interests || []).join(' ')}`.toLowerCase();
+    const isPersonalStyleOrJewellery = /\b(?:jewellery|makeup|beauty|skincare|fashion)\b/.test(interestBlob);
+    if (
+      isPersonalStyleOrJewellery &&
+      !isMaleSpecific &&
+      relTags.size > 0 &&
+      ['girlfriend', 'wife', 'mother', 'sister', 'daughter', 'female friend', 'female cousin'].some((t) => relTags.has(t)) &&
+      !['boyfriend', 'husband', 'partner', 'partner / spouse', 'brother', 'father', 'son', 'friend', 'best friend'].some((t) => relTags.has(t))
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (isMaleSpecific && !isFemaleSpecific) return true;
+  const relTags = new Set(normalizeTokens(product.relationshipTags || []));
+  const interestBlob = `${product.category || ''} ${(product.interests || []).join(' ')}`.toLowerCase();
+  const isPersonalStyleOrJewellery = /\b(?:jewellery|makeup|beauty|skincare|fashion)\b/.test(interestBlob);
+  return (
+    isPersonalStyleOrJewellery &&
+    !isFemaleSpecific &&
+    relTags.size > 0 &&
+    ['boyfriend', 'husband', 'father', 'brother', 'son', 'male friend', 'male cousin'].some((t) => relTags.has(t)) &&
+    !['girlfriend', 'wife', 'partner', 'partner / spouse', 'sister', 'mother', 'daughter', 'friend', 'best friend'].some((t) => relTags.has(t))
+  );
 }
 
 function hasValentinePartnerFit(product, preferences) {
@@ -604,7 +736,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     }
 
     // Keep gender as a soft preference unless the product is explicitly gender-specific.
-    if (hasExplicitGenderMismatch(product, preferences.gender)) {
+    if (hasExplicitGenderMismatch(product, preferences.gender, preferences.relationship)) {
       continue;
     }
 
@@ -653,6 +785,8 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     const matchScore = Math.round(Math.max(0, Math.min(100, rawFinal)));
     const relationshipAffinity = computeRelationshipAffinity(product, preferences.relationship);
     const softGenderSignal = computeSoftGenderSignal(product, preferences.gender);
+    const relKey = String(preferences.relationship || '').trim().toLowerCase();
+    const romanticFit = ROMANTIC_PARTNER_RELATIONSHIPS.has(relKey) ? computeRomanticFitScore(product) : 0;
 
     const scoreBreakdown = {
       interest: interestScore,
@@ -674,6 +808,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
         relationshipAffinity
       ),
       _relAffinity: relationshipAffinity,
+      _romanticFit: romanticFit,
       _softGender: softGenderSignal,
       _aiHits: aiHits,
       _matchedAiTerms: matchedAiTerms,
@@ -683,12 +818,13 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
   scored.sort((a, b) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
     if (b._aiHits !== a._aiHits) return b._aiHits - a._aiHits;
+    if (b._romanticFit !== a._romanticFit) return b._romanticFit - a._romanticFit;
     if (b._relAffinity !== a._relAffinity) return b._relAffinity - a._relAffinity;
     if (b._softGender !== a._softGender) return b._softGender - a._softGender;
     return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
   });
 
-  return scored.map(({ _relAffinity, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
+  return scored.map(({ _relAffinity, _romanticFit, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
 }
 
 /**

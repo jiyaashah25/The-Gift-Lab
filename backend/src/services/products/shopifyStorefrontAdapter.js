@@ -21,17 +21,19 @@ export const SHOPIFY_STORES = [
     feedPath: '/products.json?limit=100',
     fallbackInterests: ['Jewellery', 'Fashion and Accessories', 'Luxury and Lifestyle'],
     fallbackCategory: 'Jewellery & Accessories',
+    defaultGenderWhenUnspecified: 'female',
     defaultPersonalityTags: ['Stylish', 'Romantic', 'Sentimental', 'Luxury-loving', 'Minimalist'],
     defaultOccasionTags: ['Birthday', 'Anniversary', "Valentine's Day", 'Festivals', 'Wedding', 'Other'],
-    defaultRelationshipTags: ['Girlfriend', 'Wife', 'Partner', 'Sister', 'Mother', 'Boyfriend', 'Husband', 'Best Friend'],
+    defaultRelationshipTags: ['Girlfriend', 'Wife', 'Partner', 'Sister', 'Mother', 'Best Friend'],
   },
   {
     merchant: 'boAt',
     baseUrl: 'https://www.boat-lifestyle.com',
     feedPath: '/products.json?limit=100',
+    excludeTitlePattern: /\b(usb cable|type[- ]?c cable|charging cable|car charger|wall charger|power ?adapter)\b/i,
     defaultPersonalityTags: ['Techie', 'Trendy', 'Practical', 'Music lover', 'Fitness enthusiast'],
     defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
   },
   {
     merchant: 'Crossword',
@@ -95,9 +97,9 @@ export const SHOPIFY_STORES = [
     feedPath: '/products.json?limit=100',
     fallbackInterests: ['Fashion and Accessories'],
     fallbackCategory: 'Fashion & Accessories',
-    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Friendship Day', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Best Friend', 'Close Friend', 'Friend'],
+    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist', 'Romantic'],
+    defaultOccasionTags: ['Birthday', 'Anniversary', "Valentine's Day", 'Festivals', 'Graduation', 'Friendship Day', 'Other'],
+    defaultRelationshipTags: ['Boyfriend', 'Husband', 'Partner', 'Brother', 'Best Friend', 'Close Friend', 'Friend'],
   },
   {
     merchant: 'Mokobara',
@@ -106,8 +108,8 @@ export const SHOPIFY_STORES = [
     fallbackInterests: ['Travel and Adventure', 'Fashion and Accessories'],
     fallbackCategory: 'Travel & Bags',
     defaultPersonalityTags: ['Stylish', 'Practical', 'Minimalist', 'Trendy'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Anniversary', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Colleague'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Anniversary', "Valentine's Day", 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Friend', 'Best Friend', 'Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Partner', 'Colleague'],
   },
   {
     merchant: 'Bombay Shaving Company',
@@ -116,8 +118,8 @@ export const SHOPIFY_STORES = [
     fallbackInterests: ['Beauty and Skincare'],
     fallbackCategory: 'Grooming & Skincare',
     defaultPersonalityTags: ['Practical', 'Stylish', 'Minimalist'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Father', 'Best Friend', 'Friend', 'Colleague'],
+    defaultOccasionTags: ['Birthday', 'Anniversary', "Valentine's Day", 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Boyfriend', 'Husband', 'Partner', 'Brother', 'Father', 'Best Friend', 'Friend', 'Colleague'],
   },
   {
     merchant: 'Mamaearth',
@@ -310,19 +312,123 @@ function classifyProduct(raw, storeConfig) {
   };
 }
 
-function inferGenderTags(raw) {
-  const rawTags = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
-  const signalText = `${raw?.title || ''} ${raw?.product_type || ''} ${rawTags}`.toLowerCase();
+const MALE_RELATIONSHIP_TAGS = new Set([
+  'Boyfriend',
+  'Husband',
+  'Brother',
+  'Father',
+  'Son',
+  'Uncle',
+  'Grandfather',
+  'Nephew',
+  'Male Friend',
+  'Male Cousin',
+]);
 
-  if (/\b(?:unisex|gender-neutral|all genders)\b/.test(signalText)) {
+const FEMALE_RELATIONSHIP_TAGS = new Set([
+  'Girlfriend',
+  'Wife',
+  'Sister',
+  'Mother',
+  'Daughter',
+  'Aunt',
+  'Grandmother',
+  'Niece',
+  'Female Friend',
+  'Female Cousin',
+]);
+
+const ROMANTIC_RELATIONSHIP_TAGS = new Set([
+  'Boyfriend',
+  'Girlfriend',
+  'Husband',
+  'Wife',
+  'Partner',
+  'Partner / Spouse',
+  'Fiancé / Fiancée',
+]);
+
+const FEMALE_PRODUCT_NOUN_REGEX =
+  /\b(?:mangalsutras?|anklets?|payals?|necklaces?|chokers?|earrings?|jhumkas?|stud earrings?|drop earrings?|hoop earrings?|bangles?|toe[- ]rings?|nose[- ]pins?|nose[- ]rings?|maang[- ]?tikkas?|kamarbandhs?|haath[- ]?phools?|pendants?|lockets?|lipsticks?|lip[- ]?gloss(?:es)?|kajals?|mascaras?|eyeliners?|eyeshadows?|blush(?:es)?|nail[- ]?polish(?:es)?|handbags?|clutches?|potlis?|sling bags?|heels?|stilettos?|sarees?|kurtis?|lehengas?|dupattas?|salwar)\b/i;
+
+const UTILITARIAN_TITLE_REGEX =
+  /\b(?:power ?bank|powerbank|charger|charging cable|usb cable|data cable|adapter|earphones?|neckband|airdopes|earbuds?|mouse|mouse ?pad|keyboard|webcam|weighing scale|shaker|resistance band|skipping rope|dumbbells?|trimmer refill|blade refill|face wash|cleanser|shampoo|conditioner)\b/i;
+
+const GIFT_SET_OVERRIDE_REGEX = /\b(?:gift ?box|gift ?set|hamper|combo|luxury|signature)\b/i;
+
+const ROMANTIC_GIFT_CUE_REGEX =
+  /\b(?:perfume|parfum|fragrance|eau de|cologne|grooming kit|gift ?set|gift ?box|hamper|watch|wristwatch|chronograph|smartwatch|bracelet|ring|chain|pendant|necklace|anklet|earring|candle|lamp|projector|instant camera|instax|polaroid|photo frame|mug set|tea set|couple)\b/i;
+
+function inferGenderTags(raw, storeConfig = null) {
+  const rawTags = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
+  const signalText = `${raw?.title || ''} ${raw?.handle || ''} ${raw?.product_type || ''} ${rawTags}`.toLowerCase();
+
+  if (/\b(?:unisex|gender[- ]neutral|all genders|for all|couple(?:s)?|his & her|his and her)\b/.test(signalText)) {
     return ['unisex'];
   }
 
-  const femaleSpecific = /\b(?:women(?:'s)?|womens|woman(?:'s)?|ladies|female|girls|for her)\b/.test(signalText);
-  const maleSpecific = /\b(?:men(?:'s)?|mens|man(?:'s)?|male|boys|for him)\b/.test(signalText);
+  const femaleWord = /\b(?:women(?:'s)?|womens|woman(?:'s)?|ladies|female|girls|girl(?:'s)?|for her|bride|bridal|girlfriend|wife|maternity)\b/.test(signalText);
+  const maleSpecific = /\b(?:men(?:'s)?|mens|man(?:'s)?|male|boys|boy(?:'s)?|for him|gentlemen|groom|boyfriend|husband|beard|moustache|shaving|razor|aftershave)\b/.test(signalText);
+  const femaleSpecific = femaleWord || (!maleSpecific && FEMALE_PRODUCT_NOUN_REGEX.test(signalText));
+
   if (femaleSpecific && !maleSpecific) return ['female'];
   if (maleSpecific && !femaleSpecific) return ['male'];
+  if (storeConfig?.defaultGenderWhenUnspecified) {
+    return [storeConfig.defaultGenderWhenUnspecified];
+  }
   return [];
+}
+
+function deriveShopifyGiftTags(raw, storeConfig, genderTags) {
+  const titleText = String(raw?.title || '');
+  const isUtilitarian =
+    UTILITARIAN_TITLE_REGEX.test(titleText) && !GIFT_SET_OVERRIDE_REGEX.test(titleText);
+  const isRomanticCue = !isUtilitarian && ROMANTIC_GIFT_CUE_REGEX.test(titleText);
+
+  let relationshipTags = [...(storeConfig.defaultRelationshipTags || [])];
+  if (genderTags.includes('male') && !genderTags.includes('unisex')) {
+    relationshipTags = relationshipTags.filter((tag) => !FEMALE_RELATIONSHIP_TAGS.has(tag));
+    for (const tag of ['Boyfriend', 'Husband', 'Partner']) {
+      if (!relationshipTags.includes(tag)) relationshipTags.push(tag);
+    }
+  } else if (genderTags.includes('female') && !genderTags.includes('unisex')) {
+    relationshipTags = relationshipTags.filter((tag) => !MALE_RELATIONSHIP_TAGS.has(tag));
+  }
+
+  if (isUtilitarian) {
+    relationshipTags = relationshipTags.filter((tag) => !ROMANTIC_RELATIONSHIP_TAGS.has(tag));
+  }
+
+  let personalityTags = [...(storeConfig.defaultPersonalityTags || [])];
+  let occasionTags = [...(storeConfig.defaultOccasionTags || [])];
+
+  if (isRomanticCue) {
+    if (!genderTags.includes('female') || genderTags.includes('unisex')) {
+      for (const tag of ['Boyfriend', 'Husband', 'Partner']) {
+        if (!relationshipTags.includes(tag)) relationshipTags.push(tag);
+      }
+    }
+    if (!genderTags.includes('male') || genderTags.includes('unisex')) {
+      for (const tag of ['Girlfriend', 'Wife', 'Partner']) {
+        if (!relationshipTags.includes(tag)) relationshipTags.push(tag);
+      }
+    }
+    for (const trait of ['Romantic', 'Sentimental']) {
+      if (!personalityTags.includes(trait)) personalityTags.push(trait);
+    }
+    for (const occ of ['Anniversary', "Valentine's Day"]) {
+      if (!occasionTags.includes(occ)) occasionTags.push(occ);
+    }
+  } else if (isUtilitarian) {
+    personalityTags = personalityTags.filter((trait) => trait !== 'Romantic');
+    occasionTags = occasionTags.filter((occ) => occ !== 'Anniversary' && occ !== "Valentine's Day");
+  }
+
+  return {
+    personalityTags,
+    occasionTags,
+    relationshipTags,
+  };
 }
 
 export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().toISOString().slice(0, 10)) {
@@ -366,6 +472,12 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   const cleanDesc = stripHtml(raw.body_html).slice(0, 180);
   const titleLower = String(raw.title).toLowerCase();
   const isChildToy = /\b(doll|barbie|playset|kids)\b/i.test(titleLower);
+  const genderTags = inferGenderTags(raw, storeConfig);
+  const { personalityTags, occasionTags, relationshipTags } = deriveShopifyGiftTags(
+    raw,
+    storeConfig,
+    genderTags
+  );
 
   return {
     id: `shopify-${storeConfig.merchant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${raw.id || raw.handle}`,
@@ -373,10 +485,10 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     description: cleanDesc || `Live ${storeConfig.merchant} storefront listing.`,
     category: classification.category,
     interests: classification.interests,
-    genderTags: inferGenderTags(raw),
-    personalityTags: storeConfig.defaultPersonalityTags,
-    occasionTags: storeConfig.defaultOccasionTags,
-    relationshipTags: storeConfig.defaultRelationshipTags,
+    genderTags,
+    personalityTags,
+    occasionTags,
+    relationshipTags,
     minAge: isChildToy ? 3 : 14,
     maxAge: isChildToy ? 14 : 75,
     price: Math.round(price),

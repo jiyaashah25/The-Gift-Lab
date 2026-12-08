@@ -116,13 +116,31 @@ export function sanitizeAiIntelligence(validated, preferences) {
   };
 }
 
+const ROMANTIC_PARTNER_RELATIONSHIPS = new Set([
+  'boyfriend',
+  'girlfriend',
+  'husband',
+  'wife',
+  'partner',
+  'partner / spouse',
+  'fiancé / fiancée',
+]);
+
+function isRomanticPartnerRelationship(relationship) {
+  return ROMANTIC_PARTNER_RELATIONSHIPS.has(String(relationship || '').trim().toLowerCase());
+}
+
 function buildDeterministicFallback(preferences, reason) {
   const keywordsByInterest = {};
   const allKeywords = [];
+  const romanticPartner = isRomanticPartnerRelationship(preferences.relationship);
 
   for (const interest of preferences.interests) {
     const clean = interest.toLowerCase();
     const interestTerms = [clean, `${clean} gift`];
+    if (romanticPartner) {
+      interestTerms.push(`romantic ${clean}`, `keepsake ${clean}`);
+    }
     if (preferences.personality.length > 0) {
       interestTerms.push(`${preferences.personality[0].toLowerCase()} ${clean}`);
     }
@@ -186,6 +204,10 @@ export async function interpretGiftPreferences(preferences, { bypassCache = fals
     ? '- You may include complementary adjacent gift categories if helpful, while prioritizing the selected interests.'
     : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
 
+  const romanticGuidance = isRomanticPartnerRelationship(preferences.relationship)
+    ? `\n- ROMANTIC PARTNER GUIDANCE: Because the recipient is the giver's ${preferences.relationship}, keep suggestions romantic, thoughtful, style-forward, fragrance/keepsake, or shared-experience oriented even if "Romantic" is not listed in personality traits, avoiding mundane utilitarian accessories like plain power banks, cables, or basic neckband earphones.`
+    : '';
+
   const prompt = `
 You are an expert gift strategist for The Gift Lab.
 Analyze the recipient profile below and generate ONLY search intelligence (gift categories, generic product types, per-interest search keywords, considerations, and reasoning).
@@ -195,7 +217,7 @@ STRICT RULES:
 ${scopeRule}
 - Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
 - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
-- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests.
+- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
 
 Recipient Profile:
 - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}

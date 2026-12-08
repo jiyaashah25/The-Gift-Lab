@@ -292,3 +292,55 @@ test('per-store exclusions drop straps and size-dependent apparel, and Ant Espor
   const mouse = mapShopifyProductToGift({ ...base, id: 7, title: 'GM60 RGB Gaming Mouse - Black' }, ant);
   assert.ok(mouse && mouse.interests.includes('Gaming'));
 });
+
+test('GIVA women jewellery excludes Boyfriend tags while men jewellery and utilitarian tech tags align cleanly', () => {
+  const base = {
+    handle: 'sample-item',
+    variants: [{ price: '1499.00', available: true }],
+    images: [{ src: 'https://cdn.shopify.com/s/files/sample.jpg' }],
+  };
+  const giva = SHOPIFY_STORES.find((s) => s.merchant === 'GIVA');
+  const boat = SHOPIFY_STORES.find((s) => s.merchant === 'boAt');
+  const snitch = SHOPIFY_STORES.find((s) => s.merchant === 'Snitch');
+
+  const necklace = mapShopifyProductToGift(
+    { ...base, id: 101, handle: 'rose-gold-heart-necklace', title: 'Rose Gold Deer Heart Necklace', product_type: 'Necklace', tags: ['Silver', 'Gift'] },
+    giva
+  );
+  assert.ok(necklace);
+  assert.deepEqual(necklace.genderTags, ['female']);
+  assert.equal(necklace.relationshipTags.includes('Boyfriend'), false);
+
+  const anklets = mapShopifyProductToGift(
+    { ...base, id: 102, handle: 'silver-anklets', title: 'Sterling Silver Charm Anklets', product_type: 'Anklet', tags: ['Silver'] },
+    giva
+  );
+  assert.ok(anklets);
+  assert.deepEqual(anklets.genderTags, ['female']);
+  assert.equal(anklets.relationshipTags.includes('Boyfriend'), false);
+
+  const mensBracelet = mapShopifyProductToGift(
+    { ...base, id: 103, handle: 'ixia-mens-bracelet', title: 'IXIA by GIVA Pitch Black Bracelet For Men', product_type: 'Bracelet', tags: ['Men'] },
+    giva
+  );
+  assert.ok(mensBracelet);
+  assert.deepEqual(mensBracelet.genderTags, ['male']);
+  assert.equal(mensBracelet.relationshipTags.includes('Boyfriend'), true);
+  assert.equal(mensBracelet.personalityTags.includes('Romantic'), true);
+
+  const powerBank = mapShopifyProductToGift(
+    { ...base, id: 104, handle: 'energyshroom-power-bank', title: 'boAt Energyshroom 10000mAh Power Bank', product_type: 'Power Bank' },
+    boat
+  );
+  assert.ok(powerBank);
+  assert.equal(powerBank.relationshipTags.includes('Boyfriend'), false);
+  assert.equal(powerBank.personalityTags.includes('Romantic'), false);
+
+  const perfume = mapShopifyProductToGift(
+    { ...base, id: 105, handle: 'noir-edp-perfume', title: 'Snitch Noir Eau De Parfum Perfume', product_type: 'Fragrance' },
+    snitch
+  );
+  assert.ok(perfume);
+  assert.equal(perfume.relationshipTags.includes('Boyfriend'), true);
+  assert.equal(perfume.personalityTags.includes('Romantic'), true);
+});

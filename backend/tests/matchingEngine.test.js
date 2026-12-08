@@ -30,7 +30,6 @@ test('1. One selected interest returns relevant products only', () => {
     );
   }
 });
-
 test('2 & 5. Multiple selected interests enforce strict filtering (no unrelated categories)', () => {
   const selected = ['Gaming', 'Technology and Gadgets', 'Photography'];
   const results = scoreAndRankProducts(
@@ -104,6 +103,99 @@ test('3. Different relationship selections influence ranking and tie-breaks', ()
     forBoss[0].id === 'curated-instacuppa-french-press' ||
     forBoss[0].id === 'curated-vahdam-tea-box'
   );
+});
+
+test('Non-romantic relationship selections prioritize products tagged for that recipient', () => {
+  const nonRomanticRelationships = [
+    'Mother',
+    'Father',
+    'Parent',
+    'Sister',
+    'Brother',
+    'Sibling',
+    'Best Friend',
+    'Close Friend',
+    'Friend',
+    'Female Friend',
+    'Male Friend',
+    'Cousin',
+    'Female Cousin',
+    'Male Cousin',
+    'Daughter',
+    'Son',
+    'Grandmother',
+    'Grandfather',
+    'Aunt',
+    'Uncle',
+    'Niece',
+    'Nephew',
+    'Colleague',
+    'Boss',
+    'Mentor',
+    'Teacher',
+    'Mentor / Teacher',
+    'Classmate',
+    'Roommate',
+  ];
+
+  for (const relationship of nonRomanticRelationships) {
+    const results = scoreAndRankProducts(
+      [
+        {
+          id: 'relationship-specific',
+          title: 'Photography Gift',
+          description: 'A practical photography gift.',
+          category: 'Photography',
+          interests: ['Photography'],
+          personalityTags: [],
+          occasionTags: ['Birthday'],
+          relationshipTags: [relationship],
+          minAge: 10,
+          maxAge: 80,
+          price: 1000,
+          priceStatus: 'verified',
+          currency: 'INR',
+          imageUrl: '/assets/gifts/photography.svg',
+          productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+          merchant: 'Amazon',
+        },
+        {
+          id: 'unrelated-relationship',
+          title: 'Photography Gift',
+          description: 'A practical photography gift.',
+          category: 'Photography',
+          interests: ['Photography'],
+          personalityTags: [],
+          occasionTags: ['Birthday'],
+          relationshipTags: ['Unrelated Relationship'],
+          minAge: 10,
+          maxAge: 80,
+          price: 1000,
+          priceStatus: 'verified',
+          currency: 'INR',
+          imageUrl: '/assets/gifts/photography.svg',
+          productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+          merchant: 'Amazon',
+        },
+      ],
+      {
+        ageGroup: 'adults',
+        gender: 'Other',
+        interests: ['Photography'],
+        personality: [],
+        relationship,
+        occasion: 'Birthday',
+        minBudget: 500,
+        maxBudget: 2000,
+      }
+    );
+
+    assert.equal(
+      results[0]?.id,
+      'relationship-specific',
+      `Expected a product tagged for ${relationship} to rank above an unrelated product`
+    );
+  }
 });
 
 test('4. Multiple expanded personality selections affect personalityScore', () => {
@@ -694,4 +786,93 @@ test('Gemini keywords and productTypes meaningfully differentiate products and g
     false,
     'Broader mode should stay guided by AI categories/keywords rather than letting unrelated car gadgets pass'
   );
+});
+
+test('Boyfriend recommendations exclude women jewellery and rank romantic gifts above power banks/earphones regardless of Romantic selection', () => {
+  const candidates = [
+    ...CURATED_CATALOGUE,
+    {
+      id: 'shopify-giva-heart-necklace',
+      title: 'Rose Gold Starry Heart Necklace',
+      description: 'Fine sterling silver pendant necklace.',
+      category: 'Jewellery & Accessories',
+      interests: ['Jewellery', 'Fashion and Accessories'],
+      personalityTags: ['Romantic', 'Stylish'],
+      occasionTags: ['Birthday', "Valentine's Day", 'Anniversary'],
+      relationshipTags: ['Girlfriend', 'Wife'],
+      minAge: 16,
+      maxAge: 65,
+      price: 1899,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.giva.co/products/rose-gold-starry-heart-necklace',
+      merchant: 'GIVA',
+    },
+    {
+      id: 'shopify-giva-charm-anklets',
+      title: 'Silver Celestial Anklets',
+      description: 'Delicate 925 sterling silver anklets.',
+      category: 'Jewellery & Accessories',
+      interests: ['Jewellery', 'Fashion and Accessories'],
+      personalityTags: ['Romantic', 'Minimalist'],
+      occasionTags: ['Birthday', "Valentine's Day", 'Anniversary'],
+      relationshipTags: ['Girlfriend', 'Wife'],
+      minAge: 16,
+      maxAge: 65,
+      price: 1599,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.giva.co/products/silver-celestial-anklets',
+      merchant: 'GIVA',
+    },
+  ];
+
+  for (const personality of [['Romantic'], ['Tech-savvy', 'Trendy']]) {
+    for (const gender of ['Male', 'Other']) {
+      const results = scoreAndRankProducts(candidates, {
+        ageGroup: 'young_adults',
+        gender,
+        interests: ['Jewellery', 'Fashion and Accessories', 'Technology and Gadgets', 'Music and Instruments'],
+        personality,
+        relationship: 'Boyfriend',
+        occasion: 'Birthday',
+        minBudget: 1000,
+        maxBudget: 8000,
+      });
+
+      assert.equal(
+        results.some((item) => /\b(necklace|anklets?|earrings?|dual tone glittering ring|dual ring pendant)\b/i.test(item.title)),
+        false,
+        `Unexpected women's jewellery appeared for Boyfriend (${gender}, ${personality.join(',')})`
+      );
+
+      const mensBraceletIdx = results.findIndex((i) => i.id === 'curated-giva-pitch-black-bracelet');
+      const casioIdx = results.findIndex((i) => i.id === 'curated-casio-vintage-a158wa');
+      const projectorIdx = results.findIndex((i) => i.id === 'curated-portronics-beem-540');
+      const powerbankIdx = results.findIndex((i) => i.id === 'curated-boat-harry-potter-powerbank');
+      const neckbandIdx = results.findIndex((i) => i.id === 'curated-oneplus-bullets-z2');
+
+      assert.ok(mensBraceletIdx >= 0 && casioIdx >= 0 && projectorIdx >= 0);
+      assert.ok(powerbankIdx >= 0 && neckbandIdx >= 0);
+
+      assert.ok(
+        mensBraceletIdx < powerbankIdx && casioIdx < powerbankIdx && projectorIdx < powerbankIdx,
+        `Expected romantic gifts (bracelet=${mensBraceletIdx}, watch=${casioIdx}, projector=${projectorIdx}) to outrank power bank (${powerbankIdx}) for Boyfriend with personality=${personality.join(',')}`
+      );
+      assert.ok(
+        mensBraceletIdx < neckbandIdx && casioIdx < neckbandIdx && projectorIdx < neckbandIdx,
+        `Expected romantic gifts to outrank neckband earphones (${neckbandIdx}) for Boyfriend with personality=${personality.join(',')}`
+      );
+
+      for (const item of results) {
+        const expected = Math.round(
+          0.4 * item.scoreBreakdown.interest +
+          0.25 * item.scoreBreakdown.personality +
+          0.2 * item.scoreBreakdown.occasion +
+          0.15 * item.scoreBreakdown.budget
+        );
+        assert.equal(item.matchScore, expected);
+      }
+    }
+  }
 });
