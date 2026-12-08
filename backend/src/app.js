@@ -4,7 +4,6 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import {
   env,
-  isAmazonConfigured,
   isBrevoConfigured,
   isFirebaseConfigured,
   isFlipkartConfigured,
@@ -61,7 +60,6 @@ app.get('/api/health', (_req, res) => {
       firebaseDiagnostic: getSanitizedFirebaseError(),
       geminiConfigured: isGeminiConfigured(),
       brevoConfigured: isBrevoConfigured(),
-      amazonApiConfigured: isAmazonConfigured(),
       flipkartApiConfigured: isFlipkartConfigured(),
       shopifyStorefrontFeedsEnabled: true,
     },
@@ -81,4 +79,3 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
-

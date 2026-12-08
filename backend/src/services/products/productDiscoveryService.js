@@ -1,4 +1,3 @@
-import { searchAmazonProducts } from './amazonAdapter.js';
 import { searchFlipkartProducts } from './flipkartAdapter.js';
 import { searchShopifyStorefrontProducts } from './shopifyStorefrontAdapter.js';
 import { getCuratedProducts } from './firestoreCatalogueService.js';
@@ -9,14 +8,12 @@ import {
 } from '../matching/matchingEngine.js';
 
 export async function discoverProducts(intelligence, preferences) {
-  const [amazonRes, flipkartRes, shopifyRes] = await Promise.all([
-    searchAmazonProducts(intelligence, preferences),
+  const [flipkartRes, shopifyRes] = await Promise.all([
     searchFlipkartProducts(intelligence, preferences),
     searchShopifyStorefrontProducts(intelligence, preferences),
   ]);
 
   const liveProducts = [
-    ...amazonRes.products,
     ...flipkartRes.products,
     ...shopifyRes.products,
   ];
@@ -28,11 +25,11 @@ export async function discoverProducts(intelligence, preferences) {
     interests.length === 0
       ? budgetValidLive.length < 4
       : interests.some((interest) => {
-          const matchesForInterest = budgetValidLive.filter(
-            (item) => matchProductToSingleInterest(item, interest, preferences.subInterests) > 0
-          );
-          return matchesForInterest.length < 4;
-        });
+        const matchesForInterest = budgetValidLive.filter(
+          (item) => matchProductToSingleInterest(item, interest, preferences.subInterests) > 0
+        );
+        return matchesForInterest.length < 4;
+      });
 
   let curatedRes = { products: [], sourceName: null };
   let usedCuratedFallback = false;
@@ -58,7 +55,7 @@ export async function discoverProducts(intelligence, preferences) {
   return {
     products: normalized,
     discoveryMeta: {
-      providers: [amazonRes.status, flipkartRes.status, shopifyRes.status],
+      providers: [flipkartRes.status, shopifyRes.status],
       curatedFallbackUsed: usedCuratedFallback,
       curatedSource: curatedRes.sourceName,
       totalCandidateCount: normalized.length,
