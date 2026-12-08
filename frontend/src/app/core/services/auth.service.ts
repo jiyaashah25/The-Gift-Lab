@@ -8,6 +8,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -108,6 +109,32 @@ export class AuthService {
       return credential.user;
     } catch (err) {
       throw new Error(this.formatAuthError(err));
+    }
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    if (!this.auth) {
+      throw new Error('Firebase Authentication is not configured in src/environments/environment.ts.');
+    }
+
+    try {
+      await sendPasswordResetEmail(this.auth, email);
+    } catch (err) {
+      const code = (err as { code?: string } | null)?.code || '';
+      switch (code) {
+        case 'auth/user-not-found':
+          return;
+        case 'auth/invalid-email':
+          throw new Error('Please enter a valid email address.');
+        case 'auth/too-many-requests':
+          throw new Error('Too many requests. Please wait a while before trying again.');
+        case 'auth/network-request-failed':
+          throw new Error('Network error while contacting Firebase. Check your internet connection.');
+        case 'auth/operation-not-allowed':
+          throw new Error('Password reset is not enabled for this Firebase project.');
+        default:
+          throw new Error('Unable to send a password reset email right now. Please try again later.');
+      }
     }
   }
 

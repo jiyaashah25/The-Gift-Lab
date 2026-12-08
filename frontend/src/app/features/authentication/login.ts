@@ -103,6 +103,16 @@ import { ToastService } from '../../core/services/toast.service';
                 </div>
               }
 
+              @if (resetMessage()) {
+                <div
+                  role="status"
+                  aria-live="polite"
+                  class="mt-5 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] p-3.5 text-xs leading-relaxed text-[#35251F]"
+                >
+                  {{ resetMessage() }}
+                </div>
+              }
+
               <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-6 space-y-5">
                 <div>
                   <label
@@ -115,6 +125,7 @@ import { ToastService } from '../../core/services/toast.service';
                     id="login-email"
                     type="email"
                     formControlName="email"
+                    (input)="clearFeedback()"
                     autocomplete="email"
                     placeholder="you@example.com"
                     class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
@@ -155,6 +166,16 @@ import { ToastService } from '../../core/services/toast.service';
                       Password must be at least 6 characters.
                     </p>
                   }
+                  <div class="mt-2 text-right">
+                    <button
+                      type="button"
+                      (click)="onForgotPassword()"
+                      [disabled]="loading()"
+                      class="min-h-[32px] text-xs font-medium text-[#795747] underline decoration-[#B99B83] underline-offset-4 transition hover:text-[#35251F] disabled:opacity-60"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -213,6 +234,7 @@ export class LoginComponent {
 
   readonly loading = signal(false);
   readonly errorMsg = signal('');
+  readonly resetMessage = signal('');
   readonly showPassword = signal(false);
   readonly redirectParam = signal(this.route.snapshot.queryParamMap.get('redirect'));
 
@@ -220,6 +242,33 @@ export class LoginComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
+
+  clearFeedback(): void {
+    this.errorMsg.set('');
+    this.resetMessage.set('');
+  }
+
+  async onForgotPassword(): Promise<void> {
+    const emailControl = this.form.controls.email;
+    this.clearFeedback();
+
+    if (emailControl.invalid) {
+      emailControl.markAsTouched();
+      return;
+    }
+
+    this.loading.set(true);
+    try {
+      await this.auth.requestPasswordReset(emailControl.value.trim());
+      this.resetMessage.set(
+        'If an account exists for that email, a password reset link is on its way. Check your inbox and spam folder.'
+      );
+    } catch (err) {
+      this.errorMsg.set(err instanceof Error ? err.message : 'Unable to send a password reset email.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
 
   async onSubmit(): Promise<void> {
     if (this.form.invalid) {

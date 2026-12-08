@@ -66,6 +66,12 @@ const MERCHANT_HOST_MAP = new Map([
   ['www.bombayshavingcompany.com', 'Bombay Shaving Company'],
   ['mamaearth.in', 'Mamaearth'],
   ['www.mamaearth.in', 'Mamaearth'],
+  ['boldfit.com', 'Boldfit'],
+  ['www.boldfit.com', 'Boldfit'],
+  ['gonoise.com', 'Noise'],
+  ['www.gonoise.com', 'Noise'],
+  ['antesports.com', 'Ant Esports'],
+  ['www.antesports.com', 'Ant Esports'],
 ]);
 
 export const SUPPORTED_MERCHANTS = [...new Set(MERCHANT_HOST_MAP.values()), 'Curated'];

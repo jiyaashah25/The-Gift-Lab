@@ -28,13 +28,6 @@ export const env = {
     privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim(),
     serviceAccountPath: (process.env.FIREBASE_SERVICE_ACCOUNT_PATH || '').trim(),
   },
-  amazon: {
-    accessKey: (process.env.AMAZON_ACCESS_KEY || '').trim(),
-    secretKey: (process.env.AMAZON_SECRET_KEY || '').trim(),
-    partnerTag: (process.env.AMAZON_PARTNER_TAG || '').trim(),
-    marketplace: (process.env.AMAZON_MARKETPLACE || 'www.amazon.in').trim(),
-    region: (process.env.AMAZON_REGION || 'eu-west-1').trim(),
-  },
   flipkart: {
     affiliateId: (process.env.FLIPKART_AFFILIATE_ID || '').trim(),
     affiliateToken: (process.env.FLIPKART_AFFILIATE_TOKEN || '').trim(),
@@ -60,16 +53,12 @@ export function isFirebaseConfigured() {
   }
   return Boolean(
     env.firebase.projectId &&
-      !env.firebase.projectId.includes('your_firebase_project_id') &&
-      env.firebase.clientEmail &&
-      !env.firebase.clientEmail.includes('xxxxx') &&
-      env.firebase.privateKey &&
-      !env.firebase.privateKey.includes('YOUR_PRIVATE_KEY_HERE')
+    !env.firebase.projectId.includes('your_firebase_project_id') &&
+    env.firebase.clientEmail &&
+    !env.firebase.clientEmail.includes('xxxxx') &&
+    env.firebase.privateKey &&
+    !env.firebase.privateKey.includes('YOUR_PRIVATE_KEY_HERE')
   );
-}
-
-export function isAmazonConfigured() {
-  return Boolean(env.amazon.accessKey && env.amazon.secretKey && env.amazon.partnerTag);
 }
 
 export function isFlipkartConfigured() {
@@ -79,9 +68,8 @@ export function isFlipkartConfigured() {
 export function isBrevoConfigured() {
   return Boolean(
     env.brevo.apiKey &&
-      !env.brevo.apiKey.includes('your_brevo_api_key') &&
-      env.brevo.senderEmail &&
-      env.brevo.senderName
+    !env.brevo.apiKey.includes('your_brevo_api_key') &&
+    env.brevo.senderEmail &&
+    env.brevo.senderName
   );
 }
-

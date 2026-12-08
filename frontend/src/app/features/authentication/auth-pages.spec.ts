@@ -13,6 +13,7 @@ describe('LoginComponent & SignupComponent', () => {
   let authSpy: {
     isFirebaseConfigured: ReturnType<typeof signal<boolean>>;
     login: ReturnType<typeof vi.fn>;
+    requestPasswordReset: ReturnType<typeof vi.fn>;
     signup: ReturnType<typeof vi.fn>;
     loginWithGoogle: ReturnType<typeof vi.fn>;
   };
@@ -28,6 +29,7 @@ describe('LoginComponent & SignupComponent', () => {
     authSpy = {
       isFirebaseConfigured: signal(true),
       login: vi.fn().mockResolvedValue({ uid: 'u1' }),
+      requestPasswordReset: vi.fn().mockResolvedValue(undefined),
       signup: vi.fn().mockResolvedValue({ uid: 'u1' }),
       loginWithGoogle: vi.fn().mockResolvedValue({ uid: 'u1' }),
     };
@@ -77,6 +79,45 @@ describe('LoginComponent & SignupComponent', () => {
 
     await fixture.componentInstance.onGoogleLogin();
     expect(authSpy.loginWithGoogle).toHaveBeenCalledTimes(1);
+  });
+
+  it('requests a password reset and shows an account-neutral confirmation', async () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.form.controls.email.setValue('jiya@example.com');
+    await fixture.componentInstance.onForgotPassword();
+    fixture.detectChanges();
+
+    expect(authSpy.requestPasswordReset).toHaveBeenCalledWith('jiya@example.com');
+    expect(fixture.nativeElement.textContent).toContain(
+      'If an account exists for that email, a password reset link is on its way.'
+    );
+    expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it('requires a valid email before requesting a password reset', async () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    await fixture.componentInstance.onForgotPassword();
+
+    expect(authSpy.requestPasswordReset).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.form.controls.email.touched).toBe(true);
+  });
+
+  it('shows password-reset request errors', async () => {
+    authSpy.requestPasswordReset.mockRejectedValue(new Error('Too many requests.'));
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.form.controls.email.setValue('jiya@example.com');
+    await fixture.componentInstance.onForgotPassword();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Too many requests.'
+    );
   });
 
   it('SignupComponent toggles password visibility and registers account cleanly', async () => {

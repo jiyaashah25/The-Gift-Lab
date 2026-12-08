@@ -129,6 +129,34 @@ export const SHOPIFY_STORES = [
     defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Housewarming', 'Other'],
     defaultRelationshipTags: ['Mother', 'Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Friend', 'Colleague'],
   },
+  {
+    merchant: 'Boldfit',
+    baseUrl: 'https://www.boldfit.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Fitness and Sports'],
+    fallbackCategory: 'Fitness & Sports',
+    excludeTitlePattern: /\b(camisole|crop top|leggings|shorts|skorts?|tights|sports bra|bras?|joggers|pants|track ?pants|t-?shirt|tee|tops?|tank|jacket|sweatshirt|jersey|innerwear|briefs|socks|vest|whey|creatine|bcaa|multivitamin|supplement|capsules|tablets|pre-?workout|protein powder)\b/i, defaultPersonalityTags: ['Fitness enthusiast', 'Sporty', 'Practical', 'Competitive'],
+    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Best Friend', 'Close Friend', 'Friend', 'Colleague'],
+  },
+  {
+    merchant: 'Noise',
+    baseUrl: 'https://www.gonoise.com',
+    feedPath: '/products.json?limit=100',
+    fallbackInterests: ['Technology and Gadgets'],
+    fallbackCategory: 'Tech & Wearables',
+    excludeTitlePattern: /\b(straps?|screen (protector|guard)|tempered glass|jr|junior)\b/i, defaultPersonalityTags: ['Tech-savvy', 'Trendy', 'Practical', 'Fitness enthusiast', 'Music lover'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+  },
+  {
+    merchant: 'Ant Esports',
+    baseUrl: 'https://www.antesports.com',
+    feedPath: '/products.json?limit=100',
+    defaultPersonalityTags: ['Gamer', 'Tech-savvy', 'Competitive', 'Playful'],
+    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
+    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Best Friend', 'Close Friend', 'Friend', 'Son', 'Colleague'],
+  },
 ];
 
 const KEYWORD_RULES = [
@@ -191,6 +219,31 @@ const KEYWORD_RULES = [
     pattern: /\b(cushion|lamp|candle|vase|decor|frame|bedsheet|dinnerware|tableware|mug set)\b/i,
     interests: ['Home Decor'],
     category: 'Home Decor',
+  },
+  {
+    pattern: /\b(gaming|gamer|joystick|gamepad|console controller|mechanical keyboard)\b/i,
+    interests: ['Gaming', 'Technology and Gadgets'],
+    category: 'Gaming',
+  },
+  {
+    pattern: /\b(yoga|dumbbell|kettlebell|resistance band|skipping rope|foam roller|gym|workout|badminton|racquet|cricket bat)\b/i,
+    interests: ['Fitness and Sports'],
+    category: 'Fitness & Sports',
+  },
+  {
+    pattern: /\b(camera|tripod|ring light|instax|polaroid|gimbal)\b/i,
+    interests: ['Photography', 'Technology and Gadgets'],
+    category: 'Photography',
+  },
+  {
+    pattern: /\b(notebook|journal|diary|planner|fountain pen|gel pen|ballpoint|sketchbook|stationery|highlighter)\b/i,
+    interests: ['Stationery'],
+    category: 'Books & Stationery',
+  },
+  {
+    pattern: /\b(anime|manga|naruto|one piece|funko|figurine|action figure|collectible)\b/i,
+    interests: ['Anime and Pop Culture'],
+    category: 'Anime & Pop Culture',
   },
 ];
 
@@ -259,6 +312,9 @@ function classifyProduct(raw, storeConfig) {
 
 export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().toISOString().slice(0, 10)) {
   if (!raw || !raw.title || !raw.handle) return null;
+
+  // Per-store opt-out for listings that are poor gifts (apparel needing a size, supplements, spare straps)
+  if (storeConfig.excludeTitlePattern && storeConfig.excludeTitlePattern.test(String(raw.title))) return null;
 
   const variants = Array.isArray(raw.variants) ? raw.variants : [];
   const pricedVariants = variants.filter((v) => Number(v?.price) > 0);

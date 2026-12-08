@@ -16,7 +16,6 @@ Node.js + Express Backend (Render)
    ├─ Gemini AI Service (Structured JSON search intelligence)
    ├─ Product Discovery Service
    │     ├─ Shopify Storefront Feed Adapter (free live feeds, 15-min TTL cache)
-   │     ├─ Amazon Creators / PA-API Adapter (optional credentials)
    │     ├─ Flipkart Affiliate Adapter (optional credentials)
    │     └─ Verified Firestore Curated Catalogue (per-interest fallback, 61 seeded items)
    ├─ Product Normalization, Host Allowlist, Deduplication & Budget Filtering
@@ -58,7 +57,7 @@ TheGiftLab/
 │  ├─ src/models/                # Zod schemas (validated against SUPPORTED_MERCHANTS)
 │  ├─ src/services/
 │  │  ├─ gemini/                 # Structured JSON preference interpreter
-│  │  ├─ products/               # shopifyStorefrontAdapter, amazonAdapter, flipkartAdapter,
+│  │  ├─ products/               # shopifyStorefrontAdapter, flipkartAdapter,
 │  │  │                          # firestoreCatalogueService, curatedCatalogueData, productNormalizer
 │  │  ├─ matching/               # 40/25/20/15 weighted scoring engine
 │  │  └─ reminders/              # Scheduled occasion reminder dispatcher
@@ -90,9 +89,9 @@ TheGiftLab/
 
 ### 3. Live Store & Affiliate APIs
 - **Shopify Storefront Feeds:** Enabled out of the box with zero API keys required (`shopifyStorefrontFeedsEnabled: true` on `GET /api/health`).
-- **Amazon Creators / PA-API (Optional):** Requires an approved Amazon Associates account with active qualifying sales to generate `AMAZON_ACCESS_KEY`, `AMAZON_SECRET_KEY`, and `AMAZON_PARTNER_TAG`.
+- **Amazon:** no live adapter. Amazon retired PA-API 5 in favour of the Creators API, which needs an Associates account with recent qualifying sales. Amazon products appear only as curated catalogue links.
 - **Flipkart Affiliate API (Optional):** Requires an approved Flipkart Affiliate account (`FLIPKART_AFFILIATE_ID`, `FLIPKART_AFFILIATE_TOKEN`).
-- When optional Amazon/Flipkart credentials are unconfigured, the backend combines live Shopify storefront feeds with the verified curated Firestore catalogue (`gifts` collection) and displays accurate source labels in the UI.
+- When the optional Flipkart credentials are unconfigured, the backend combines live Shopify storefront feeds with the verified curated Firestore catalogue (`gifts` collection) and displays accurate source labels in the UI.
 
 ---
 
