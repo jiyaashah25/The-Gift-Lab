@@ -889,6 +889,32 @@ export class GiftQuizComponent implements OnInit {
 
   readonly genderOptions: RecipientGender[] = ['Male', 'Female', 'Other'];
 
+  private readonly maleOnlyRelationships = new Set([
+    'Father',
+    'Brother',
+    'Son',
+    'Husband',
+    'Boyfriend',
+    'Grandfather',
+    'Uncle',
+    'Male Cousin',
+    'Nephew',
+    'Male Friend',
+  ]);
+
+  private readonly femaleOnlyRelationships = new Set([
+    'Mother',
+    'Sister',
+    'Daughter',
+    'Wife',
+    'Girlfriend',
+    'Grandmother',
+    'Aunt',
+    'Female Cousin',
+    'Niece',
+    'Female Friend',
+  ]);
+
   readonly relationshipGroups: RelationshipGroup[] = [
     {
       group: 'Immediate Family',
@@ -1213,14 +1239,27 @@ export class GiftQuizComponent implements OnInit {
 
   readonly filteredRelationshipGroups = computed(() => {
     const q = this.relationshipQuery().trim().toLowerCase();
-    if (!q) return this.relationshipGroups;
+    const gender = this.formValues().gender;
+
     return this.relationshipGroups
       .map((g) => ({
         group: g.group,
-        options: g.options.filter((opt) => opt.toLowerCase().includes(q)),
+        options: g.options.filter((opt) => {
+          if (!this.isRelationshipVisibleForGender(opt, gender)) return false;
+          return !q || opt.toLowerCase().includes(q);
+        }),
       }))
       .filter((g) => g.options.length > 0);
   });
+
+  private isRelationshipVisibleForGender(
+    rel: string,
+    gender: RecipientGender | null | undefined
+  ): boolean {
+    if (gender === 'Female') return !this.maleOnlyRelationships.has(rel);
+    if (gender === 'Male') return !this.femaleOnlyRelationships.has(rel);
+    return true;
+  }
 
   readonly filteredInterestGroups = computed(() => {
     const q = this.interestQuery().trim().toLowerCase();
@@ -1293,6 +1332,11 @@ export class GiftQuizComponent implements OnInit {
   selectGender(option: RecipientGender): void {
     this.stepError.set('');
     this.form.controls.gender.setValue(option);
+    const currentRel = this.form.controls.relationship.value;
+    if (currentRel && !this.isRelationshipVisibleForGender(currentRel, option)) {
+      this.form.controls.relationship.setValue(null);
+      this.customRelationship.set('');
+    }
   }
 
   selectRelationship(rel: string): void {

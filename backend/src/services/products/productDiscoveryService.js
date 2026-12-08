@@ -3,7 +3,10 @@ import { searchFlipkartProducts } from './flipkartAdapter.js';
 import { searchShopifyStorefrontProducts } from './shopifyStorefrontAdapter.js';
 import { getCuratedProducts } from './firestoreCatalogueService.js';
 import { normalizeAndFilterProducts } from './productNormalizer.js';
-import { matchProductToSingleInterest } from '../matching/matchingEngine.js';
+import {
+  computeAiKeywordRelevance,
+  matchProductToSingleInterest,
+} from '../matching/matchingEngine.js';
 
 export async function discoverProducts(intelligence, preferences) {
   const [amazonRes, flipkartRes, shopifyRes] = await Promise.all([
@@ -39,8 +42,18 @@ export async function discoverProducts(intelligence, preferences) {
     usedCuratedFallback = true;
   }
 
-  const combined = [...liveProducts, ...curatedRes.products];
+  // Prioritize candidates aligning with Gemini keywords & productTypes while keeping live products ahead on ties
+  const curatedPrioritized = [...curatedRes.products].sort(
+    (a, b) =>
+      computeAiKeywordRelevance(b, intelligence).hitCount -
+      computeAiKeywordRelevance(a, intelligence).hitCount
+  );
+
+  const combined = [...liveProducts, ...curatedPrioritized];
   const normalized = normalizeAndFilterProducts(combined, preferences.maxBudget);
+  const aiMatchedCandidateCount = normalized.filter(
+    (item) => computeAiKeywordRelevance(item, intelligence).hitCount > 0
+  ).length;
 
   return {
     products: normalized,
@@ -49,6 +62,7 @@ export async function discoverProducts(intelligence, preferences) {
       curatedFallbackUsed: usedCuratedFallback,
       curatedSource: curatedRes.sourceName,
       totalCandidateCount: normalized.length,
+      aiMatchedCandidateCount,
       excludedCounts: normalized.excludedCounts || {
         invalidLink: 0,
         outOfStock: 0,

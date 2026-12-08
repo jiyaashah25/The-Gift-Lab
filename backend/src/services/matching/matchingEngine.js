@@ -285,9 +285,38 @@ export function matchProductToSingleInterest(product, rawInterest, subInterests 
   return subMatch ? 0.5 : 0;
 }
 
-function computeStrictInterestScore(preferences, product, aiKeywords = []) {
+/**
+ * Scores how closely a product aligns with Gemini-generated categories, productTypes, and keywords.
+ */
+export function computeAiKeywordRelevance(product, aiIntelligence = {}) {
+  const textBlob = `${product?.title || ''} ${product?.description || ''} ${product?.category || ''}`.toLowerCase();
+  const byInterest = Object.values(aiIntelligence?.keywordsByInterest || {}).flat();
+  const keywordTerms = normalizeTokens([
+    ...(aiIntelligence?.keywords || []),
+    ...byInterest,
+  ]);
+  const productTypeTerms = normalizeTokens([
+    ...(aiIntelligence?.productTypes || []),
+    ...(aiIntelligence?.categories || []),
+  ]);
+
+  const uniqueKeywords = Array.from(new Set(keywordTerms));
+  const uniqueTypes = Array.from(new Set(productTypeTerms));
+
+  const matchedKeywords = uniqueKeywords.filter((kw) => kw.length >= 3 && textBlob.includes(kw));
+  const matchedTypes = uniqueTypes.filter((pt) => pt.length >= 3 && textBlob.includes(pt));
+
+  return {
+    hitCount: matchedKeywords.length + matchedTypes.length,
+    matchedKeywords,
+    matchedTypes,
+    hasTerms: uniqueKeywords.length > 0 || uniqueTypes.length > 0,
+  };
+}
+
+function computeStrictInterestScore(preferences, product, aiIntelligence = {}) {
   const userInterests = preferences.interests || [];
-  if (userInterests.length === 0) return { score: 0, matchedInterests: [] };
+  if (userInterests.length === 0) return { score: 0, matchedInterests: [], aiHits: 0 };
 
   const matchedInterests = [];
   let totalStrength = 0;
@@ -300,16 +329,27 @@ function computeStrictInterestScore(preferences, product, aiKeywords = []) {
     }
   }
 
-  // Strict check: if no selected interest matched, score is 0
+  const aiRel = computeAiKeywordRelevance(product, aiIntelligence);
+
+  // Strict check: if no selected interest matched, score is 0 (unless AI broader matching runs separately)
   if (matchedInterests.length === 0) {
-    return { score: 0, matchedInterests: [] };
+    return {
+      score: 0,
+      matchedInterests: [],
+      aiHits: aiRel.hitCount,
+      aiHasTerms: aiRel.hasTerms,
+    };
   }
 
-  // Score rewards matching selected interests (even matching 1 of 3 selected interests gets strong relevance)
+  // Reserve headroom above 82 when AI/subcategory signals are active so Gemini differentiation isn't clamped at 100
+  const hasRefinementSignals =
+    aiRel.hasTerms || (preferences.subInterests && preferences.subInterests.length > 0);
+  const singleBaseCeiling = hasRefinementSignals ? 82 : 100;
+
   let score =
     userInterests.length === 1
-      ? totalStrength * 100
-      : 55 + (totalStrength / userInterests.length) * 45;
+      ? totalStrength * singleBaseCeiling
+      : 52 + (totalStrength / userInterests.length) * (hasRefinementSignals ? 30 : 48);
 
   // Subcategory focus boost
   const textBlob = `${product.title} ${product.description} ${product.category}`.toLowerCase();
@@ -317,20 +357,21 @@ function computeStrictInterestScore(preferences, product, aiKeywords = []) {
     textBlob.includes(sub)
   ).length;
   if (subHits > 0) {
-    score = Math.min(100, score + Math.min(15, subHits * 8));
+    score = Math.min(100, score + Math.min(12, subHits * 6));
   }
 
-  // Subtle boost from Gemini/search keywords
-  if (aiKeywords.length > 0) {
-    const kwHits = normalizeTokens(aiKeywords).filter((kw) => textBlob.includes(kw)).length;
-    if (kwHits > 0) {
-      score = Math.min(100, score + Math.min(10, kwHits * 3));
-    }
+  // Meaningful boost from Gemini keywords & productTypes (up to +18 points on 40%-weighted interest score)
+  if (aiRel.hitCount > 0) {
+    const aiBoost = Math.min(18, aiRel.matchedTypes.length * 7 + aiRel.matchedKeywords.length * 5);
+    score = Math.min(100, score + aiBoost);
   }
 
   return {
     score: Math.round(Math.max(0, Math.min(100, score))),
     matchedInterests,
+    aiHits: aiRel.hitCount,
+    aiHasTerms: aiRel.hasTerms,
+    matchedAiTerms: [...aiRel.matchedTypes, ...aiRel.matchedKeywords],
   };
 }
 
@@ -511,15 +552,19 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       continue;
     }
 
-    const { score: interestScore, matchedInterests } = computeStrictInterestScore(
-      preferences,
-      product,
-      aiIntelligence.keywords || []
-    );
+    let { score: interestScore, matchedInterests, aiHits, aiHasTerms = false, matchedAiTerms = [] } =
+      computeStrictInterestScore(preferences, product, aiIntelligence);
 
-    // STRICT INTEREST VALIDATION: Reject unrelated products unless allowBroaderSuggestions is true
-    if (!allowBroader && matchedInterests.length === 0) {
-      continue;
+    // STRICT INTEREST VALIDATION: Reject unrelated products unless allowBroaderSuggestions is true AND AI/category relevance exists
+    if (matchedInterests.length === 0) {
+      if (!allowBroader) {
+        continue;
+      }
+      if (aiHits > 0) {
+        interestScore = Math.min(80, 50 + aiHits * 10);
+      } else if (aiHasTerms) {
+        continue;
+      }
     }
 
     const personalityScore = computePersonalityScore(
@@ -566,17 +611,20 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       ),
       _relAffinity: relationshipAffinity,
       _softGender: softGenderSignal,
+      _aiHits: aiHits,
+      _matchedAiTerms: matchedAiTerms,
     });
   }
 
   scored.sort((a, b) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (b._aiHits !== a._aiHits) return b._aiHits - a._aiHits;
     if (b._relAffinity !== a._relAffinity) return b._relAffinity - a._relAffinity;
     if (b._softGender !== a._softGender) return b._softGender - a._softGender;
     return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
   });
 
-  return scored.map(({ _relAffinity, _softGender, ...clean }) => clean);
+  return scored.map(({ _relAffinity, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
 }
 
 /**
