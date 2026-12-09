@@ -58,7 +58,7 @@ describe('RecommendationsComponent', () => {
       matchedInterests: ['Gaming'],
       primaryInterest: 'Gaming',
       matchScore: 91,
-      scoreBreakdown: { interest: 100, personality: 90, occasion: 100, budget: 88 },
+      scoreBreakdown: { interest: 100, personality: 90, context: 100, budget: 88 },
       matchExplanation: 'Matches Gaming, fits budget.',
       source: 'curated',
     };
@@ -83,7 +83,7 @@ describe('RecommendationsComponent', () => {
       matchedInterests: ['Photography'],
       primaryInterest: 'Photography',
       matchScore: 89,
-      scoreBreakdown: { interest: 100, personality: 85, occasion: 100, budget: 82 },
+      scoreBreakdown: { interest: 100, personality: 85, context: 100, budget: 82 },
       matchExplanation: 'Matches Photography, fits budget.',
       source: 'curated',
     };
@@ -183,7 +183,7 @@ describe('RecommendationsComponent', () => {
       matchedInterests: ['Books and Literature'],
       primaryInterest: 'Books and Literature',
       matchScore: 96,
-      scoreBreakdown: { interest: 100, personality: 95, occasion: 100, budget: 90 },
+      scoreBreakdown: { interest: 100, personality: 95, context: 100, budget: 90 },
       matchExplanation: 'Matches Books and Literature.',
       source: 'curated',
     };

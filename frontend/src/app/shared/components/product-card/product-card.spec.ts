@@ -29,7 +29,7 @@ function buildProduct(overrides: Partial<RecommendedProduct> = {}): RecommendedP
     lastVerifiedAt: '2026-12-07',
     source: 'shopify-storefront-api',
     matchScore: 92,
-    scoreBreakdown: { interest: 100, personality: 85, occasion: 100, budget: 90 },
+    scoreBreakdown: { interest: 100, personality: 85, context: 100, budget: 90 },
     matchExplanation: 'Matches Jewellery.',
     ...overrides,
   };

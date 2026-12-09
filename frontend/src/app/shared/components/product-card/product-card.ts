@@ -187,19 +187,19 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           @if (showBreakdown()) {
             <div class="mt-2.5 grid grid-cols-2 gap-2 border border-[#B99B83]/45 bg-[#F8F3EC]/50 p-3 text-[11px]">
               <div>
-                <span class="text-[#795747]">Interest (40%):</span>
+                <span class="text-[#795747]">Interest (35%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.interest }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Personality (25%):</span>
+                <span class="text-[#795747]">Personality (15%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.personality }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Occasion (20%):</span>
-                <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.occasion }}%</strong>
+                <span class="text-[#795747]">Relationship + occasion (40%):</span>
+                <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.context }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Budget (15%):</span>
+                <span class="text-[#795747]">Budget (10%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.budget }}%</strong>
               </div>
             </div>

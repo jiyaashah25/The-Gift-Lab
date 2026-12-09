@@ -4,8 +4,10 @@ import {
   isProductAvailable,
   isValidMerchantUrl,
   isWithinMaxBudget,
+  getProductDeduplicationKeys,
   normalizeAndFilterProducts,
   normalizeImageUrl,
+  normalizeProduct,
 } from '../src/services/products/productNormalizer.js';
 import { sanitizeAiIntelligence } from '../src/services/gemini/geminiService.js';
 import { wishlistItemSchema } from '../src/models/schemas.js';
@@ -72,6 +74,7 @@ test('normalizeAndFilterProducts deduplicates and filters out over-budget or inv
       productUrl: 'https://www.amazon.in/dp/B000GAWSDG',
       price: 1895,
       merchant: 'Amazon',
+      source: 'flipkart-api',
     },
     {
       id: '2',
@@ -79,6 +82,7 @@ test('normalizeAndFilterProducts deduplicates and filters out over-budget or inv
       productUrl: 'https://www.amazon.in/dp/B000GAWSDG?tag=test',
       price: 1895,
       merchant: 'Amazon',
+      source: 'curated-catalogue',
     },
     {
       id: '3',
@@ -105,6 +109,136 @@ test('normalizeAndFilterProducts deduplicates and filters out over-budget or inv
     overBudget: 1,
     duplicate: 1,
   });
+});
+
+test('normalizeProduct preserves explicit gender and gifting-intent metadata', () => {
+  const normalized = normalizeProduct({
+    id: 'metadata-preserved',
+    title: 'Personalized Keepsake Book',
+    description: 'A custom photo keepsake.',
+    productUrl: 'https://www.amazon.in/dp/B000GAWSDG',
+    price: 1200,
+    imageUrl: '/assets/gifts/books.svg',
+    genderTags: ['unisex'],
+    giftingIntentTags: ['personalized', 'keepsakes'],
+  });
+
+  assert.deepEqual(normalized.genderTags, ['unisex']);
+  assert.deepEqual(normalized.giftingIntentTags, ['personalized', 'keepsakes']);
+});
+
+test('normalization preserves marketplace identity fields and never infers verified price status', () => {
+  const normalized = normalizeProduct({
+    id: 'catalogue-product-identity',
+    title: 'Sony WH-1000XM5 Wireless Headphones',
+    description: 'Wireless noise-cancelling headphones.',
+    productUrl: 'https://www.amazon.in/dp/B09XS7JWHH',
+    price: 24999,
+    priceStatus: 'indicative',
+    merchant: 'Amazon',
+    source: 'curated-catalogue',
+    marketplaceId: 'B09XS7JWHH',
+    sourceProductId: 'partner-feed-product-42',
+    canonicalProductId: 'sony-wh1000xm5',
+    brand: 'Sony',
+    model: 'WH-1000XM5',
+    gtin: '0123456789012',
+    sku: 'WH1000XM5-B',
+    productIdentity: { model: 'WH-1000XM5', mpn: 'WH1000XM5/B' },
+  });
+
+  assert.equal(normalized.priceStatus, 'indicative');
+  assert.equal(normalized.source, 'curated-catalogue');
+  assert.equal(normalized.marketplaceId, 'B09XS7JWHH');
+  assert.equal(normalized.sourceProductId, 'partner-feed-product-42');
+  assert.equal(normalized.canonicalProductId, 'sony-wh1000xm5');
+  assert.equal(normalized.brand, 'Sony');
+  assert.equal(normalized.model, 'WH-1000XM5');
+  assert.equal(normalized.gtin, '0123456789012');
+  assert.equal(normalized.sku, 'WH1000XM5-B');
+  assert.deepEqual(normalized.productIdentity, { model: 'WH-1000XM5', mpn: 'WH1000XM5/B' });
+  const identityKeys = getProductDeduplicationKeys(normalized);
+  assert.ok(identityKeys.includes('gtin:0123456789012'));
+  assert.ok(identityKeys.includes('marketplace-id:amazon:b09xs7jwhh'));
+  assert.ok(identityKeys.includes('marketplace-id:amazon:partner-feed-product-42'));
+  assert.ok(identityKeys.includes('brand-sku:sony:wh1000xm5b'));
+
+  const unlabelledPrice = normalizeProduct({
+    title: 'Parker Jotter Standard Stainless Steel Ballpoint Pen',
+    productUrl: 'https://www.amazon.in/dp/B00LZPQNZ0',
+    price: 499,
+  });
+  assert.equal(unlabelledPrice.priceStatus, 'indicative');
+  assert.equal(Object.hasOwn(unlabelledPrice, 'marketplaceId'), false);
+  assert.equal(Object.hasOwn(unlabelledPrice, 'productIdentity'), false);
+});
+
+test('deduplication recognizes the same brand SKU across different merchant URLs', () => {
+  const firstKeys = getProductDeduplicationKeys({
+    title: 'Sony headphones listing',
+    brand: 'Sony',
+    sku: 'WH-1000XM5',
+    merchant: 'Amazon',
+    productUrl: 'https://www.amazon.in/dp/B09XS7JWHH',
+  });
+  const secondKeys = getProductDeduplicationKeys({
+    title: 'WH1000XM5 wireless headset',
+    brand: 'SONY',
+    sku: 'wh-1000xm5',
+    merchant: 'Flipkart',
+    productUrl: 'https://www.flipkart.com/sony-wh1000xm5/p/itm123456789',
+  });
+
+  assert.ok(firstKeys.some((key) => secondKeys.includes(key)));
+  assert.ok(firstKeys.includes('brand-sku:sony:wh1000xm5'));
+});
+
+test('deduplication keys do not treat matching marketplace and source IDs as a self-duplicate', () => {
+  const keys = getProductDeduplicationKeys({
+    id: 'shopify-chumbak-123',
+    title: 'Chumbak Product',
+    merchant: 'Chumbak',
+    marketplaceId: 123,
+    sourceProductId: 123,
+    productUrl: 'https://www.chumbak.com/products/chumbak-product',
+  });
+
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(keys.filter((key) => key === 'marketplace-id:chumbak:123').length, 1);
+});
+
+test('normalization rejects blank titles and invalid max budgets while keeping cheaper options', () => {
+  assert.equal(
+    normalizeProduct({
+      title: '   ',
+      productUrl: 'https://www.amazon.in/dp/B000GAWSDG',
+      price: 1200,
+    }),
+    null
+  );
+  assert.equal(isWithinMaxBudget({ price: 1000 }, 0), false);
+  assert.equal(isWithinMaxBudget({ price: 1000 }, Number.NaN), false);
+
+  const cheaperOptions = normalizeAndFilterProducts(
+    [
+      {
+        id: 'under-minimum',
+        title: 'Budget Alternative',
+        productUrl: 'https://www.amazon.in/dp/B000GAWSDG',
+        price: 250,
+      },
+      {
+        id: 'over-maximum',
+        title: 'Over Budget',
+        productUrl: 'https://www.amazon.in/dp/B00LZPQNZ0',
+        price: 1001,
+      },
+    ],
+    1000
+  );
+
+  assert.deepEqual(cheaperOptions.map((product) => product.id), ['under-minimum']);
+  assert.equal(cheaperOptions.excludedCounts.overBudget, 1);
 });
 
 test('link validation rejects search/homepage URLs, availability check rejects out_of_stock, and budget rejects null/over-budget', () => {

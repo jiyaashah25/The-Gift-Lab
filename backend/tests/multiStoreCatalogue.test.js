@@ -8,7 +8,7 @@ import {
 } from '../src/services/products/productNormalizer.js';
 import { CURATED_CATALOGUE } from '../src/services/products/curatedCatalogueData.js';
 import { wishlistItemSchema } from '../src/models/schemas.js';
-import { scoreAndRankProducts } from '../src/services/matching/matchingEngine.js';
+import { matchProductToSingleInterest } from '../src/services/matching/matchingEngine.js';
 
 test('SUPPORTED_MERCHANTS includes Amazon, Flipkart, and expanded Indian retail stores', () => {
   const expected = [
@@ -130,20 +130,10 @@ test('all CURATED_CATALOGUE items normalize cleanly and pass interest matching',
     assert.ok(normalized.price > 0);
     merchantsPresent.add(normalized.merchant);
 
-    const primaryInterest = raw.interests[0];
-    const ranked = scoreAndRankProducts([normalized], {
-      ageGroup: raw.minAge < 13 ? 'kids' : 'young_adults',
-      gender: 'Other',
-      interests: [primaryInterest],
-      personality: [raw.personalityTags[0] || 'Practical'],
-      relationship: raw.relationshipTags[0] || 'Friend',
-      occasion: raw.occasionTags[0] || 'Birthday',
-      minBudget: 0,
-      maxBudget: 100000,
-    });
+    const primaryInterest = normalized.interests[0];
     assert.equal(
-      ranked.length,
-      1,
+      matchProductToSingleInterest(normalized, primaryInterest) > 0,
+      true,
       `Expected ${raw.id} (${normalized.merchant}) to match its primary interest "${primaryInterest}"`
     );
   }

@@ -340,7 +340,7 @@ interface PersonalityGroup {
                             What do they love doing?
                           </h2>
                           <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
-                            Select as many interests as fit (40% of compatibility score). Results stay focused strictly on these categories.
+                            Select as many interests as fit (35% of compatibility score). Results stay focused strictly on these categories.
                           </p>
                         </div>
                         <span class="shrink-0 self-start border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-3 py-1 text-xs font-medium text-[#35251F] sm:self-auto">

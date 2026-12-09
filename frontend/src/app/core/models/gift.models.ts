@@ -114,7 +114,7 @@ export interface AiIntelligence {
 export interface ScoreBreakdown {
   interest: number;
   personality: number;
-  occasion: number;
+  context: number;
   budget: number;
 }
 
@@ -135,6 +135,8 @@ export interface RecommendedProduct {
   productUrl: string;
   category: string;
   interests: string[];
+  giftingIntentTags?: string[];
+  matchedGiftingIntents?: string[];
   personalityTags: string[];
   occasionTags: string[];
   availability: string;

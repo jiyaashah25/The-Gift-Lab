@@ -1,11 +1,109 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeAiKeywordRelevance,
   groupRecommendationsByInterest,
+  matchProductToSingleInterest,
   scoreAndRankProducts,
 } from '../src/services/matching/matchingEngine.js';
+import { deriveGiftingIntentTags } from '../src/services/matching/giftingIntent.js';
 import { CURATED_CATALOGUE } from '../src/services/products/curatedCatalogueData.js';
 import { recommendRequestSchema } from '../src/models/schemas.js';
+
+function makeContextCandidate(id, title, interest, overrides = {}) {
+  return {
+    id,
+    title,
+    description: title,
+    category: interest,
+    interests: [interest],
+    genderTags: [],
+    personalityTags: [],
+    occasionTags: [],
+    relationshipTags: [],
+    giftingIntentTags: [],
+    minAge: 18,
+    maxAge: 80,
+    price: 1000,
+    priceStatus: 'verified',
+    currency: 'INR',
+    imageUrl: '/assets/gifts/placeholder.svg',
+    productUrl: 'https://www.amazon.in/dp/B000GAYQJ0',
+    merchant: 'Amazon',
+    availability: 'in_stock',
+    ...overrides,
+  };
+}
+
+test('interest and AI keyword matching do not treat substrings as whole product terms', () => {
+  const scrapbook = makeContextCandidate(
+    'scrapbook-film',
+    'Instant Film Pack',
+    'Photography',
+    { description: 'Photo prints for scrapbooks and albums.' }
+  );
+  const actualBook = makeContextCandidate(
+    'paperback-book',
+    'Paperback Book',
+    'Stationery',
+    { description: 'A paperback book for readers.' }
+  );
+
+  assert.equal(matchProductToSingleInterest(scrapbook, 'Books and Literature'), 0);
+  assert.equal(
+    computeAiKeywordRelevance(scrapbook, { keywords: ['book'] }).hitCount,
+    0
+  );
+  assert.equal(matchProductToSingleInterest(actualBook, 'Books and Literature'), 0.75);
+});
+
+test('gifting intents require product-specific evidence instead of incidental words or broad interests', () => {
+  const smartwatch = deriveGiftingIntentTags({
+    title: 'Bluetooth Smartwatch',
+    description: 'Heart-rate tracking and a memory-foam strap.',
+    category: 'Wearables',
+    interests: ['Jewellery'],
+    personalityTags: ['Trendy'],
+  });
+  const makeupDuo = deriveGiftingIntentTags({
+    title: 'Lipstick Duo Gift Kit',
+    category: 'Makeup',
+  });
+  const personalizedNecklace = deriveGiftingIntentTags({
+    title: 'Personalized Engraved Necklace',
+    category: 'Jewellery',
+  });
+  const personalizedPetDiner = deriveGiftingIntentTags({
+    title: 'HUFT Personalised Bone Buddy Diner For Dog',
+    description: "A diner with your dog's name added in acrylic lettering.",
+    category: 'Pet Care',
+  });
+  const petCollar = deriveGiftingIntentTags({
+    title: 'HUFT Personalised Xplorers Dog Collar',
+    description: 'If you and your pet love going on adventures, this collar is made for walks.',
+    category: 'Pet Care',
+  });
+
+  assert.equal(smartwatch.includes('romantic'), false);
+  assert.equal(smartwatch.includes('sentimental'), false);
+  assert.equal(smartwatch.includes('fun'), false);
+  assert.equal(smartwatch.includes('meaningful jewellery'), false);
+  assert.equal(makeupDuo.includes('couple gifts'), false);
+  assert.ok(personalizedNecklace.includes('personalized'));
+  assert.ok(personalizedNecklace.includes('sentimental'));
+  assert.ok(personalizedNecklace.includes('meaningful jewellery'));
+  assert.ok(personalizedPetDiner.includes('personalized'));
+  assert.equal(personalizedPetDiner.includes('keepsakes'), false);
+  assert.equal(personalizedPetDiner.includes('romantic'), false);
+  assert.equal(petCollar.includes('romantic'), false);
+
+  const genericWatch = deriveGiftingIntentTags(
+    CURATED_CATALOGUE.find((product) => product.id === 'curated-casio-vintage-a158wa')
+  );
+  assert.equal(genericWatch.includes('romantic'), false);
+  assert.equal(genericWatch.includes('sentimental'), false);
+  assert.equal(genericWatch.includes('meaningful jewellery'), false);
+});
 
 test('1. One selected interest returns relevant products only', () => {
   const results = scoreAndRankProducts(
@@ -30,7 +128,6 @@ test('1. One selected interest returns relevant products only', () => {
     );
   }
 });
-
 test('2 & 5. Multiple selected interests enforce strict filtering (no unrelated categories)', () => {
   const selected = ['Gaming', 'Technology and Gadgets', 'Photography'];
   const results = scoreAndRankProducts(
@@ -104,6 +201,337 @@ test('3. Different relationship selections influence ranking and tie-breaks', ()
     forBoss[0].id === 'curated-instacuppa-french-press' ||
     forBoss[0].id === 'curated-vahdam-tea-box'
   );
+});
+
+test('Non-romantic relationship selections prioritize products tagged for that recipient', () => {
+  const nonRomanticRelationships = [
+    'Mother',
+    'Father',
+    'Parent',
+    'Sister',
+    'Brother',
+    'Sibling',
+    'Best Friend',
+    'Close Friend',
+    'Friend',
+    'Female Friend',
+    'Male Friend',
+    'Cousin',
+    'Female Cousin',
+    'Male Cousin',
+    'Daughter',
+    'Son',
+    'Grandmother',
+    'Grandfather',
+    'Aunt',
+    'Uncle',
+    'Niece',
+    'Nephew',
+    'Colleague',
+    'Boss',
+    'Mentor',
+    'Teacher',
+    'Mentor / Teacher',
+    'Classmate',
+    'Roommate',
+  ];
+
+  for (const relationship of nonRomanticRelationships) {
+    const results = scoreAndRankProducts(
+      [
+        {
+          id: 'relationship-specific',
+          title: 'Photography Gift',
+          description: 'A practical photography gift.',
+          category: 'Photography',
+          interests: ['Photography'],
+          personalityTags: [],
+          occasionTags: ['Birthday'],
+          relationshipTags: [relationship],
+          minAge: 10,
+          maxAge: 80,
+          price: 1000,
+          priceStatus: 'verified',
+          currency: 'INR',
+          imageUrl: '/assets/gifts/photography.svg',
+          productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+          merchant: 'Amazon',
+        },
+        {
+          id: 'unrelated-relationship',
+          title: 'Photography Gift',
+          description: 'A practical photography gift.',
+          category: 'Photography',
+          interests: ['Photography'],
+          personalityTags: [],
+          occasionTags: ['Birthday'],
+          relationshipTags: ['Unrelated Relationship'],
+          minAge: 10,
+          maxAge: 80,
+          price: 1000,
+          priceStatus: 'verified',
+          currency: 'INR',
+          imageUrl: '/assets/gifts/photography.svg',
+          productUrl: 'https://www.amazon.in/dp/B0BWNYPCT1',
+          merchant: 'Amazon',
+        },
+      ],
+      {
+        ageGroup: 'adults',
+        gender: 'Other',
+        interests: ['Photography'],
+        personality: [],
+        relationship,
+        occasion: 'Birthday',
+        minBudget: 500,
+        maxBudget: 2000,
+      }
+    );
+
+    assert.equal(
+      results[0]?.id,
+      'relationship-specific',
+      `Expected a product tagged for ${relationship} to rank above an unrelated product`
+    );
+  }
+});
+
+test('Relationship and occasion scenarios rank products with matching contextual metadata', () => {
+  const scenarios = [
+    {
+      relationship: 'Husband',
+      occasion: 'Wedding',
+      interest: 'Books and Literature',
+      personality: 'Minimalist',
+      subInterests: ['Keepsake Book'],
+      title: 'Minimalist Personalized Wedding Keepsake Book',
+      relationshipTags: ['Husband'],
+      occasionTags: ['Wedding'],
+      personalityTags: ['Minimalist', 'Sentimental'],
+    },
+    {
+      relationship: 'Boyfriend',
+      occasion: 'Birthday',
+      interest: 'Music and Instruments',
+      personality: 'Creative',
+      title: 'Custom Creative Music Record Art for Boyfriend',
+      relationshipTags: ['Boyfriend'],
+      occasionTags: ['Birthday'],
+      personalityTags: ['Creative'],
+    },
+    {
+      relationship: 'Wife',
+      occasion: 'Anniversary',
+      interest: 'Art and Creativity',
+      personality: 'Sentimental',
+      title: 'Custom Sentimental Couple Portrait Canvas',
+      relationshipTags: ['Wife'],
+      occasionTags: ['Anniversary'],
+      personalityTags: ['Sentimental', 'Creative'],
+    },
+    {
+      relationship: 'Best Friend',
+      occasion: 'Birthday',
+      interest: 'Fashion and Accessories',
+      personality: 'Trendy',
+      title: 'Playful Trendy Fashion Accessory for Best Friend',
+      relationshipTags: ['Best Friend'],
+      occasionTags: ['Birthday'],
+      personalityTags: ['Trendy', 'Playful'],
+    },
+    {
+      relationship: 'Father',
+      occasion: "Father's Day",
+      interest: 'Technology and Gadgets',
+      personality: 'Practical',
+      title: "Practical Smartwatch for Father's Day",
+      relationshipTags: ['Father'],
+      occasionTags: ["Father's Day"],
+      personalityTags: ['Practical'],
+    },
+  ];
+
+  for (const [index, scenario] of scenarios.entries()) {
+    const tailored = makeContextCandidate(
+      `context-fit-${index}`,
+      scenario.title,
+      scenario.interest,
+      {
+        relationshipTags: scenario.relationshipTags,
+        occasionTags: scenario.occasionTags,
+        personalityTags: scenario.personalityTags,
+      }
+    );
+    const generic = makeContextCandidate(
+      `interest-only-${index}`,
+      `Generic ${scenario.interest} product`,
+      scenario.interest,
+      { personalityTags: [scenario.personality] }
+    );
+
+    const [best] = scoreAndRankProducts(
+      [generic, tailored],
+      {
+        ageGroup: 'adults',
+        age: 35,
+        gender: 'Other',
+        interests: [scenario.interest],
+        subInterests: scenario.subInterests || [],
+        personality: [scenario.personality],
+        relationship: scenario.relationship,
+        occasion: scenario.occasion,
+        minBudget: 500,
+        maxBudget: 3000,
+      }
+    );
+
+    assert.equal(best?.id, tailored.id, `${scenario.relationship} + ${scenario.occasion}`);
+    assert.deepEqual(best.matchedInterests, [scenario.interest]);
+    assert.ok(best.matchedGiftingIntents.length > 0);
+    assert.ok(
+      best.matchExplanation.includes(`${scenario.relationship} + ${scenario.occasion}`),
+      best.matchExplanation
+    );
+    assert.ok(best.scoreBreakdown.context >= 35);
+  }
+});
+
+test('Changing only relationship or occasion changes contextual ranking', () => {
+  const relationshipCandidates = [
+    makeContextCandidate('romantic-birthday-book', 'Personalized Birthday Book', 'Books and Literature', {
+      relationshipTags: ['Husband'],
+      occasionTags: ['Birthday'],
+      personalityTags: ['Creative'],
+      giftingIntentTags: ['personalized'],
+    }),
+    makeContextCandidate('friend-birthday-book', 'Playful Birthday Book', 'Books and Literature', {
+      relationshipTags: ['Best Friend'],
+      occasionTags: ['Birthday'],
+      personalityTags: ['Creative', 'Playful'],
+      giftingIntentTags: ['fun'],
+    }),
+  ];
+  const occasionCandidates = [
+    makeContextCandidate('husband-wedding-book', 'Sentimental Wedding Keepsake Book', 'Books and Literature', {
+      relationshipTags: ['Husband'],
+      occasionTags: ['Wedding'],
+      personalityTags: ['Creative', 'Sentimental'],
+      giftingIntentTags: ['romantic', 'sentimental', 'couple gifts', 'keepsakes'],
+    }),
+    makeContextCandidate('husband-birthday-book', 'Playful Birthday Book', 'Books and Literature', {
+      relationshipTags: ['Husband'],
+      occasionTags: ['Birthday'],
+      personalityTags: ['Creative', 'Playful'],
+      giftingIntentTags: ['fun'],
+    }),
+  ];
+  const basePreferences = {
+    ageGroup: 'adults',
+    gender: 'Other',
+    interests: ['Books and Literature'],
+    personality: ['Creative'],
+    minBudget: 500,
+    maxBudget: 3000,
+  };
+  const relationshipTopId = (relationship) =>
+    scoreAndRankProducts(relationshipCandidates, {
+      ...basePreferences,
+      relationship,
+      occasion: 'Birthday',
+    })[0]?.id;
+  const occasionTopId = (occasion) =>
+    scoreAndRankProducts(occasionCandidates, {
+      ...basePreferences,
+      relationship: 'Husband',
+      occasion,
+    })[0]?.id;
+
+  assert.equal(relationshipTopId('Husband'), 'romantic-birthday-book');
+  assert.equal(relationshipTopId('Best Friend'), 'friend-birthday-book');
+  assert.equal(occasionTopId('Wedding'), 'husband-wedding-book');
+  assert.equal(occasionTopId('Birthday'), 'husband-birthday-book');
+});
+
+test('Interest-only or budget-only products are rejected, and broader explanations use actual matches', () => {
+  const preferences = {
+    ageGroup: 'adults',
+    gender: 'Other',
+    interests: ['Books and Literature'],
+    personality: ['Minimalist'],
+    relationship: 'Husband',
+    occasion: 'Wedding',
+    minBudget: 500,
+    maxBudget: 5000,
+  };
+  const genericBook = makeContextCandidate(
+    'generic-book',
+    'Paperback Reader',
+    'Books and Literature',
+    { personalityTags: ['Minimalist'], price: 4500 }
+  );
+  assert.deepEqual(scoreAndRankProducts([genericBook], preferences), []);
+
+  const broaderCandle = makeContextCandidate(
+    'broader-candle',
+    'Sentimental Keepsake Candle',
+    'Home Decor',
+    {
+      interests: ['Home Decor'],
+      personalityTags: ['Sentimental'],
+      relationshipTags: ['Husband'],
+      occasionTags: ['Wedding'],
+    }
+  );
+  const [broaderResult] = scoreAndRankProducts(
+    [broaderCandle],
+    { ...preferences, allowBroaderSuggestions: true },
+    { keywords: ['keepsake candle'] }
+  );
+
+  assert.ok(broaderResult);
+  assert.deepEqual(broaderResult.matchedInterests, []);
+  assert.equal(broaderResult.matchExplanation.includes('Books and Literature'), false);
+  assert.equal(broaderResult.matchExplanation.includes('Minimalist'), false);
+  assert.match(broaderResult.matchExplanation, /Husband \+ Wedding/);
+});
+
+test('Contextually relevant cheaper alternatives remain available below minimum budget', () => {
+  const preferences = {
+    ageGroup: 'adults',
+    gender: 'Other',
+    interests: ['Books and Literature'],
+    personality: ['Sentimental'],
+    relationship: 'Husband',
+    occasion: 'Wedding',
+    minBudget: 1000,
+    maxBudget: 3000,
+  };
+  const productMetadata = {
+    relationshipTags: ['Husband'],
+    occasionTags: ['Wedding'],
+    personalityTags: ['Sentimental'],
+    giftingIntentTags: ['romantic', 'keepsakes'],
+  };
+
+  const results = scoreAndRankProducts(
+    [
+      makeContextCandidate('under-minimum', 'Wedding Keepsake Book', 'Books and Literature', {
+        ...productMetadata,
+        price: 350,
+      }),
+      makeContextCandidate('within-budget', 'Wedding Keepsake Album', 'Books and Literature', {
+        ...productMetadata,
+        price: 1800,
+      }),
+    ],
+    preferences
+  );
+
+  assert.deepEqual(
+    new Set(results.map((item) => item.id)),
+    new Set(['under-minimum', 'within-budget'])
+  );
+  assert.ok(results.every((item) => item.price <= preferences.maxBudget));
 });
 
 test('4. Multiple expanded personality selections affect personalityScore', () => {
@@ -194,7 +622,7 @@ test('9. Budget filtering strictly excludes products above maxBudget', () => {
   }
 });
 
-test('Weighted score formula 40/25/20/15 remains exact', () => {
+test('Weighted score formula 35/15/40/10 incorporates contextual relevance', () => {
   const sample = [
     {
       id: 'test-item-1',
@@ -227,10 +655,10 @@ test('Weighted score formula 40/25/20/15 remains exact', () => {
   });
 
   const expected = Math.round(
-    0.4 * ranked.scoreBreakdown.interest +
-    0.25 * ranked.scoreBreakdown.personality +
-    0.2 * ranked.scoreBreakdown.occasion +
-    0.15 * ranked.scoreBreakdown.budget
+    0.35 * ranked.scoreBreakdown.interest +
+    0.15 * ranked.scoreBreakdown.personality +
+    0.4 * ranked.scoreBreakdown.context +
+    0.1 * ranked.scoreBreakdown.budget
   );
   assert.equal(ranked.matchScore, expected);
 });
@@ -327,10 +755,10 @@ test('Gender remains soft personalization for products without explicit gender c
       `Non-gaming product ${item.title} leaked when gender=Female`
     );
     const expected = Math.round(
-      0.4 * item.scoreBreakdown.interest +
-      0.25 * item.scoreBreakdown.personality +
-      0.2 * item.scoreBreakdown.occasion +
-      0.15 * item.scoreBreakdown.budget
+      0.35 * item.scoreBreakdown.interest +
+      0.15 * item.scoreBreakdown.personality +
+      0.4 * item.scoreBreakdown.context +
+      0.1 * item.scoreBreakdown.budget
     );
     assert.equal(item.matchScore, expected);
   }
@@ -694,4 +1122,85 @@ test('Gemini keywords and productTypes meaningfully differentiate products and g
     false,
     'Broader mode should stay guided by AI categories/keywords rather than letting unrelated car gadgets pass'
   );
+});
+
+test('Boyfriend recommendations exclude women jewellery and reject utilitarian gifts without romantic context', () => {
+  const candidates = [
+    ...CURATED_CATALOGUE,
+    {
+      id: 'shopify-giva-heart-necklace',
+      title: 'Rose Gold Starry Heart Necklace',
+      description: 'Fine sterling silver pendant necklace.',
+      category: 'Jewellery & Accessories',
+      interests: ['Jewellery', 'Fashion and Accessories'],
+      personalityTags: ['Romantic', 'Stylish'],
+      occasionTags: ['Birthday', "Valentine's Day", 'Anniversary'],
+      relationshipTags: ['Girlfriend', 'Wife'],
+      minAge: 16,
+      maxAge: 65,
+      price: 1899,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.giva.co/products/rose-gold-starry-heart-necklace',
+      merchant: 'GIVA',
+    },
+    {
+      id: 'shopify-giva-charm-anklets',
+      title: 'Silver Celestial Anklets',
+      description: 'Delicate 925 sterling silver anklets.',
+      category: 'Jewellery & Accessories',
+      interests: ['Jewellery', 'Fashion and Accessories'],
+      personalityTags: ['Romantic', 'Minimalist'],
+      occasionTags: ['Birthday', "Valentine's Day", 'Anniversary'],
+      relationshipTags: ['Girlfriend', 'Wife'],
+      minAge: 16,
+      maxAge: 65,
+      price: 1599,
+      priceStatus: 'verified',
+      availability: 'in_stock',
+      productUrl: 'https://www.giva.co/products/silver-celestial-anklets',
+      merchant: 'GIVA',
+    },
+  ];
+
+  for (const personality of [['Romantic'], ['Tech-savvy', 'Trendy']]) {
+    for (const gender of ['Male', 'Other']) {
+      const results = scoreAndRankProducts(candidates, {
+        ageGroup: 'young_adults',
+        gender,
+        interests: ['Jewellery', 'Fashion and Accessories', 'Technology and Gadgets', 'Music and Instruments'],
+        personality,
+        relationship: 'Boyfriend',
+        occasion: 'Birthday',
+        minBudget: 1000,
+        maxBudget: 8000,
+      });
+
+      assert.equal(
+        results.some((item) => /\b(necklace|anklets?|earrings?|dual tone glittering ring|dual ring pendant)\b/i.test(item.title)),
+        false,
+        `Unexpected women's jewellery appeared for Boyfriend (${gender}, ${personality.join(',')})`
+      );
+
+      const mensBraceletIdx = results.findIndex((i) => i.id === 'curated-giva-pitch-black-bracelet');
+      const casioIdx = results.findIndex((i) => i.id === 'curated-casio-vintage-a158wa');
+      const projectorIdx = results.findIndex((i) => i.id === 'curated-portronics-beem-540');
+      const powerbankIdx = results.findIndex((i) => i.id === 'curated-boat-harry-potter-powerbank');
+      const neckbandIdx = results.findIndex((i) => i.id === 'curated-oneplus-bullets-z2');
+
+      assert.ok(mensBraceletIdx >= 0 && casioIdx >= 0 && projectorIdx >= 0);
+      assert.equal(powerbankIdx, -1, 'A playful power bank lacks romantic partner context');
+      assert.equal(neckbandIdx, -1, 'Generic neckband earphones lack romantic partner context');
+
+      for (const item of results) {
+        const expected = Math.round(
+          0.35 * item.scoreBreakdown.interest +
+          0.15 * item.scoreBreakdown.personality +
+          0.4 * item.scoreBreakdown.context +
+          0.1 * item.scoreBreakdown.budget
+        );
+        assert.equal(item.matchScore, expected);
+      }
+    }
+  }
 });
