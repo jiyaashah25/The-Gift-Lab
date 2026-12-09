@@ -115,7 +115,7 @@ import { firstValueFrom } from 'rxjs';
                     formControlName="name"
                     autocomplete="name"
                     placeholder="Aarav Mehta"
-                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                   />
                   @if (form.controls.name.touched && form.controls.name.invalid) {
                     <p class="mt-1.5 text-xs text-[#795747]">
@@ -137,7 +137,7 @@ import { firstValueFrom } from 'rxjs';
                     formControlName="email"
                     autocomplete="email"
                     placeholder="you@example.com"
-                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                   />
                   @if (form.controls.email.touched && form.controls.email.invalid) {
                     <p class="mt-1.5 text-xs text-[#795747]">Enter a valid email address.</p>
@@ -158,7 +158,7 @@ import { firstValueFrom } from 'rxjs';
                       formControlName="password"
                       autocomplete="new-password"
                       placeholder="At least 6 characters"
-                      class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 py-2.5 pr-16 pl-3.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                      class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 py-2.5 pr-16 pl-3.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                     />
                     <button
                       type="button"

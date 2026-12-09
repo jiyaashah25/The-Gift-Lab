@@ -161,6 +161,17 @@ describe('SharedPlansComponent', () => {
     expect(text).toContain('pending@example.com');
   });
 
+  it('associates each gift idea selection checkbox with its title', () => {
+    const fixture = TestBed.createComponent(SharedPlansComponent);
+    fixture.detectChanges();
+
+    const checkbox = fixture.nativeElement.querySelector(
+      'input[type="checkbox"]'
+    ) as HTMLInputElement | null;
+
+    expect(checkbox?.closest('label')?.textContent).toContain('Matte Ceramic Dripper');
+  });
+
   it('shows polished empty state when no shared plans exist', () => {
     apiSpy.getPlans.mockReturnValueOnce(of([]));
     const fixture = TestBed.createComponent(SharedPlansComponent);
@@ -220,15 +231,31 @@ describe('SharedPlansComponent', () => {
     cmp.inviteForm.setValue({ email: 'riya@example.com' });
     await cmp.onInviteCollaborator('plan-1');
     expect(apiSpy.createPlanInvitation).toHaveBeenCalledWith('plan-1', 'riya@example.com');
-    expect(apiSpy.updatePlan).not.toHaveBeenCalledWith('plan-1', {
-      collaboratorEmail: 'riya@example.com',
-    });
     expect(cmp.plans()[0].collaborators).toHaveLength(1);
     expect(cmp.pendingInvitations()).toHaveLength(1);
 
     cmp.confirmDeletePlanId.set('plan-1');
     await cmp.onDeletePlan();
     expect(apiSpy.deletePlan).toHaveBeenCalledWith('plan-1');
+  });
+
+  it('submits the invite form through the dedicated API without calling plan updates', async () => {
+    const fixture = TestBed.createComponent(SharedPlansComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.inviteForm.controls.email.setValue('  RIYA@Example.com  ');
+    fixture.detectChanges();
+
+    const emailInput = fixture.nativeElement.querySelector('#invite-email') as HTMLInputElement;
+    const submitButton = emailInput.closest('form')?.querySelector('button[type="submit"]') as
+      | HTMLButtonElement
+      | null;
+    expect(submitButton).not.toBeNull();
+    submitButton?.click();
+    await fixture.whenStable();
+
+    expect(apiSpy.createPlanInvitation).toHaveBeenCalledWith('plan-1', 'riya@example.com');
+    expect(apiSpy.updatePlan).not.toHaveBeenCalled();
   });
 
   it('previews a query-string invitation without accepting until the user acts', async () => {

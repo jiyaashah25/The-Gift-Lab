@@ -128,7 +128,7 @@ import { ToastService } from '../../core/services/toast.service';
                     (input)="clearFeedback()"
                     autocomplete="email"
                     placeholder="you@example.com"
-                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                    class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                   />
                   @if (form.controls.email.touched && form.controls.email.invalid) {
                     <p class="mt-1.5 text-xs text-[#795747]">Enter a valid email address.</p>
@@ -149,7 +149,7 @@ import { ToastService } from '../../core/services/toast.service';
                       formControlName="password"
                       autocomplete="current-password"
                       placeholder="Enter your password"
-                      class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 py-2.5 pr-16 pl-3.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                      class="min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 py-2.5 pr-16 pl-3.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                     />
                     <button
                       type="button"
@@ -171,7 +171,7 @@ import { ToastService } from '../../core/services/toast.service';
                       type="button"
                       (click)="onForgotPassword()"
                       [disabled]="loading()"
-                      class="min-h-[32px] text-xs font-medium text-[#795747] underline decoration-[#B99B83] underline-offset-4 transition hover:text-[#35251F] disabled:opacity-60"
+                      class="inline-flex min-h-[44px] items-center justify-center px-2 text-xs font-medium text-[#795747] underline decoration-[#B99B83] underline-offset-4 transition hover:text-[#35251F] disabled:opacity-60"
                     >
                       Forgot password?
                     </button>
@@ -187,7 +187,7 @@ import { ToastService } from '../../core/services/toast.service';
                 </button>
               </form>
 
-              <div class="my-6 flex items-center gap-3 text-[11px] font-medium tracking-[0.16em] text-[#B99B83] uppercase">
+              <div class="my-6 flex items-center gap-3 text-[11px] font-medium tracking-[0.16em] text-[#795747] uppercase">
                 <span class="h-px flex-1 bg-[#B99B83]/45"></span>
                 <span>or</span>
                 <span class="h-px flex-1 bg-[#B99B83]/45"></span>

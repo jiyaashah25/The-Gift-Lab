@@ -44,7 +44,7 @@ import {
           </div>
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @for (item of [1, 2, 3, 4]; track item) {
-              <div class="h-32 animate-pulse border border-[#B99B83]/35 bg-[#FFFFFF] p-5">
+              <div class="h-32 animate-pulse rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm">
                 <div class="h-3.5 w-24 bg-[#E9DCCE]"></div>
                 <div class="mt-4 h-5 w-3/4 bg-[#E9DCCE]/70"></div>
               </div>
@@ -52,7 +52,7 @@ import {
           </div>
           <div class="grid gap-6 lg:grid-cols-2">
             @for (item of [1, 2]; track item) {
-              <div class="h-56 animate-pulse border border-[#B99B83]/35 bg-[#FFFFFF] p-6">
+              <div class="h-56 animate-pulse rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
                 <div class="h-5 w-40 bg-[#E9DCCE]"></div>
                 <div class="mt-4 h-4 w-full bg-[#E9DCCE]/60"></div>
                 <div class="mt-3 h-4 w-3/4 bg-[#E9DCCE]/60"></div>
@@ -62,7 +62,7 @@ import {
         </div>
       } @else if (!auth.isAuthenticated()) {
         <div class="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div class="border border-[#B99B83]/45 bg-[#FFFFFF] p-6 text-center sm:p-12">
+          <div class="rounded-3xl border border-[#E9DCCE] bg-[#FFFFFF] p-6 text-center shadow-sm sm:p-12">
             <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
               Your Gift Lab Studio
             </p>
@@ -91,14 +91,14 @@ import {
         </div>
       } @else {
         <!-- 1. Editorial Welcome Masthead -->
-        <section class="mx-auto max-w-7xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-12 lg:px-8">
-          <div class="flex flex-col gap-6 border-b border-[#B99B83]/45 pb-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <section class="mx-auto max-w-7xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
+          <div class="rounded-3xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-8 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:p-10">
             <div class="min-w-0 flex-1">
-              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.16em] text-[#795747] uppercase sm:tracking-[0.22em]">
                 Your Gift Lab · Personal Curation Studio
               </p>
               <h1
-                class="dash-heading mt-3 font-['Fraunces'] text-[2rem] leading-[1.1] font-semibold tracking-[-0.015em] text-[#35251F] sm:text-5xl"
+                class="dash-heading mt-3 break-words font-['Fraunces'] text-3xl leading-[1.12] font-semibold tracking-[-0.015em] text-[#35251F] sm:text-5xl"
               >
                 Welcome back,
                 <span class="font-semibold text-[#795747]">{{ displayName() }}</span>
@@ -109,19 +109,19 @@ import {
               </p>
             </div>
 
-            <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <div class="mt-6 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-0 lg:shrink-0">
               <a
                 routerLink="/quiz"
-                class="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
-                <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
                   <path d="M8 3.75v8.5M3.75 8h8.5" />
                 </svg>
                 <span class="sr-only">+{{ ' ' }}</span><span>Start New Gift Search</span>
               </a>
               <a
                 routerLink="/recommendations"
-                class="inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                class="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
               >
                 Explore Gift Ideas →
               </a>
@@ -129,18 +129,18 @@ import {
           </div>
 
           @if (api.slowBackendNotice()) {
-            <div class="mt-5 border border-[#B99B83]/60 bg-[#E9DCCE]/60 px-4 py-3 text-xs font-medium text-[#35251F]">
+            <div class="mt-5 rounded-xl border border-[#E9DCCE] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#35251F] shadow-sm">
               Waking up the backend service (initial startup on free hosting can take a few seconds)...
             </div>
           }
 
           @if (errorMsg()) {
-            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border border-[#795747] bg-[#FFFFFF] p-4 text-sm text-[#35251F]">
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#795747]/40 bg-[#FFFFFF] p-4 text-sm text-[#35251F] shadow-sm">
               <span>{{ errorMsg() }}</span>
               <button
                 type="button"
                 (click)="loadDashboard(true)"
-                class="min-h-[40px] rounded-[2px] bg-[#35251F] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                class="min-h-[44px] rounded-lg bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
               >
                 Retry
               </button>
@@ -148,21 +148,21 @@ import {
           }
 
           @if (upcomingReminders().length > 0) {
-            <div class="mt-6 border border-[#B99B83]/50 bg-[#E9DCCE] p-4 sm:p-5">
+            <div class="mt-6 rounded-2xl border border-[#E9DCCE] bg-[#F1E8DD] p-4 shadow-sm sm:p-5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-xs font-medium tracking-[0.14em] text-[#35251F] uppercase">
+                <p class="text-xs font-semibold tracking-[0.12em] text-[#35251F] uppercase sm:tracking-[0.14em]">
                   Upcoming Occasion Reminders ({{ upcomingReminders().length }})
                 </p>
                 <a
                   routerLink="/occasions"
-                  class="border-b border-[#35251F]/60 pb-0.5 text-xs font-medium text-[#35251F] transition hover:text-[#795747]"
+                  class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                 >
                   Manage Occasions →
                 </a>
               </div>
               <div class="mt-3 flex flex-wrap gap-2">
                 @for (rem of upcomingReminders(); track rem.id) {
-                  <span class="border border-[#B99B83]/45 bg-[#F8F3EC] px-3 py-1 text-xs font-medium text-[#35251F]">
+                  <span class="max-w-full break-words rounded-lg border border-[#E9DCCE] bg-[#FFFFFF] px-3 py-2 text-sm font-medium text-[#35251F]">
                     {{ rem.recipientName }} · {{ rem.occasionType }}
                     ({{ rem.daysLeft === 0 ? 'Today!' : rem.daysLeft === 1 ? 'tomorrow' : 'in ' + rem.daysLeft + ' days' }})
                   </span>
@@ -173,66 +173,87 @@ import {
 
           <!-- 2. Quick-Access Feature Strip (4 Primary Studio Actions) -->
           <div class="mt-8">
-            <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+            <p class="text-xs font-semibold tracking-[0.16em] text-[#795747] uppercase sm:tracking-[0.2em]">
               Studio Quick Access
             </p>
-            <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
               <a
                 routerLink="/quiz"
-                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[180px] w-full min-w-0 flex-col justify-between rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
-                <div class="min-w-0 w-full">
-                  <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
-                    01 · Discovery
+                <div class="flex min-w-0 w-full items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                      01 · Discovery
+                    </span>
+                    <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
+                      Gift Finder
+                    </h2>
+                  </div>
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Zm0 0h4.5A2.5 2.5 0 1 0 14 4.5C14 6 12 7 12 7Z" />
+                    </svg>
                   </span>
-                  <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
-                    Gift Finder
-                  </h2>
-                  <p class="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-[#795747]">
-                    Start a personalized quiz tailored to traits, relationship &amp; budget.
-                  </p>
                 </div>
-                <span class="text-xs font-medium text-[#35251F] transition group-hover:translate-x-1">
+                <p class="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-[#795747]">
+                  Start a personalized quiz tailored to traits, relationship &amp; budget.
+                </p>
+                <span class="mt-3 text-sm font-semibold text-[#35251F] transition group-hover:translate-x-1">
                   Start Quiz →
                 </span>
               </a>
 
               <a
                 routerLink="/recommendations"
-                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[180px] w-full min-w-0 flex-col justify-between rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
-                <div class="min-w-0 w-full">
-                  <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
-                    02 · Curated Picks
+                <div class="flex min-w-0 w-full items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                      02 · Curated Picks
+                    </span>
+                    <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
+                      Explore Gift Ideas
+                    </h2>
+                  </div>
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
+                    </svg>
                   </span>
-                  <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
-                    Explore Gift Ideas
-                  </h2>
-                  <p class="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-[#795747]">
-                    Inspect scored gift recommendations &amp; verified merchant links.
-                  </p>
                 </div>
-                <span class="text-xs font-medium text-[#35251F] transition group-hover:translate-x-1">
+                <p class="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-[#795747]">
+                  Inspect scored gift recommendations &amp; verified merchant links.
+                </p>
+                <span class="mt-3 text-sm font-semibold text-[#35251F] transition group-hover:translate-x-1">
                   View Matches →
                 </span>
               </a>
 
               <a
                 routerLink="/wishlist"
-                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#35251F]"
+                class="group flex h-full min-h-[180px] w-full min-w-0 flex-col justify-between rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
-                <div class="min-w-0 w-full">
-                  <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
-                    03 · Shortlist ({{ wishlist().length }})
+                <div class="flex min-w-0 w-full items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                      03 · Shortlist ({{ wishlist().length }})
+                    </span>
+                    <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
+                      Wishlist
+                    </h2>
+                  </div>
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.3a4.7 4.7 0 0 1 8.8 2.4Z" />
+                    </svg>
                   </span>
-                  <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
-                    Wishlist
-                  </h2>
-                  <p class="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-[#795747]">
-                    Compare saved ideas side-by-side before choosing the right present.
-                  </p>
                 </div>
-                <span class="text-xs font-medium text-[#35251F] transition group-hover:translate-x-1">
+                <p class="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-[#795747]">
+                  Compare saved ideas side-by-side before choosing the right present.
+                </p>
+                <span class="mt-3 text-sm font-semibold text-[#35251F] transition group-hover:translate-x-1">
                   Open Wishlist →
                 </span>
               </a>
@@ -240,20 +261,28 @@ import {
               <a
                 href="#profile-section"
                 (click)="scrollToProfile(); $event.preventDefault()"
-                class="group flex h-full min-h-[172px] w-full min-w-0 flex-col justify-between border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747]"
+                class="group flex h-full min-h-[180px] w-full min-w-0 flex-col justify-between rounded-2xl border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747] hover:shadow-md"
               >
-                <div class="min-w-0 w-full">
-                  <span class="block text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
-                    04 · Account
+                <div class="flex min-w-0 w-full items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#E9DCCE] uppercase">
+                      04 · Account
+                    </span>
+                    <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#FFFFFF]">
+                      My Profile
+                    </h2>
+                  </div>
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFFFFF]/10 text-[#F8F3EC]" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8" r="3.5" />
+                      <path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5" />
+                    </svg>
                   </span>
-                  <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#FFFFFF]">
-                    My Profile
-                  </h2>
-                  <p class="mt-1.5 line-clamp-2 min-h-[2.4rem] text-xs leading-relaxed text-[#E9DCCE]">
-                    {{ displayName() }} ({{ profile()?.preferredCurrency || 'INR' }}) · Account summary.
-                  </p>
                 </div>
-                <span class="text-xs font-medium text-[#F8F3EC] transition group-hover:translate-x-1">
+                <p class="mt-3 line-clamp-2 min-h-[2.75rem] text-sm leading-relaxed text-[#E9DCCE]">
+                  {{ displayName() }} ({{ profile()?.preferredCurrency || 'INR' }}) · Account summary.
+                </p>
+                <span class="mt-3 text-sm font-semibold text-[#F8F3EC] transition group-hover:translate-x-1">
                   View Summary ↓
                 </span>
               </a>
@@ -263,9 +292,9 @@ import {
 
         @if (loading()) {
           <section class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-            <div class="grid gap-6 lg:grid-cols-2">
+            <div class="grid gap-5 md:grid-cols-2 lg:gap-6">
               @for (item of [1, 2, 3, 4]; track item) {
-                <div class="h-56 animate-pulse border border-[#B99B83]/35 bg-[#FFFFFF] p-6">
+                <div class="h-56 animate-pulse rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
                   <div class="h-5 w-44 bg-[#E9DCCE]"></div>
                   <div class="mt-4 h-4 w-full bg-[#E9DCCE]/60"></div>
                   <div class="mt-3 h-4 w-3/4 bg-[#E9DCCE]/60"></div>
@@ -276,20 +305,20 @@ import {
         } @else {
           <!-- 3. Recently Explored Gift Ideas (Shown when search previews exist) -->
           @if (recentExploredProducts().length > 0) {
-            <section class="border-y border-[#B99B83]/40 bg-[#E9DCCE]/55 py-10 sm:py-12">
+            <section class="border-y border-[#B99B83]/40 bg-[#F1E8DD] py-10 sm:py-12">
               <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="flex flex-wrap items-baseline justify-between gap-3">
-                  <div>
-                    <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold tracking-[0.16em] text-[#795747] uppercase sm:tracking-[0.2em]">
                       Recently Explored Gifts
                     </p>
-                    <h2 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                    <h2 class="mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
                       Fresh ideas from your recent searches
                     </h2>
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="border-b border-[#35251F]/60 pb-0.5 text-xs font-medium text-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                   >
                     Run Another Search →
                   </a>
@@ -297,9 +326,9 @@ import {
 
                 <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
                   @for (prod of recentExploredProducts(); track prod.id) {
-                    <article class="flex h-full flex-col justify-between border border-[#B99B83]/45 bg-[#FFFFFF] p-4 transition hover:border-[#35251F]">
+                    <article class="flex h-full flex-col justify-between rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md sm:p-5">
                       <div>
-                        <div class="relative aspect-[16/10] w-full overflow-hidden bg-[#F8F3EC]">
+                        <div class="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F8F3EC]">
                           <img
                             [src]="prod.imageUrl || '/assets/gifts/placeholder.svg'"
                             [alt]="prod.title"
@@ -307,17 +336,17 @@ import {
                             class="h-full w-full object-contain p-2.5"
                             loading="lazy"
                           />
-                          <span class="absolute top-2 left-2 bg-[#35251F] px-2 py-0.5 text-[10px] font-medium text-[#F8F3EC]">
+                          <span class="absolute top-2 left-2 rounded-full bg-[#35251F] px-2.5 py-1 text-[11px] font-medium text-[#F8F3EC]">
                             {{ prod.merchant }}
                           </span>
-                          <span class="absolute top-2 right-2 bg-[#FFFFFF]/95 px-2 py-0.5 text-[10px] font-medium text-[#35251F]">
+                          <span class="absolute top-2 right-2 rounded-full bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-semibold text-[#35251F]">
                             {{ prod.matchScore }}%
                           </span>
                         </div>
                         <h3 class="mt-3 line-clamp-2 min-h-[2.75rem] font-['Fraunces'] text-base leading-snug font-normal text-[#35251F]">
                           {{ prod.title }}
                         </h3>
-                        <p class="mt-1 text-xs font-medium text-[#795747]">
+                        <p class="mt-1 text-sm font-medium text-[#795747]">
                           @if (prod.price !== null) {
                             {{ prod.price | currency: 'INR' : 'symbol' : '1.0-0' }}
                           } @else {
@@ -329,7 +358,7 @@ import {
                         [href]="prod.productUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/50"
+                        class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/50"
                       >
                         View on {{ prod.merchant }} ↗
                       </a>
@@ -342,64 +371,64 @@ import {
 
           <!-- 4. Editorial Planning Ledger (Recent Searches, Wishlist, Occasions, Shared Plans) -->
           <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-            <div class="grid gap-6 lg:grid-cols-2 auto-rows-fr">
+            <div class="grid gap-5 md:grid-cols-2 md:auto-rows-fr lg:gap-6">
               <!-- Recent Gift Searches -->
-              <section class="flex h-full flex-col border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
-                <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
-                  <div>
-                    <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+              <section class="flex h-full flex-col rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Search Archive
                     </span>
-                    <h2 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                    <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
                       Recent Gift Searches
                     </h2>
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="shrink-0 border-b border-[#795747]/50 pb-0.5 text-xs font-medium text-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     New search →
                   </a>
                 </div>
                 @if (searches().length === 0) {
-                  <p class="mt-5 border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm text-[#795747]">
+                  <p class="mt-5 rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     No gift searches yet. Take the 4-step quiz to receive matched suggestions.
                   </p>
                 } @else {
                   <div class="mt-4 divide-y divide-[#E9DCCE]">
                     @for (search of searches().slice(0, 4); track search.id) {
-                      <div class="group -mx-2 px-2 py-3.5 transition hover:bg-[#F8F3EC]/70">
+                      <div class="group -mx-2 rounded-xl px-3 py-3.5 transition hover:bg-[#F8F3EC]/80">
                         <a
                           [routerLink]="['/recommendations']"
                           [queryParams]="{ searchId: search.id }"
-                          class="block focus:outline-none"
+                          class="block rounded-md"
                         >
                           <div class="flex flex-wrap items-baseline justify-between gap-1.5 sm:gap-2">
-                            <span class="min-w-0 font-['Fraunces'] text-base text-[#35251F] transition group-hover:text-[#795747]">
+                            <span class="min-w-0 break-words font-['Fraunces'] text-base text-[#35251F] transition group-hover:text-[#795747]">
                               {{ search.preferences.occasion }} for
                               {{ search.preferences.recipientName || search.preferences.relationship }}
                             </span>
-                            <span class="shrink-0 text-[11px] text-[#B99B83]">
+                            <span class="shrink-0 text-xs text-[#795747]">
                               {{ search.createdAt | date: 'mediumDate' }}
                             </span>
                           </div>
-                          <p class="mt-1 text-xs break-words text-[#795747]">
+                          <p class="mt-1 text-sm break-words text-[#795747]">
                             Interests: {{ search.preferences.interests.join(', ') }} · Max
                             ₹{{ search.preferences.maxBudget }}
                           </p>
                         </a>
-                        <div class="mt-2 flex flex-wrap items-center gap-4 text-xs">
+                        <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <a
                             [routerLink]="['/recommendations']"
                             [queryParams]="{ searchId: search.id }"
-                            class="inline-flex min-h-[32px] items-center border-b border-[#795747]/50 font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                            class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[#35251F] transition hover:bg-[#FFFFFF] hover:text-[#795747]"
                           >
                             View Gifts →
                           </a>
                           <button
                             type="button"
                             (click)="onSearchAgain(search)"
-                            class="inline-flex min-h-[32px] items-center border-b border-transparent font-medium text-[#795747] transition hover:border-[#795747] hover:text-[#35251F]"
+                            class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[#795747] transition hover:bg-[#FFFFFF] hover:text-[#35251F]"
                           >
                             Search Again
                           </button>
@@ -411,25 +440,25 @@ import {
               </section>
 
               <!-- Saved Wishlist -->
-              <section class="flex h-full flex-col border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
-                <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
-                  <div>
-                    <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+              <section class="flex h-full flex-col rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Curated Picks
                     </span>
-                    <h2 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                    <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
                       Saved Wishlist ({{ wishlist().length }})
                     </h2>
                   </div>
                   <a
                     routerLink="/wishlist"
-                    class="shrink-0 border-b border-[#795747]/50 pb-0.5 text-xs font-medium text-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     View all →
                   </a>
                 </div>
                 @if (wishlist().length === 0) {
-                  <p class="mt-5 border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm text-[#795747]">
+                  <p class="mt-5 rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Save recommended products to compare prices and keep direct store links handy.
                   </p>
                 } @else {
@@ -437,10 +466,10 @@ import {
                     @for (item of wishlist().slice(0, 4); track item.id) {
                       <div class="flex items-center justify-between gap-3 py-3.5">
                         <div class="min-w-0 flex-1">
-                          <p class="truncate font-['Fraunces'] text-base text-[#35251F]">
+                          <p class="line-clamp-2 break-words font-['Fraunces'] text-base text-[#35251F]">
                             {{ item.title }}
                           </p>
-                          <p class="mt-0.5 text-xs text-[#795747]">
+                          <p class="mt-0.5 text-sm text-[#795747]">
                             {{ item.merchant }} ·
                             {{ item.price !== null ? '₹' + item.price : 'Check price' }}
                           </p>
@@ -449,7 +478,7 @@ import {
                           [href]="item.productUrl"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex min-h-[38px] shrink-0 items-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60"
+                          class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/60"
                         >
                           Open ↗
                         </a>
@@ -460,43 +489,43 @@ import {
               </section>
 
               <!-- Upcoming Occasions -->
-              <section class="flex h-full flex-col border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
-                <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
-                  <div>
-                    <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+              <section class="flex h-full flex-col rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Calendar
                     </span>
-                    <h2 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                    <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
                       Upcoming Occasions ({{ occasions().length }})
                     </h2>
                   </div>
                   <a
                     routerLink="/occasions"
-                    class="shrink-0 border-b border-[#795747]/50 pb-0.5 text-xs font-medium text-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Manage →
                   </a>
                 </div>
                 @if (occasions().length === 0) {
-                  <p class="mt-5 border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm text-[#795747]">
+                  <p class="mt-5 rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Add birthdays, anniversaries, and festivals to receive timely reminders.
                   </p>
                 } @else {
                   <div class="mt-4 divide-y divide-[#E9DCCE]">
                     @for (occ of occasions().slice(0, 4); track occ.id) {
                       <div class="flex flex-wrap items-center justify-between gap-2 py-3.5">
-                        <div class="min-w-0">
-                          <p class="font-['Fraunces'] text-base text-[#35251F]">
+                        <div class="min-w-0 flex-1">
+                          <p class="break-words font-['Fraunces'] text-base text-[#35251F]">
                             {{ occ.recipientName }} — {{ occ.occasionType }}
                           </p>
-                          <p class="mt-0.5 text-xs text-[#795747]">
+                          <p class="mt-0.5 text-sm text-[#795747]">
                             Date: {{ occ.nextOccurrenceDate || occ.occasionDate }}
                             @if (occ.isRecurring) {
                               <span>· Annual</span>
                             }
                           </p>
                         </div>
-                        <span class="shrink-0 border border-[#B99B83]/45 bg-[#F8F3EC] px-2.5 py-1 text-[11px] font-medium text-[#795747]">
+                        <span class="shrink-0 rounded-full border border-[#E9DCCE] bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#795747]">
                           {{ formatOccasionAlertLabel(occ) }}
                         </span>
                       </div>
@@ -506,25 +535,25 @@ import {
               </section>
 
               <!-- Shared Gift Plans -->
-              <section class="flex h-full flex-col border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
-                <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
-                  <div>
-                    <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+              <section class="flex h-full flex-col rounded-2xl border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Group Planning
                     </span>
-                    <h2 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
+                    <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
                       Shared Gift Plans ({{ plans().length }})
                     </h2>
                   </div>
                   <a
                     routerLink="/plans"
-                    class="shrink-0 border-b border-[#795747]/50 pb-0.5 text-xs font-medium text-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Open planner →
                   </a>
                 </div>
                 @if (plans().length === 0) {
-                  <p class="mt-5 border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm text-[#795747]">
+                  <p class="mt-5 rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Create a shared plan to collect gift ideas with friends or family.
                   </p>
                 } @else {
@@ -533,17 +562,17 @@ import {
                       <a
                         [routerLink]="['/plans']"
                         [queryParams]="{ plan: plan.id }"
-                        class="block py-3.5 transition hover:bg-[#F8F3EC]/70 sm:px-2"
+                        class="block rounded-xl px-3 py-3.5 transition hover:bg-[#F8F3EC]/80"
                       >
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
-                          <p class="min-w-0 font-['Fraunces'] text-base text-[#35251F]">
+                          <p class="min-w-0 break-words font-['Fraunces'] text-base text-[#35251F]">
                             {{ plan.title }}
                           </p>
-                          <span class="shrink-0 text-xs font-medium text-[#795747]">
+                          <span class="shrink-0 text-sm font-medium text-[#795747]">
                             {{ plan.ideas.length }} ideas
                           </span>
                         </div>
-                        <p class="mt-1 text-xs text-[#795747]">
+                        <p class="mt-1 text-sm text-[#795747]">
                           For {{ plan.recipientName }} ({{ plan.occasion }}) ·
                           {{ plan.collaborators.length + 1 }} member(s)
                         </p>
@@ -560,13 +589,13 @@ import {
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div class="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
                 <div class="min-w-0 lg:col-span-6">
-                  <p class="text-[11px] font-medium tracking-[0.22em] text-[#B99B83] uppercase">
+                  <p class="text-xs font-semibold tracking-[0.18em] text-[#E9DCCE] uppercase sm:tracking-[0.22em]">
                     My Profile
                   </p>
                   <h2 class="mt-2 font-['Fraunces'] text-3xl font-normal text-[#FFFFFF] sm:text-4xl">
                     {{ displayName() }}
                   </h2>
-                  <p class="mt-2 break-all text-sm text-[#E9DCCE]">
+                  <p class="mt-2 break-words text-sm text-[#E9DCCE]">
                     {{ profile()?.email || auth.user()?.email }}
                   </p>
                   @if (profile()?.bio) {
@@ -577,46 +606,46 @@ import {
                   <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                     <a
                       routerLink="/gift-cards"
-                      class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#F8F3EC] px-6 py-3 text-xs font-medium tracking-wider text-[#35251F] uppercase transition hover:bg-[#E9DCCE]"
+                      class="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#F8F3EC] px-6 py-3 text-sm font-semibold tracking-wide text-[#35251F] transition hover:bg-[#E9DCCE]"
                     >
                       Open Gift Card Studio
                     </a>
                     <a
                       routerLink="/quiz"
-                      class="inline-flex min-h-[40px] items-center justify-center border-b border-[#B99B83]/70 pb-0.5 text-sm font-medium text-[#F8F3EC] transition hover:border-[#FFFFFF] hover:text-[#E9DCCE]"
+                      class="inline-flex min-h-[44px] items-center justify-center rounded-lg px-2 text-sm font-medium text-[#F8F3EC] transition hover:bg-[#FFFFFF]/10 hover:text-[#E9DCCE]"
                     >
                       Launch Gift Finder →
                     </a>
                   </div>
                 </div>
 
-                <dl class="grid grid-cols-2 gap-4 border-t border-[#795747]/50 pt-6 sm:grid-cols-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-                  <div>
-                    <dt class="text-[11px] font-medium tracking-[0.14em] text-[#B99B83] uppercase">
+                <dl class="grid grid-cols-2 gap-3 border-t border-[#795747]/50 pt-6 sm:grid-cols-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+                  <div class="rounded-xl border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                    <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Searches
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
                       {{ searches().length }}
                     </dd>
                   </div>
-                  <div>
-                    <dt class="text-[11px] font-medium tracking-[0.14em] text-[#B99B83] uppercase">
+                  <div class="rounded-xl border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                    <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Wishlist
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
                       {{ wishlist().length }}
                     </dd>
                   </div>
-                  <div>
-                    <dt class="text-[11px] font-medium tracking-[0.14em] text-[#B99B83] uppercase">
+                  <div class="rounded-xl border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                    <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Occasions
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
                       {{ occasions().length }}
                     </dd>
                   </div>
-                  <div>
-                    <dt class="text-[11px] font-medium tracking-[0.14em] text-[#B99B83] uppercase">
+                  <div class="rounded-xl border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                    <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Currency
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">

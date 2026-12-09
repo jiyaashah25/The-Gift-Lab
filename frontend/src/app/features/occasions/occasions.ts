@@ -98,7 +98,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               </button>
               <a
                 routerLink="/dashboard"
-                class="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                class="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
               >
                 Dashboard →
               </a>
@@ -149,7 +149,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
             <button
               type="button"
               (click)="loadOccasions()"
-              class="min-h-[40px] rounded-[2px] bg-[#35251F] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+              class="min-h-[44px] rounded-[2px] bg-[#35251F] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
             >
               Retry
             </button>
@@ -194,7 +194,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   type="text"
                   formControlName="recipientName"
                   placeholder="e.g. Mom"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
                 @if (form.controls.recipientName.touched && form.controls.recipientName.invalid) {
                   <p class="mt-1 text-xs text-[#795747]">Please enter a person name.</p>
@@ -255,7 +255,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   type="text"
                   formControlName="notes"
                   placeholder="Gift ideas or preferences"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
               </div>
 
@@ -338,7 +338,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="statusFilter.set('all')"
-                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
+                class="min-h-[44px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'all'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -350,7 +350,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="statusFilter.set('upcoming')"
-                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
+                class="min-h-[44px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'upcoming'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -362,7 +362,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               <button
                 type="button"
                 (click)="statusFilter.set('past')"
-                class="min-h-[38px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
+                class="min-h-[44px] flex-1 rounded-[2px] px-2.5 py-1.5 text-xs font-medium transition sm:flex-none sm:px-4"
                 [class]="
                   statusFilter() === 'past'
                     ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -430,7 +430,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   </button>
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[40px] items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] items-center justify-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
                   >
                     Explore Gift Ideas →
                   </a>
@@ -444,7 +444,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
             <button
               type="button"
               (click)="statusFilter.set('all')"
-              class="mt-4 min-h-[40px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
+              class="mt-4 min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
             >
               Show All Occasions
             </button>
@@ -490,7 +490,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                       <strong class="font-medium text-[#35251F]">{{ occStatus(occ).targetDate }}</strong>
                     </span>
                     @if (isOccasionRecurring(occ) && occStatus(occ).targetDate !== occ.occasionDate) {
-                      <span class="text-[11px] text-[#B99B83]">Original: {{ occ.occasionDate }}</span>
+                      <span class="text-[11px] text-[#795747]">Original: {{ occ.occasionDate }}</span>
                     }
                   </div>
 
@@ -518,7 +518,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                 <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E9DCCE] pt-4">
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[38px] items-center rounded-[2px] bg-[#E9DCCE]/70 px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:bg-[#E9DCCE]"
+                    class="inline-flex min-h-[44px] items-center rounded-[2px] bg-[#E9DCCE]/70 px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:bg-[#E9DCCE]"
                   >
                     Find Gift →
                   </a>
@@ -526,14 +526,14 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                     <button
                       type="button"
                       (click)="onEdit(occ)"
-                      class="min-h-[38px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F]"
+                      class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F]"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       (click)="confirmDeleteId.set(occ.id)"
-                      class="min-h-[38px] rounded-[2px] px-3 py-1.5 text-xs font-medium text-[#795747] transition hover:bg-[#E9DCCE]/60 hover:text-[#35251F]"
+                      class="min-h-[44px] rounded-[2px] px-3 py-1.5 text-xs font-medium text-[#795747] transition hover:bg-[#E9DCCE]/60 hover:text-[#35251F]"
                     >
                       Delete
                     </button>

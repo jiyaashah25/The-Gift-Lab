@@ -275,7 +275,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                   type="text"
                   formControlName="recipientName"
                   placeholder="e.g. Kabir"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
                 @if (form.controls.recipientName.touched && form.controls.recipientName.invalid) {
                   <p class="mt-1 text-xs text-[#795747]">Please enter a recipient name.</p>
@@ -294,7 +294,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                   type="text"
                   formControlName="senderName"
                   placeholder="e.g. Jiya"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
                 @if (form.controls.senderName.touched && form.controls.senderName.invalid) {
                   <p class="mt-1 text-xs text-[#795747]">Please enter your name.</p>
@@ -313,7 +313,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                   type="text"
                   formControlName="occasion"
                   placeholder="Birthday"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
                 @if (form.controls.occasion.touched && form.controls.occasion.invalid) {
                   <p class="mt-1 text-xs text-[#795747]">Please enter an occasion.</p>
@@ -365,7 +365,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                   maxlength="500"
                   formControlName="message"
                   placeholder="Wishing you a year filled with curiosity, music, and good health!"
-                  class="mt-1.5 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 ></textarea>
                 @if (form.controls.message.touched && form.controls.message.invalid) {
                   <p class="mt-1 text-xs text-[#795747]">
@@ -450,7 +450,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 <div class="mt-8 border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
                   <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
                     <div>
-                      <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                      <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
                         Archive
                       </span>
                       <h3 class="card-heading mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F]">
@@ -473,14 +473,14 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                         <div class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                           <a
                             [routerLink]="['/gift-cards', card.id]"
-                            class="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-[2px] bg-[#35251F] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] sm:flex-none"
+                            class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[2px] bg-[#35251F] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] sm:flex-none"
                           >
                             Open ↗
                           </a>
                           <button
                             type="button"
                             (click)="copyShareLink(card.id)"
-                            class="min-h-[38px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] sm:flex-none"
+                            class="min-h-[44px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3.5 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] sm:flex-none"
                           >
                             Copy Link
                           </button>

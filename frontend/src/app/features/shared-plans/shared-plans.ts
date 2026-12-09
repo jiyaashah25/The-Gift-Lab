@@ -1,6 +1,13 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
@@ -13,6 +20,10 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
+
+function trimmedEmailValidator(control: AbstractControl): ValidationErrors | null {
+  return Validators.email(new FormControl(String(control.value ?? '').trim()));
+}
 
 @Component({
   selector: 'app-shared-plans',
@@ -73,7 +84,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
               </button>
               <a
                 routerLink="/dashboard"
-                class="inline-flex min-h-[40px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
+                class="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
               >
                 Dashboard →
               </a>
@@ -152,7 +163,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="button"
                   (click)="onAcceptInvitation()"
                   [disabled]="acceptingInvitation() || decliningInvitation()"
-                  class="min-h-[42px] rounded-[2px] bg-[#35251F] px-5 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
+                  class="min-h-[44px] rounded-[2px] bg-[#35251F] px-5 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
                 >
                   {{ acceptingInvitation() ? 'Accepting...' : 'Accept Invitation' }}
                 </button>
@@ -160,7 +171,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="button"
                   (click)="onDeclineInvitation()"
                   [disabled]="acceptingInvitation() || decliningInvitation()"
-                  class="min-h-[42px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-5 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] disabled:opacity-60"
+                  class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-5 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] disabled:opacity-60"
                 >
                   {{ decliningInvitation() ? 'Declining...' : 'Decline Invitation' }}
                 </button>
@@ -180,7 +191,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             </div>
             <a
               routerLink="/plans"
-              class="min-h-[40px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
+              class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
             >
               View My Plans
             </a>
@@ -222,7 +233,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="text"
                   formControlName="title"
                   placeholder="e.g. Ananya's 22nd Birthday Surprise"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
               </div>
               <div>
@@ -234,7 +245,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="text"
                   formControlName="recipientName"
                   placeholder="Ananya"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
               </div>
               <div>
@@ -246,7 +257,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="text"
                   formControlName="occasion"
                   placeholder="Birthday"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
               </div>
               <div>
@@ -280,7 +291,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   type="text"
                   formControlName="description"
                   placeholder="Group pooling ideas and splitting cost"
-                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
+                  class="mt-1.5 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F] focus:bg-[#FFFFFF]"
                 />
               </div>
             </div>
@@ -333,7 +344,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 type="text"
                 formControlName="code"
                 placeholder="Paste invite code (e.g. GFT9X2) or /plans/join/... link"
-                class="min-h-[44px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                class="min-h-[44px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
               />
               <button
                 type="submit"
@@ -548,7 +559,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   <button
                     type="button"
                     (click)="copyInviteLink(plan)"
-                    class="min-h-[42px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 md:flex-none"
+                    class="min-h-[44px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 md:flex-none"
                   >
                     Copy Share Invite Link
                   </button>
@@ -556,7 +567,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     <button
                       type="button"
                       (click)="confirmDeletePlanId.set(plan.id)"
-                      class="min-h-[42px] rounded-[2px] border border-[#795747]/50 bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#795747] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/40 hover:text-[#35251F]"
+                      class="min-h-[44px] rounded-[2px] border border-[#795747]/50 bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#795747] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/40 hover:text-[#35251F]"
                     >
                       Delete Plan
                     </button>
@@ -623,7 +634,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                             formControlName="email"
                             autocomplete="email"
                             placeholder="friend@example.com"
-                            class="min-h-[42px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3 py-2 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                            class="min-h-[42px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3 py-2 text-xs text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
                           />
                           @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
                             <p class="text-xs text-[#795747] sm:basis-full">Enter a valid email address.</p>
@@ -631,7 +642,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                           <button
                             type="submit"
                             [disabled]="inviteForm.invalid || inviting()"
-                            class="min-h-[42px] shrink-0 rounded-[2px] bg-[#35251F] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
+                            class="min-h-[44px] shrink-0 rounded-[2px] bg-[#35251F] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
                           >
                             {{ inviting() ? 'Sending...' : 'Invite' }}
                           </button>
@@ -654,26 +665,26 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                         type="text"
                         formControlName="title"
                         placeholder="Gift idea title *"
-                        class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                        class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
                       />
                       <input
                         type="url"
                         formControlName="productUrl"
                         placeholder="Product URL (optional https://...)"
-                        class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                        class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
                       />
                       <div class="grid gap-3 sm:grid-cols-2">
                         <input
                           type="number"
                           formControlName="estimatedPrice"
                           placeholder="Est. Price in ₹"
-                          class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                          class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
                         />
                         <input
                           type="text"
                           formControlName="note"
                           placeholder="Note for group"
-                          class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                          class="min-h-[42px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
                         />
                       </div>
                     </div>
@@ -710,18 +721,20 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                         <div class="flex flex-col gap-3 border border-[#B99B83]/45 bg-[#F8F3EC]/65 p-4 transition hover:border-[#35251F] sm:flex-row sm:items-center sm:justify-between">
                           <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-2.5">
-                              <input
-                                type="checkbox"
-                                [checked]="idea.picked"
-                                (change)="onToggleIdea(plan.id, idea.id)"
-                                class="h-4 w-4 shrink-0 accent-[#35251F]"
-                              />
-                              <span
-                                class="min-w-0 break-words text-sm font-medium"
-                                [class]="idea.picked ? 'text-[#795747] line-through' : 'text-[#35251F]'"
-                              >
-                                {{ idea.title }}
-                              </span>
+                              <label class="inline-flex min-h-[44px] max-w-full min-w-0 items-center gap-2.5">
+                                <input
+                                  type="checkbox"
+                                  [checked]="idea.picked"
+                                  (change)="onToggleIdea(plan.id, idea.id)"
+                                  class="h-5 w-5 shrink-0 accent-[#35251F]"
+                                />
+                                <span
+                                  class="min-w-0 break-words text-sm font-medium"
+                                  [class]="idea.picked ? 'text-[#795747] line-through' : 'text-[#35251F]'"
+                                >
+                                  {{ idea.title }}
+                                </span>
+                              </label>
                               @if (idea.estimatedPrice) {
                                 <span class="shrink-0 border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#35251F]">
                                   ₹{{ idea.estimatedPrice }}
@@ -731,7 +744,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                             @if (idea.note) {
                               <p class="mt-1.5 pl-6 text-xs break-words text-[#795747]">{{ idea.note }}</p>
                             }
-                            <p class="mt-1 pl-6 text-[11px] text-[#B99B83]">
+                            <p class="mt-1 pl-6 text-[11px] text-[#795747]">
                               Added by {{ idea.addedByName }}
                             </p>
                           </div>
@@ -742,7 +755,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                                 [href]="idea.productUrl"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex min-h-[36px] items-center rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
+                                class="inline-flex min-h-[44px] items-center rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
                               >
                                 Link ↗
                               </a>
@@ -750,7 +763,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                             <button
                               type="button"
                               (click)="onRemoveIdea(plan.id, idea.id)"
-                              class="min-h-[36px] rounded-[2px] px-2.5 py-1.5 text-xs font-medium text-[#795747] transition hover:bg-[#E9DCCE] hover:text-[#35251F]"
+                              class="min-h-[44px] rounded-[2px] px-2.5 py-1.5 text-xs font-medium text-[#795747] transition hover:bg-[#E9DCCE] hover:text-[#35251F]"
                             >
                               Remove
                             </button>
@@ -835,7 +848,7 @@ export class SharedPlansComponent implements OnInit {
   });
 
   readonly inviteForm = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, trimmedEmailValidator]],
   });
 
   ngOnInit(): void {
@@ -1052,13 +1065,15 @@ export class SharedPlansComponent implements OnInit {
   }
 
   async onInviteCollaborator(planId: string): Promise<void> {
+    const emailControl = this.inviteForm.controls.email;
+    const email = emailControl.value.trim().toLowerCase();
+    emailControl.setValue(email);
     if (this.inviteForm.invalid) {
       this.inviteForm.markAllAsTouched();
       return;
     }
     this.inviting.set(true);
     try {
-      const email = this.inviteForm.getRawValue().email.trim().toLowerCase();
       const invitation = await firstValueFrom(this.api.createPlanInvitation(planId, email));
       if (this.selectedPlan()?.id === planId) {
         this.pendingInvitations.update((list) => [

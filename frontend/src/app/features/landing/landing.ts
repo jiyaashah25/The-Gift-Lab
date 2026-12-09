@@ -133,6 +133,8 @@ import { AuthService } from '../../core/services/auth.service';
           <div class="group overflow-hidden lg:col-span-8">
             <img
               src="/assets/landing/discovery-showcase.jpg"
+              srcset="/assets/landing/discovery-showcase-640.jpg 640w, /assets/landing/discovery-showcase.jpg 1200w"
+              sizes="(min-width: 1280px) 800px, (min-width: 1024px) 60vw, 100vw"
               alt="Stacked linen and espresso gift boxes tied with chocolate ribbon beside ceramic vase, leather notebook, and brass tray on travertine stone"
               class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] sm:aspect-[16/10]"
             />
@@ -142,6 +144,8 @@ import { AuthService } from '../../core/services/auth.service';
             <div class="group overflow-hidden bg-[#F8F3EC]">
               <img
                 src="/assets/landing/hero-gifting.jpg"
+                srcset="/assets/landing/hero-gifting-640.jpg 640w, /assets/landing/hero-gifting.jpg 1200w"
+                sizes="(min-width: 1280px) 400px, (min-width: 1024px) 30vw, 100vw"
                 alt="Kraft and linen gift box wrapped in dark brown ribbon with a warm cream wax seal"
                 class="aspect-[16/10] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.03] lg:aspect-[4/3.6]"
               />
@@ -204,6 +208,8 @@ import { AuthService } from '../../core/services/auth.service';
             <div class="group overflow-hidden lg:col-span-7">
               <img
                 src="/assets/landing/personal-gifting-moment.jpg"
+                srcset="/assets/landing/personal-gifting-moment-640.jpg 640w, /assets/landing/personal-gifting-moment.jpg 1264w"
+                sizes="(min-width: 1280px) 700px, (min-width: 1024px) 56vw, 100vw"
                 alt="Hands tying a chocolate-brown grosgrain ribbon around an ivory linen gift box over oak wood"
                 class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] sm:aspect-[16/10]"
                 loading="lazy"
@@ -235,7 +241,7 @@ import { AuthService } from '../../core/services/auth.service';
 
           <div class="mt-10 grid gap-8 md:grid-cols-3 md:gap-0">
             <div class="md:pr-8">
-              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">I.</span>
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#795747]">I.</span>
               <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
                 Define the Recipient
               </h3>
@@ -246,7 +252,7 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
 
             <div class="border-t border-[#B99B83]/40 pt-8 md:border-t-0 md:border-l md:px-8 md:pt-0">
-              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">II.</span>
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#795747]">II.</span>
               <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
                 AI Search Strategy
               </h3>
@@ -257,7 +263,7 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
 
             <div class="border-t border-[#B99B83]/40 pt-8 md:border-t-0 md:border-l md:pl-8 md:pt-0">
-              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#B99B83]">III.</span>
+              <span class="font-['Fraunces'] text-3xl font-normal italic text-[#795747]">III.</span>
               <h3 class="mt-4 font-['Fraunces'] text-xl font-medium text-[#35251F]">
                 Grouped Ranked Picks
               </h3>
@@ -277,6 +283,8 @@ import { AuthService } from '../../core/services/auth.service';
             <div class="group overflow-hidden lg:col-span-6">
               <img
                 src="/assets/landing/curated-objects.jpg"
+                srcset="/assets/landing/curated-objects-640.jpg 640w, /assets/landing/curated-objects.jpg 1200w"
+                sizes="(min-width: 1280px) 600px, (min-width: 1024px) 45vw, 100vw"
                 alt="Minimalist objects curated for gifting: ceramic mug, classic camera, leather journal, and brass keepsake box on warm linen"
                 class="aspect-[4/3] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025] lg:aspect-[5/4]"
                 loading="lazy"
@@ -362,7 +370,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
                   01 · Saved Wishlist
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -383,7 +391,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
                   02 · Shared Gift Plans
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -404,7 +412,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#B99B83] uppercase">
+                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
                   03 · Occasion Reminders
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -456,6 +464,8 @@ import { AuthService } from '../../core/services/auth.service';
             <div class="group overflow-hidden lg:col-span-7">
               <img
                 src="/assets/landing/gift-card-moment.jpg"
+                srcset="/assets/landing/gift-card-moment-640.jpg 640w, /assets/landing/gift-card-moment.jpg 1200w"
+                sizes="(min-width: 1280px) 700px, (min-width: 1024px) 56vw, 100vw"
                 alt="Cotton stationery greeting card, brass pen, wax seal, and ribboned gift box on warm wood"
                 class="aspect-[16/10] w-full object-cover object-center transition duration-700 ease-out group-hover:scale-[1.025]"
                 loading="lazy"

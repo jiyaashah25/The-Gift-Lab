@@ -40,7 +40,7 @@ import { ToastService } from '../../../core/services/toast.service';
           <button
             type="button"
             (click)="toastService.dismiss(toast.id)"
-            class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] text-xs font-semibold text-[#795747] transition hover:bg-[#E9DCCE]/60 hover:text-[#35251F]"
+            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] text-xs font-semibold text-[#795747] transition hover:bg-[#E9DCCE]/60 hover:text-[#35251F]"
             aria-label="Dismiss notification"
           >
             ✕
