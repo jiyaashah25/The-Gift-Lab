@@ -23,13 +23,16 @@ import {
  * Unrelated products are never returned just to pad results.
  */
 
-const AGE_GROUP_RANGES = {
-  kids: [3, 12],
-  teens: [13, 19],
-  young_adults: [20, 30],
-  adults: [31, 59],
-  seniors: [60, 100],
+// Youngest possible recipient in each group. Group-only selection uses this as the safety threshold.
+const AGE_GROUP_YOUNGEST_AGE = {
+  kids: 3,
+  teens: 13,
+  young_adults: 20,
+  adults: 31,
+  seniors: 60,
 };
+// Unknown age suitability is never treated as verified for these groups.
+const GROUPS_REQUIRING_VERIFIED_AGE = new Set(['kids', 'teens']);
 const MIN_CONTEXT_RELEVANCE_SCORE = 35;
 
 // Strict interest aliases & domain-specific terms (no generic filler words like "gift" or "wireless")
@@ -242,6 +245,7 @@ const RELATIONSHIP_PROFILE_MAP = {
   'female cousin': { tags: ['female cousin', 'cousin'], tones: ['trendy', 'creative', 'beauty enthusiast'] },
   'male cousin': { tags: ['male cousin', 'cousin'], tones: ['gamer', 'tech-savvy', 'sporty', 'playful'] },
   daughter: { tags: ['daughter'], tones: ['creative', 'playful', 'trendy', 'sentimental'] },
+  granddaughter: { tags: ['granddaughter'], tones: ['creative', 'playful', 'trendy', 'sentimental'] },
   son: { tags: ['son'], tones: ['playful', 'gamer', 'sporty', 'tech-savvy', 'creative'] },
   grandmother: { tags: ['grandmother'], tones: ['sentimental', 'calm', 'traditional', 'homebody', 'spiritual'] },
   grandfather: { tags: ['grandfather'], tones: ['traditional', 'calm', 'practical', 'bookworm'] },
@@ -258,6 +262,49 @@ const RELATIONSHIP_PROFILE_MAP = {
   roommate: { tags: ['roommate', 'friend'], tones: ['practical', 'homebody', 'playful', 'foodie'] },
   other: { tags: [], tones: ['practical', 'sentimental'] },
 };
+
+// Relationship labels are compared on a normalised key so casing, accents and punctuation never create false mismatches.
+export function normalizeRelationshipKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const PROFILE_BY_RELATIONSHIP_KEY = new Map(
+  Object.entries(RELATIONSHIP_PROFILE_MAP).map(([key, profile]) => [normalizeRelationshipKey(key), profile])
+);
+
+// Recognised recipient labels: every profile key and alias tag. 'other' is a neutral fallback, not a recipient tag.
+const RECOGNISED_RELATIONSHIP_KEYS = new Set(
+  Object.entries(RELATIONSHIP_PROFILE_MAP).flatMap(([key, profile]) =>
+    [key, ...profile.tags].map(normalizeRelationshipKey)
+  ).filter((key) => key && key !== 'other')
+);
+
+/**
+ * Explicit relationship compatibility gate.
+ * - No recognised relationship tags on the product: neutral, returns true.
+ * - Recognised tags present: at least one must be the selected recipient or one of its existing aliases.
+ * - Interest, personality, occasion and intent signals are intentionally not consulted here.
+ */
+export function isRelationshipCompatible(product, relationship) {
+  const selectedKey = normalizeRelationshipKey(relationship);
+  // 'Other' and an empty selection mean the recipient is unspecified, so no explicit relationship gate applies.
+  if (!selectedKey || selectedKey === 'other') return true;
+
+  const productKeys = (product?.relationshipTags || [])
+    .map(normalizeRelationshipKey)
+    .filter((key) => RECOGNISED_RELATIONSHIP_KEYS.has(key));
+  if (productKeys.length === 0) return true;
+
+  const profile = PROFILE_BY_RELATIONSHIP_KEY.get(selectedKey);
+  const allowed = new Set([selectedKey, ...(profile?.tags || []).map(normalizeRelationshipKey)]);
+  return productKeys.some((key) => allowed.has(key));
+}
 
 function normalizeTokens(values = []) {
   return values.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
@@ -538,14 +585,35 @@ function computeBudgetScore(price, priceStatus, minBudget, maxBudget) {
   return Math.round(Math.max(45, Math.min(80, 45 + ratio * 35)));
 }
 
-function isAgeAppropriate(product, preferences) {
-  const [groupMin, groupMax] = AGE_GROUP_RANGES[preferences.ageGroup] || [13, 99];
-  const targetMin = preferences.age ?? groupMin;
-  const targetMax = preferences.age ?? groupMax;
-  const prodMin = product.minAge ?? 0;
-  const prodMax = product.maxAge ?? 120;
+/**
+ * Age-safety gate.
+ * - Verified minAge must be <= the exact age when one is given, otherwise <= the youngest age in the group.
+ * - Unknown minAge is excluded for Kids and Teens and allowed for other groups.
+ * - No maximum age is ever applied.
+ */
+export function evaluateAgeSuitability(product, preferences) {
+  const group = preferences.ageGroup;
+  const productMin = Number.isFinite(product.minAge) ? product.minAge : null;
 
-  return targetMax >= prodMin && targetMin <= prodMax;
+  if (productMin === null) {
+    return { eligible: !GROUPS_REQUIRING_VERIFIED_AGE.has(group) };
+  }
+
+  const threshold = Number.isFinite(preferences.age)
+    ? preferences.age
+    : AGE_GROUP_YOUNGEST_AGE[group];
+  if (threshold === undefined) {
+    return { eligible: true };
+  }
+  return { eligible: productMin <= threshold };
+}
+
+function recordAgeExclusion(counts, product, preferences) {
+  for (const interest of preferences.interests || []) {
+    if (matchProductToSingleInterest(product, interest, preferences.subInterests) > 0) {
+      counts[interest] = (counts[interest] || 0) + 1;
+    }
+  }
 }
 
 function computeRelationshipAffinity(product, relationship) {
@@ -719,6 +787,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
   const allowBroader = Boolean(preferences.allowBroaderSuggestions);
   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
   const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
+  const ageExcludedByInterest = {};
 
   for (const product of products) {
     // Hard link, availability, and maximum-budget gates (never bypassed by score bonuses)
@@ -739,7 +808,14 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       continue;
     }
 
-    if (!isAgeAppropriate(product, preferences)) {
+    const ageCheck = evaluateAgeSuitability(product, preferences);
+    if (!ageCheck.eligible) {
+      recordAgeExclusion(ageExcludedByInterest, product, preferences);
+      continue;
+    }
+
+    // Explicit recipient tags that do not match the selected recipient exclude the product outright.
+    if (!isRelationshipCompatible(product, preferences.relationship)) {
       continue;
     }
 
@@ -818,7 +894,19 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
   });
 
-  return scored.map(({ _contextScore, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
+  const ranked = scored.map(({ _contextScore, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
+  // Non-enumerable so array equality checks and JSON output are unchanged.
+  Object.defineProperty(ranked, 'ageExcludedByInterest', {
+    value: ageExcludedByInterest,
+    enumerable: false,
+  });
+  return ranked;
+}
+
+function ageEmptyReason(scoredProducts, interest) {
+  const count = scoredProducts?.ageExcludedByInterest?.[interest] || 0;
+  if (count === 0) return null;
+  return `Some "${interest}" gifts were hidden because their age suitability is not verified for this age group. Try selecting an exact age, or a different age group.`;
 }
 
 /**
@@ -865,7 +953,7 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
       count: items.length,
       emptyReason:
         items.length === 0
-          ? `No verified products matched "${interest}" within ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}.`
+          ? ageEmptyReason(scoredProducts, interest) ?? `No verified products matched "${interest}" within ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}.`
           : null,
     };
   });

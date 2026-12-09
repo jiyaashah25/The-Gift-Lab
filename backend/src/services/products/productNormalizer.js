@@ -246,11 +246,11 @@ export function getProductDeduplicationKeys(product) {
 
   const gtin = optionalIdentityValue(
     product?.gtin ||
-      product?.ean ||
-      product?.upc ||
-      productIdentity.gtin ||
-      productIdentity.ean ||
-      productIdentity.upc
+    product?.ean ||
+    product?.upc ||
+    productIdentity.gtin ||
+    productIdentity.ean ||
+    productIdentity.upc
   );
   const normalizedGtin = gtin?.replace(/\D/g, '');
   if (normalizedGtin && [8, 12, 13, 14].includes(normalizedGtin.length)) {
@@ -332,8 +332,8 @@ export function normalizeProduct(raw) {
     occasionTags: Array.isArray(raw.occasionTags) ? raw.occasionTags : [],
     relationshipTags: Array.isArray(raw.relationshipTags) ? raw.relationshipTags : [],
     giftingIntentTags: Array.isArray(raw.giftingIntentTags) ? raw.giftingIntentTags : [],
-    minAge: typeof raw.minAge === 'number' ? raw.minAge : 0,
-    maxAge: typeof raw.maxAge === 'number' ? raw.maxAge : 120,
+    // Unknown age suitability stays null. No default minimum or maximum age is invented.
+    minAge: Number.isFinite(raw.minAge) ? raw.minAge : null,
     availability: normalizeAvailability(raw.availability, raw.inStock),
     lastVerifiedAt: raw.lastVerifiedAt || null,
     source: raw.source || 'curated-catalogue',

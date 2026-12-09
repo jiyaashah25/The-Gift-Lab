@@ -213,14 +213,11 @@ test('3. Different relationship selections influence ranking and tie-breaks', ()
   });
 
   assert.ok(forBoss.length > 0 && forGirlfriend.length > 0);
-  // Girlfriend should rank GIVA Sterling Silver Pendant higher than Boss does
+  // The pendant is explicitly tagged for Girlfriend (and not Boss), so an explicit recipient mismatch excludes it for Boss.
   const gfPendantRank = forGirlfriend.findIndex((i) => i.id === 'curated-giva-silver-pendant');
   const bossPendantRank = forBoss.findIndex((i) => i.id === 'curated-giva-silver-pendant');
-  assert.ok(gfPendantRank >= 0 && bossPendantRank >= 0);
-  assert.ok(
-    gfPendantRank <= bossPendantRank,
-    `Expected Girlfriend (${gfPendantRank}) to rank pendant at least as high as Boss (${bossPendantRank})`
-  );
+  assert.ok(gfPendantRank >= 0, 'Girlfriend should receive the pendant');
+  assert.equal(bossPendantRank, -1, 'Boss must not receive a product explicitly tagged for other recipients');
   assert.ok(
     forBoss[0].id === 'curated-parker-jotter' ||
     forBoss[0].id === 'curated-instacuppa-french-press' ||
@@ -855,7 +852,7 @@ test('Excludes explicitly gender-specific products for an incompatible selected 
     ageGroup: 'adults',
     interests: ['Jewellery'],
     personality: ['Traditional'],
-    relationship: 'Best Friend',
+    relationship: 'Wife',
     occasion: 'Birthday',
     minBudget: 500,
     maxBudget: 5000,
