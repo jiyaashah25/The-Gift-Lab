@@ -11,21 +11,21 @@ test('curated catalogue validates source-verified prices without promoting indic
   const result = validateCatalogueProducts(CURATED_CATALOGUE);
 
   assert.equal(result.valid, true);
-  assert.equal(result.summary.totalRecords, 127);
-  assert.equal(result.summary.uniqueRecords, 127);
-  assert.equal(result.summary.verifiedPriceCount, 56);
-  assert.equal(result.summary.validVerifiedProductCount, 56);
-  assert.equal(result.summary.indicativePriceCount, 71);
+  assert.equal(result.summary.totalRecords, 139);
+  assert.equal(result.summary.uniqueRecords, 139);
+  assert.equal(result.summary.verifiedPriceCount, 65);
+  assert.equal(result.summary.validVerifiedProductCount, 65);
+  assert.equal(result.summary.indicativePriceCount, 74);
   assert.equal(result.summary.targetCount, CATALOGUE_TARGET_COUNT);
-  assert.equal(result.summary.targetShortfall, 444);
-  assert.equal(result.summary.recordShortfall, 373);
+  assert.equal(result.summary.targetShortfall, 435);
+  assert.equal(result.summary.recordShortfall, 361);
   assert.equal(result.summary.targetMet, false);
   assert.equal(
     Object.values(CATALOGUE_CATEGORY_TARGETS).reduce((total, target) => total + target, 0),
     500
   );
-  assert.equal(Object.values(result.summary.categoryCounts).reduce((total, count) => total + count, 0), 127);
-  assert.equal(Object.values(result.summary.verifiedCategoryCounts).reduce((total, count) => total + count, 0), 56);
+  assert.equal(Object.values(result.summary.categoryCounts).reduce((total, count) => total + count, 0), 139);
+  assert.equal(Object.values(result.summary.verifiedCategoryCounts).reduce((total, count) => total + count, 0), 65);
 });
 
 test('Batch 1 retains source identity and corrects feed-derived category false positives', () => {
@@ -119,6 +119,39 @@ test('Batch 2 adds unique source products with evidence-based categories and pri
   assert.ok(batchTwo.every((product) => !product.relationshipTags?.length));
   assert.ok(batchTwo.every((product) => !product.personalityTags?.length));
   assert.ok(batchTwo.every((product) => !product.occasionTags?.length));
+});
+
+test('Batch 3 preserves approved product identities and evidence-based metadata', () => {
+  const batchThreeIds = [
+    'shopify-boat-7394197667938',
+    'shopify-noise-7840635945047',
+    'shopify-noise-7850342907991',
+    'shopify-noise-7717235064919',
+    'shopify-mokobara-7777414021190',
+    'shopify-mokobara-10337111212102',
+    'shopify-mokobara-10316863701062',
+    'shopify-boldfit-7763447283799',
+    'shopify-blue-tokai-6708087062583',
+    'shopify-crossword-10471875674329',
+    'curated-brustro-watercolour-pan-set-42',
+    'curated-itsy-bitsy-acrylic-paint-set-26',
+  ];
+  const batchThree = CURATED_CATALOGUE.filter((product) => batchThreeIds.includes(product.id));
+  const byId = new Map(batchThree.map((product) => [product.id, product]));
+
+  assert.equal(batchThree.length, 12);
+  assert.deepEqual(
+    batchThree.map((product) => product.id).sort(),
+    [...batchThreeIds].sort()
+  );
+  assert.equal(new Set(CURATED_CATALOGUE.map((product) => product.id)).size, CURATED_CATALOGUE.length);
+  assert.equal(byId.get('shopify-boat-7394197667938').sku, '8905650068719');
+  assert.equal(byId.get('shopify-mokobara-7777414021190').sku, 'TSACLB12CTL22001');
+  assert.equal(byId.get('shopify-noise-7850342907991').priceStatus, 'indicative');
+  assert.deepEqual(byId.get('shopify-blue-tokai-6708087062583').interests, ['Fashion and Accessories']);
+  assert.equal(byId.get('shopify-crossword-10471875674329').minAge, undefined);
+  assert.equal(byId.get('shopify-crossword-10471875674329').maxAge, undefined);
+  assert.ok(batchThree.every((product) => product.lastVerifiedAt === '2026-12-09'));
 });
 
 test('catalogue validation rejects duplicate identities and invalid product data', () => {
