@@ -243,7 +243,7 @@ export class SignupComponent {
       }
 
       this.toast.success('Welcome to The Gift Lab!');
-      const redirect = this.route.snapshot.queryParamMap.get('redirect') || '/quiz';
+      const redirect = this.redirectParam() || '/quiz';
       await this.router.navigateByUrl(redirect);
     } catch (err) {
       this.errorMsg.set(err instanceof Error ? err.message : 'Account creation failed.');

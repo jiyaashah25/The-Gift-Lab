@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTestEmailHtml, sendTestEmail, sendTransactionalEmail } from '../src/services/email/emailService.js';
+import {
+  buildTestEmailHtml,
+  sendSharedPlanInvitationEmail,
+  sendTestEmail,
+  sendTransactionalEmail,
+} from '../src/services/email/emailService.js';
 import { sendAuthenticatedTestEmail } from '../src/controllers/emailController.js';
+import { env } from '../src/config/env.js';
 import { AppError } from '../src/utils/apiResponse.js';
 
 const TEST_CONFIG = {
@@ -9,6 +15,67 @@ const TEST_CONFIG = {
   senderEmail: 'thegiftlab35@gmail.com',
   senderName: 'TheGiftLab',
 };
+
+test('sendSharedPlanInvitationEmail sends escaped plan details and a configured acceptance URL via Brevo', async () => {
+  let capturedUrl = '';
+  let capturedInit = null;
+  const token = 'secure-raw-invitation-token';
+  const expiresAt = '2026-12-16T10:00:00.000Z';
+
+  const result = await sendSharedPlanInvitationEmail(
+    {
+      toEmail: 'riya@example.com',
+      toName: 'Riya',
+      inviterName: "Jiya <script>alert('x')</script>",
+      plan: {
+        title: 'Ananya <img src=x onerror=alert(1)> birthday',
+        occasion: '<b>Birthday</b>',
+      },
+      token,
+      expiresAt,
+    },
+    {
+      config: TEST_CONFIG,
+      fetchFn: async (url, init) => {
+        capturedUrl = url;
+        capturedInit = init;
+        return new Response(JSON.stringify({ messageId: '<invite-123@brevo>' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    }
+  );
+
+  assert.equal(capturedUrl, 'https://api.brevo.com/v3/smtp/email');
+  const body = JSON.parse(capturedInit.body);
+  assert.deepEqual(body.to, [{ email: 'riya@example.com', name: 'Riya' }]);
+  assert.equal(body.tags.includes('shared-plan-invitation'), true);
+  assert.ok(body.htmlContent.includes('Jiya &lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;'));
+  assert.ok(body.htmlContent.includes('Ananya &lt;img src=x onerror=alert(1)&gt; birthday'));
+  assert.ok(body.htmlContent.includes('&lt;b&gt;Birthday&lt;/b&gt;'));
+  assert.ok(body.htmlContent.includes('Accept Invitation'));
+  assert.ok(body.htmlContent.includes('expires on'));
+  assert.ok(!body.htmlContent.includes('<script>'));
+  assert.ok(!body.htmlContent.includes('<img'));
+  assert.ok(body.textContent.includes("Jiya <script>alert('x')</script>"));
+  assert.ok(body.textContent.includes('Ananya <img src=x onerror=alert(1)> birthday'));
+  assert.ok(body.textContent.includes('Accept Invitation:'));
+  assert.ok(body.textContent.includes('expires on'));
+
+  const href = body.htmlContent.match(/<a href="([^"]+)"/)?.[1];
+  assert.ok(href);
+  const acceptUrl = new URL(href);
+  const configuredBase =
+    env.frontendUrls.find((url) => !url.includes('localhost') && !url.includes('127.0.0.1')) ||
+    env.frontendUrls[0] ||
+    'http://localhost:4200';
+  assert.equal(acceptUrl.origin, new URL(configuredBase).origin);
+  assert.equal(acceptUrl.pathname, '/plans');
+  assert.equal(acceptUrl.searchParams.get('invitationToken'), token);
+  assert.equal(result.messageId, '<invite-123@brevo>');
+  assert.deepEqual(result.recipients, ['riya@example.com']);
+});
 
 test('buildTestEmailHtml escapes HTML input and includes Gift Lab branding', () => {
   const html = buildTestEmailHtml({

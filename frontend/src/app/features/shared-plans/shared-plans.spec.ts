@@ -1,10 +1,14 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { SharedPlansComponent } from './shared-plans';
-import { SharedPlan } from '../../core/models/gift.models';
+import {
+  SharedPlan,
+  SharedPlanInvitation,
+  SharedPlanInvitationPreview,
+} from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -40,12 +44,36 @@ const BASE_PLAN: SharedPlan = {
   updatedAt: '2026-12-02',
 };
 
+const PENDING_INVITATION: SharedPlanInvitation = {
+  id: 'inv-1',
+  planId: 'plan-1',
+  inviteeEmail: 'pending@example.com',
+  invitedByName: 'Jiya',
+  status: 'pending',
+  createdAt: '2026-12-07',
+  expiresAt: '2026-12-14',
+};
+
+const INVITATION_PREVIEW: SharedPlanInvitationPreview = {
+  invitationId: 'inv-1',
+  planId: 'plan-1',
+  planTitle: BASE_PLAN.title,
+  occasion: BASE_PLAN.occasion,
+  invitedByName: 'Jiya',
+  expiresAt: '2026-12-14T10:00:00.000Z',
+};
+
 describe('SharedPlansComponent', () => {
   let apiSpy: {
     getPlans: ReturnType<typeof vi.fn>;
     getPlanById: ReturnType<typeof vi.fn>;
     createPlan: ReturnType<typeof vi.fn>;
     updatePlan: ReturnType<typeof vi.fn>;
+    createPlanInvitation: ReturnType<typeof vi.fn>;
+    getPlanInvitations: ReturnType<typeof vi.fn>;
+    previewPlanInvitation: ReturnType<typeof vi.fn>;
+    acceptPlanInvitation: ReturnType<typeof vi.fn>;
+    declinePlanInvitation: ReturnType<typeof vi.fn>;
     joinPlanByInviteCode: ReturnType<typeof vi.fn>;
     deletePlan: ReturnType<typeof vi.fn>;
   };
@@ -87,16 +115,15 @@ describe('SharedPlansComponent', () => {
         if (patch.removeIdeaId) {
           next.ideas = next.ideas.filter((i) => i.id !== patch.removeIdeaId);
         }
-        if (patch.collaboratorEmail) {
-          next.collaborators.push({
-            uid: 'u-3',
-            email: patch.collaboratorEmail,
-            name: 'Riya',
-            joinedAt: '2026-12-07',
-          });
-        }
         return of(next);
       }),
+      createPlanInvitation: vi.fn((_id, email) =>
+        of({ ...PENDING_INVITATION, inviteeEmail: email })
+      ),
+      getPlanInvitations: vi.fn(() => of([structuredClone(PENDING_INVITATION)])),
+      previewPlanInvitation: vi.fn(() => of(structuredClone(INVITATION_PREVIEW))),
+      acceptPlanInvitation: vi.fn(() => of(structuredClone(BASE_PLAN))),
+      declinePlanInvitation: vi.fn(() => of({ status: 'declined' as const })),
       joinPlanByInviteCode: vi.fn((code) =>
         of({ ...structuredClone(BASE_PLAN), id: 'plan-joined', inviteCode: code })
       ),
@@ -129,6 +156,9 @@ describe('SharedPlansComponent', () => {
     expect(text).toContain('Shortlisting');
     expect(text).toContain('GFT9X2');
     expect(text).toContain('Matte Ceramic Dripper');
+    expect(text).toContain('Participating Members (2)');
+    expect(text).toContain('Pending Invitations (1)');
+    expect(text).toContain('pending@example.com');
   });
 
   it('shows polished empty state when no shared plans exist', () => {
@@ -189,12 +219,101 @@ describe('SharedPlansComponent', () => {
 
     cmp.inviteForm.setValue({ email: 'riya@example.com' });
     await cmp.onInviteCollaborator('plan-1');
-    expect(apiSpy.updatePlan).toHaveBeenCalledWith('plan-1', {
+    expect(apiSpy.createPlanInvitation).toHaveBeenCalledWith('plan-1', 'riya@example.com');
+    expect(apiSpy.updatePlan).not.toHaveBeenCalledWith('plan-1', {
       collaboratorEmail: 'riya@example.com',
     });
+    expect(cmp.plans()[0].collaborators).toHaveLength(1);
+    expect(cmp.pendingInvitations()).toHaveLength(1);
 
     cmp.confirmDeletePlanId.set('plan-1');
     await cmp.onDeletePlan();
     expect(apiSpy.deletePlan).toHaveBeenCalledWith('plan-1');
+  });
+
+  it('previews a query-string invitation without accepting until the user acts', async () => {
+    const token = 'secure-token';
+    const paramMap = convertToParamMap({});
+    const queryParamMap = convertToParamMap({ invitationToken: token });
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        paramMap: of(paramMap),
+        queryParamMap: of(queryParamMap),
+        snapshot: { paramMap, queryParamMap },
+      },
+    });
+
+    const fixture = TestBed.createComponent(SharedPlansComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(apiSpy.previewPlanInvitation).toHaveBeenCalledWith(token);
+    expect(apiSpy.acceptPlanInvitation).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Review your invitation');
+    expect(fixture.nativeElement.textContent).toContain('Accept Invitation');
+    expect(fixture.nativeElement.textContent).toContain('Decline Invitation');
+  });
+
+  it('accepts only after the explicit action and navigates to the accepted plan', async () => {
+    const fixture = TestBed.createComponent(SharedPlansComponent);
+    const cmp = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    cmp.invitationToken.set('secure-token');
+    cmp.invitationPreview.set(structuredClone(INVITATION_PREVIEW));
+
+    expect(apiSpy.acceptPlanInvitation).not.toHaveBeenCalled();
+    await cmp.onAcceptInvitation();
+
+    expect(apiSpy.acceptPlanInvitation).toHaveBeenCalledWith('secure-token');
+    expect(navigateSpy).toHaveBeenCalledWith(['/plans'], {
+      queryParams: { plan: BASE_PLAN.id },
+      replaceUrl: true,
+    });
+    expect(cmp.invitationToken()).toBe('');
+  });
+
+  it('shows invitation preview and send errors', async () => {
+    apiSpy.previewPlanInvitation.mockReturnValueOnce(
+      throwError(() => new Error('Invitation has expired.'))
+    );
+    const token = 'expired-token';
+    const paramMap = convertToParamMap({});
+    const queryParamMap = convertToParamMap({ invitationToken: token });
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        paramMap: of(paramMap),
+        queryParamMap: of(queryParamMap),
+        snapshot: { paramMap, queryParamMap },
+      },
+    });
+
+    const fixture = TestBed.createComponent(SharedPlansComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Invitation has expired.'
+    );
+
+    const cmp = fixture.componentInstance;
+    cmp.inviteForm.setValue({ email: 'unregistered@example.com' });
+    apiSpy.createPlanInvitation.mockReturnValueOnce(
+      throwError(() => new Error('No registered user found with email unregistered@example.com.'))
+    );
+    await cmp.onInviteCollaborator('plan-1');
+    expect(TestBed.inject(ToastService).error).toHaveBeenCalledWith(
+      'No registered Gift Lab account found for this email.'
+    );
+
+    cmp.inviteForm.setValue({ email: 'pending@example.com' });
+    apiSpy.createPlanInvitation.mockReturnValueOnce(
+      throwError(() => new Error('An invitation is already pending for this user.'))
+    );
+    await cmp.onInviteCollaborator('plan-1');
+    expect(TestBed.inject(ToastService).error).toHaveBeenCalledWith(
+      'An invitation is already pending for this user.'
+    );
   });
 });

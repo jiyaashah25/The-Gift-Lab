@@ -105,7 +105,15 @@ export const planUpdateSchema = z.object({
     .optional(),
   toggleIdeaId: z.string().optional(),
   removeIdeaId: z.string().optional(),
-  collaboratorEmail: z.string().email().optional(),
+  collaboratorEmail: z.string().trim().toLowerCase().email('Enter a valid email address.').optional(),
+});
+
+export const planInvitationSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+});
+
+export const planInvitationTokenSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'Invalid invitation token.'),
 });
 
 export const VALID_REMINDER_OFFSETS = [7, 3, 1, 0];

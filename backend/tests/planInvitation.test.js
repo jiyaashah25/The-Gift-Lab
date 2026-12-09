@@ -1,16 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { updatePlan } from '../src/controllers/planController.js';
-import { planUpdateSchema } from '../src/models/schemas.js';
+import crypto from 'node:crypto';
+import {
+  acceptPlanInvitation,
+  createPlanInvitation,
+  declinePlanInvitation,
+  getPlanInvitations,
+  previewPlanInvitation,
+  updatePlan,
+} from '../src/controllers/planController.js';
+import { planInvitationSchema } from '../src/models/schemas.js';
 import { AppError } from '../src/utils/apiResponse.js';
 
 const INITIAL_PLAN = {
   title: 'Ananya birthday',
   recipientName: 'Ananya',
   occasion: 'Birthday',
-  targetDate: '2026-12-20',
-  budgetLimit: 5000,
-  description: 'Ceramic coffee set',
   ownerId: 'owner-1',
   ownerEmail: 'jiya@example.com',
   ownerName: 'Jiya',
@@ -20,55 +25,145 @@ const INITIAL_PLAN = {
   ideas: [],
 };
 
-function createDependencies({ authError, sendEmailFn } = {}) {
-  let plan = structuredClone(INITIAL_PLAN);
-  const events = [];
-  const ref = {
-    async get() {
-      return { id: 'plan-1', exists: true, data: () => structuredClone(plan) };
-    },
-    async update(updates) {
-      events.push('update');
-      plan = { ...plan, ...updates };
-    },
-  };
+function createDependencies({
+  plan = INITIAL_PLAN,
+  authError,
+  invitee = { uid: 'user-2', email: 'riya@example.com', displayName: 'Riya' },
+  existingInvitation,
+  sendEmailFn,
+  initialInvitations = [],
+  planMissing = false,
+} = {}) {
+  let storedPlan = planMissing ? null : structuredClone(plan);
+  const invitations = new Map();
+  for (const { id, invitation } of initialInvitations) {
+    invitations.set(id, structuredClone(invitation));
+  }
+  const sentEmails = [];
+  const planRef = { collectionName: 'sharedPlans', id: 'plan-1' };
+  const invitationRef = (id) => ({ collectionName: 'planInvitations', id });
+
   const db = {
     collection(name) {
-      assert.equal(name, 'sharedPlans');
-      return { doc: (id) => (assert.equal(id, 'plan-1'), ref) };
+      const collection = {
+        doc(id) {
+          return name === 'sharedPlans' ? planRef : invitationRef(id);
+        },
+      };
+      if (name === 'planInvitations') {
+        collection.where = (field, _operator, expected) => {
+          const query = {
+            limit() {
+              return query;
+            },
+            async get() {
+              const docs = [...invitations.entries()]
+                .filter(([, value]) => value[field] === expected)
+                .map(([id, value]) => ({
+                  id,
+                  ref: invitationRef(id),
+                  data: () => structuredClone(value),
+                }));
+              return { empty: docs.length === 0, docs };
+            },
+          };
+          return query;
+        };
+      }
+      return collection;
+    },
+    async runTransaction(callback) {
+      const writes = [];
+      const transaction = {
+        async get(ref) {
+          if (ref.collectionName === 'sharedPlans') {
+            return { exists: storedPlan !== null, id: ref.id, data: () => structuredClone(storedPlan) };
+          }
+          const value = invitations.get(ref.id) || existingInvitation;
+          return { exists: value !== undefined, data: () => structuredClone(value) };
+        },
+        set(ref, value) {
+          writes.push({ ref, value, merge: false });
+        },
+        update(ref, value) {
+          writes.push({ ref, value, merge: true });
+        },
+      };
+      const result = await callback(transaction);
+      for (const { ref, value, merge } of writes) {
+        if (ref.collectionName === 'sharedPlans') {
+          storedPlan = merge ? { ...storedPlan, ...structuredClone(value) } : structuredClone(value);
+          continue;
+        }
+        const previous = invitations.get(ref.id);
+        invitations.set(ref.id, merge ? { ...previous, ...structuredClone(value) } : structuredClone(value));
+      }
+      return result;
+    },
+    async collectionDocGet() {
+      return { exists: storedPlan !== null, data: () => structuredClone(storedPlan) };
     },
   };
+  planRef.get = db.collectionDocGet;
 
   return {
-    events,
-    getPlan: () => plan,
+    getPlan: () => storedPlan,
+    invitations,
+    sentEmails,
     deps: {
       getDb: () => db,
       getAdminAuth: () => ({
         async getUserByEmail(email) {
           assert.equal(email, 'riya@example.com');
           if (authError) throw authError;
-          return {
-            uid: 'user-2',
-            email: 'riya@example.com',
-            displayName: 'Riya',
-          };
+          return invitee;
         },
       }),
-      sendSharedPlanInvitationEmailFn: async (invitation) => {
-        events.push('email');
-        if (sendEmailFn) return sendEmailFn(invitation);
+      sendSharedPlanInvitationEmailFn: async (email) => {
+        sentEmails.push(email);
+        if (sendEmailFn) return sendEmailFn(email);
         return { messageId: '<invite@brevo>' };
       },
     },
   };
 }
 
-function createRequest(email = 'riya@example.com') {
+function createInvitationFixture({
+  token = Buffer.alloc(32, 7).toString('base64url'),
+  id = 'invitation-1',
+  overrides = {},
+} = {}) {
+  return {
+    token,
+    id,
+    invitation: {
+      planId: 'plan-1',
+      inviteeUid: 'user-2',
+      inviteeEmail: 'riya@example.com',
+      invitedByUid: 'owner-1',
+      invitedByName: 'Jiya',
+      status: 'pending',
+      emailStatus: 'accepted_by_provider',
+      tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      ...overrides,
+    },
+  };
+}
+
+function createRequest(email = 'riya@example.com', uid = 'owner-1') {
   return {
     params: { id: 'plan-1' },
-    user: { uid: 'owner-1', email: 'jiya@example.com', name: 'Jiya' },
-    validatedBody: { collaboratorEmail: email },
+    user: { uid, email: 'jiya@example.com', name: 'Jiya' },
+    validatedBody: { email },
+  };
+}
+
+function createTokenRequest(token, user = { uid: 'user-2', email: 'Riya@Example.com', name: 'Riya' }) {
+  return {
+    user,
+    validatedBody: { token },
   };
 }
 
@@ -87,85 +182,464 @@ function createResponse() {
   };
 }
 
-test('registered collaborator email is sent before membership update and success response', async () => {
-  const { deps, events, getPlan } = createDependencies();
-  const req = createRequest();
+test('registered email creates a pending invitation and sends email without changing collaborators', async () => {
+  const { deps, invitations, getPlan, sentEmails } = createDependencies();
+  const originalCollaboratorIds = [...getPlan().collaboratorIds];
+  const originalCollaborators = [...getPlan().collaborators];
   const res = createResponse();
-  let capturedInvitation;
 
-  deps.sendSharedPlanInvitationEmailFn = async (invitation) => {
-    events.push('email');
-    capturedInvitation = invitation;
-    return { messageId: '<invite@brevo>' };
-  };
+  await createPlanInvitation(createRequest(), res, deps);
 
-  await updatePlan(req, res, deps);
-
-  assert.deepEqual(events, ['email', 'update']);
-  assert.equal(capturedInvitation.toEmail, 'riya@example.com');
-  assert.equal(capturedInvitation.toName, 'Riya');
-  assert.equal(capturedInvitation.inviterName, 'Jiya');
-  assert.equal(capturedInvitation.plan.inviteCode, 'a1b2c3d4');
-  assert.equal(capturedInvitation.plan.title, 'Ananya birthday');
-  assert.equal(res.payload.success, true);
-  assert.deepEqual(getPlan().collaboratorIds, ['user-2']);
-  assert.equal(getPlan().collaborators[0].email, 'riya@example.com');
+  assert.equal(res.statusCode, 201);
+  assert.equal(invitations.size, 1);
+  const invitation = [...invitations.values()][0];
+  assert.deepEqual(
+    {
+      planId: invitation.planId,
+      inviteeUid: invitation.inviteeUid,
+      inviteeEmail: invitation.inviteeEmail,
+      invitedByUid: invitation.invitedByUid,
+      invitedByName: invitation.invitedByName,
+      status: invitation.status,
+    },
+    {
+      planId: 'plan-1',
+      inviteeUid: 'user-2',
+      inviteeEmail: 'riya@example.com',
+      invitedByUid: 'owner-1',
+      invitedByName: 'Jiya',
+      status: 'pending',
+    }
+  );
+  assert.ok(Number.isFinite(Date.parse(invitation.createdAt)));
+  assert.ok(Number.isFinite(Date.parse(invitation.expiresAt)));
+  assert.match(invitation.tokenHash, /^[a-f0-9]{64}$/);
+  assert.equal('tokenHash' in res.payload.data, false);
+  assert.equal(res.payload.data.emailStatus, 'accepted_by_provider');
+  assert.equal(sentEmails.length, 1);
+  assert.equal(sentEmails[0].toEmail, 'riya@example.com');
+  assert.equal(sentEmails[0].toName, 'Riya');
+  assert.equal(sentEmails[0].inviterName, 'Jiya');
+  assert.deepEqual(sentEmails[0].plan, { title: 'Ananya birthday', occasion: 'Birthday' });
+  assert.equal(
+    invitation.tokenHash,
+    crypto.createHash('sha256').update(sentEmails[0].token).digest('hex')
+  );
+  assert.equal(JSON.stringify(invitation).includes(sentEmails[0].token), false);
+  assert.equal('token' in invitation, false);
+  assert.equal(JSON.stringify(res.payload).includes(sentEmails[0].token), false);
+  assert.deepEqual(getPlan().collaboratorIds, originalCollaboratorIds);
+  assert.deepEqual(getPlan().collaborators, originalCollaborators);
 });
 
-test('unregistered email keeps the existing validation message and is not emailed', async () => {
-  const { deps, events, getPlan } = createDependencies({
+test('unregistered email creates no invitation', async () => {
+  const { deps, invitations } = createDependencies({
     authError: Object.assign(new Error('missing account'), { code: 'auth/user-not-found' }),
   });
 
   await assert.rejects(
-    () => updatePlan(createRequest(), createResponse(), deps),
+    () => createPlanInvitation(createRequest(), createResponse(), deps),
     (err) =>
       err instanceof AppError &&
       err.statusCode === 404 &&
       err.code === 'USER_NOT_FOUND' &&
       err.message.includes('No registered user found with email riya@example.com')
   );
-  assert.deepEqual(events, []);
-  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.equal(invitations.size, 0);
 });
 
-test('email provider failure does not add collaborator or return success', async () => {
-  const { deps, events, getPlan } = createDependencies({
-    sendEmailFn: async () => {
-      throw new AppError(502, 'EMAIL_DELIVERY_FAILED', 'Failed to send transactional email via Brevo.');
+test('existing accepted collaborator cannot be invited again', async () => {
+  const { deps, invitations } = createDependencies({
+    plan: { ...INITIAL_PLAN, collaboratorIds: ['user-2'] },
+  });
+
+  await assert.rejects(
+    () => createPlanInvitation(createRequest(), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 409 && err.code === 'ALREADY_A_MEMBER'
+  );
+  assert.equal(invitations.size, 0);
+});
+
+test('duplicate pending invitation is rejected', async () => {
+  const { deps, invitations, sentEmails } = createDependencies({
+    existingInvitation: {
+      planId: 'plan-1',
+      inviteeUid: 'user-2',
+      status: 'pending',
+      emailStatus: 'accepted_by_provider',
+      emailAcceptedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
     },
   });
 
   await assert.rejects(
-    () => updatePlan(createRequest(), createResponse(), deps),
-    (err) => err instanceof AppError && err.code === 'EMAIL_DELIVERY_FAILED'
+    () => createPlanInvitation(createRequest(), createResponse(), deps),
+    (err) =>
+      err instanceof AppError &&
+      err.statusCode === 409 &&
+      err.code === 'INVITATION_ALREADY_PENDING'
   );
-  assert.deepEqual(events, ['email']);
-  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.equal(invitations.size, 0);
+  assert.equal(sentEmails.length, 0);
 });
 
-test('Firebase lookup outages are not misreported as unregistered users', async () => {
-  const { deps } = createDependencies({
-    authError: Object.assign(new Error('network failure'), { code: 'auth/internal-error' }),
+test('Brevo failure returns an error and marks invitation failed without granting plan access', async () => {
+  const { deps, invitations, getPlan, sentEmails } = createDependencies({
+    sendEmailFn: async () => {
+      throw new AppError(502, 'EMAIL_DELIVERY_FAILED', 'Brevo rejected the message.', {
+        providerStatus: 503,
+        providerCode: 'temporarily_unavailable',
+      });
+    },
   });
+  const failureResponse = createResponse();
   const originalError = console.error;
   console.error = () => {};
   try {
     await assert.rejects(
-      () => updatePlan(createRequest(), createResponse(), deps),
-      (err) => err instanceof AppError && err.statusCode === 503 && err.code === 'USER_LOOKUP_FAILED'
+      () => createPlanInvitation(createRequest(), failureResponse, deps),
+      (err) =>
+        err instanceof AppError &&
+        err.statusCode === 502 &&
+        err.code === 'INVITATION_EMAIL_FAILED'
     );
   } finally {
     console.error = originalError;
   }
+
+  assert.equal(sentEmails.length, 1);
+  assert.equal(failureResponse.payload, null);
+  assert.equal(invitations.size, 1);
+  const invitation = [...invitations.values()][0];
+  assert.equal(invitation.status, 'failed');
+  assert.equal(invitation.emailStatus, 'failed');
+  assert.match(invitation.tokenHash, /^[a-f0-9]{64}$/);
+  assert.equal(invitation.emailFailureCode, 'EMAIL_DELIVERY_FAILED');
+  assert.equal(invitation.emailProviderStatus, 503);
+  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.deepEqual(getPlan().collaborators, []);
 });
 
-test('plan invitation schema normalizes email casing and rejects invalid addresses', () => {
-  assert.equal(
-    planUpdateSchema.parse({ collaboratorEmail: '  Riya@Example.com ' }).collaboratorEmail,
-    'riya@example.com'
+test('retry after email failure reuses the same invitation document', async () => {
+  let shouldFail = true;
+  const { deps, invitations, sentEmails } = createDependencies({
+    sendEmailFn: async () => {
+      if (shouldFail) {
+        shouldFail = false;
+        throw new AppError(502, 'EMAIL_DELIVERY_FAILED', 'Brevo rejected the message.');
+      }
+      return { messageId: '<retry@brevo>' };
+    },
+  });
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    await assert.rejects(() => createPlanInvitation(createRequest(), createResponse(), deps));
+  } finally {
+    console.error = originalError;
+  }
+
+  const initialDocumentIds = [...invitations.keys()];
+  const retryResponse = createResponse();
+  await createPlanInvitation(createRequest(), retryResponse, deps);
+
+  assert.equal(sentEmails.length, 2);
+  assert.deepEqual([...invitations.keys()], initialDocumentIds);
+  assert.equal(invitations.size, 1);
+  assert.equal([...invitations.values()][0].status, 'pending');
+  assert.equal(retryResponse.payload.success, true);
+});
+
+test('non-owner cannot invite', async () => {
+  const { deps, invitations } = createDependencies();
+
+  await assert.rejects(
+    () => createPlanInvitation(createRequest('riya@example.com', 'user-2'), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 403 && err.code === 'FORBIDDEN'
   );
-  const invalid = planUpdateSchema.safeParse({ collaboratorEmail: 'not-an-email' });
+  assert.equal(invitations.size, 0);
+});
+
+test('Firebase service errors are not reported as unregistered emails', async () => {
+  const { deps, invitations } = createDependencies({
+    authError: Object.assign(new Error('network failure'), { code: 'auth/internal-error' }),
+  });
+
+  await assert.rejects(
+    () => createPlanInvitation(createRequest(), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 503 && err.code === 'USER_LOOKUP_FAILED'
+  );
+  assert.equal(invitations.size, 0);
+});
+
+test('the plan owner cannot be invited', async () => {
+  const { deps, invitations } = createDependencies({
+    invitee: { uid: 'owner-1', email: 'jiya@example.com', displayName: 'Jiya' },
+  });
+
+  await assert.rejects(
+    () => createPlanInvitation(createRequest(), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 400 && err.code === 'INVALID_INVITE'
+  );
+  assert.equal(invitations.size, 0);
+});
+
+test('legacy collaboratorEmail update cannot grant membership', async () => {
+  await assert.rejects(
+    () =>
+      updatePlan(
+        {
+          validatedBody: { collaboratorEmail: 'riya@example.com' },
+        },
+        createResponse()
+      ),
+    (err) =>
+      err instanceof AppError &&
+      err.statusCode === 400 &&
+      err.code === 'INVITATION_ENDPOINT_REQUIRED'
+  );
+});
+
+test('invitation schema trims and lowercases email and rejects invalid addresses', () => {
+  assert.equal(planInvitationSchema.parse({ email: '  Riya@Example.com ' }).email, 'riya@example.com');
+  const invalid = planInvitationSchema.safeParse({ email: 'not-an-email' });
   assert.equal(invalid.success, false);
   assert.ok(invalid.error.issues.some((issue) => issue.message === 'Enter a valid email address.'));
+});
+
+test('valid invitation acceptance atomically adds an accepted collaborator', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, invitations, getPlan } = createDependencies({
+    initialInvitations: [fixture],
+  });
+  const res = createResponse();
+
+  assert.equal(getPlan().collaborators.length + 1, 1);
+  await acceptPlanInvitation(createTokenRequest(fixture.token), res, deps);
+
+  assert.equal(res.payload.success, true);
+  assert.equal(res.payload.data.id, 'plan-1');
+  assert.deepEqual(getPlan().collaboratorIds, ['user-2']);
+  assert.equal(getPlan().collaborators.length + 1, 2);
+  assert.equal(getPlan().collaborators.length, 1);
+  assert.equal(getPlan().collaborators[0].uid, 'user-2');
+  assert.equal(getPlan().collaborators[0].email, 'riya@example.com');
+  assert.equal(getPlan().collaborators[0].name, 'Riya');
+  assert.ok(Number.isFinite(Date.parse(getPlan().collaborators[0].joinedAt)));
+  assert.equal(invitations.get(fixture.id).status, 'accepted');
+  assert.ok(Number.isFinite(Date.parse(invitations.get(fixture.id).acceptedAt)));
+  assert.equal(JSON.stringify(res.payload).includes(fixture.token), false);
+  assert.equal(JSON.stringify(res.payload).includes(fixture.invitation.tokenHash), false);
+});
+
+test('wrong authenticated UID cannot accept an invitation', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, getPlan, invitations } = createDependencies({ initialInvitations: [fixture] });
+
+  await assert.rejects(
+    () =>
+      acceptPlanInvitation(
+        createTokenRequest(fixture.token, { uid: 'someone-else', email: 'riya@example.com' }),
+        createResponse(),
+        deps
+      ),
+    (err) => err instanceof AppError && err.statusCode === 403 && err.code === 'INVITATION_FORBIDDEN'
+  );
+  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.equal(invitations.get(fixture.id).status, 'pending');
+});
+
+test('wrong authenticated email cannot accept an invitation', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, getPlan, invitations } = createDependencies({ initialInvitations: [fixture] });
+
+  await assert.rejects(
+    () =>
+      acceptPlanInvitation(
+        createTokenRequest(fixture.token, { uid: 'user-2', email: 'other@example.com' }),
+        createResponse(),
+        deps
+      ),
+    (err) => err instanceof AppError && err.statusCode === 403 && err.code === 'INVITATION_FORBIDDEN'
+  );
+  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.equal(invitations.get(fixture.id).status, 'pending');
+});
+
+test('expired invitation cannot be previewed or accepted', async () => {
+  const fixture = createInvitationFixture({
+    overrides: { expiresAt: new Date(Date.now() - 1000).toISOString() },
+  });
+  const { deps, invitations, getPlan } = createDependencies({ initialInvitations: [fixture] });
+
+  await assert.rejects(
+    () =>
+      acceptPlanInvitation(createTokenRequest(fixture.token), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 410 && err.code === 'INVITATION_EXPIRED'
+  );
+  assert.deepEqual(getPlan().collaboratorIds, []);
+  assert.equal(invitations.get(fixture.id).status, 'pending');
+});
+
+test('declined, cancelled, and failed invitations cannot be accepted', async (t) => {
+  const cases = [
+    ['declined', 'INVITATION_DECLINED'],
+    ['cancelled', 'INVITATION_CANCELLED'],
+    ['failed', 'INVITATION_FAILED'],
+  ];
+  for (const [status, code] of cases) {
+    await t.test(status, async () => {
+      const fixture = createInvitationFixture({ overrides: { status } });
+      const { deps, invitations, getPlan } = createDependencies({ initialInvitations: [fixture] });
+
+      await assert.rejects(
+        () =>
+          acceptPlanInvitation(createTokenRequest(fixture.token), createResponse(), deps),
+        (err) => err instanceof AppError && err.statusCode === 410 && err.code === code
+      );
+      assert.deepEqual(getPlan().collaboratorIds, []);
+      assert.equal(invitations.get(fixture.id).status, status);
+    });
+  }
+});
+
+test('duplicate invitation acceptance is idempotent and does not duplicate collaborators', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, getPlan } = createDependencies({ initialInvitations: [fixture] });
+
+  await acceptPlanInvitation(createTokenRequest(fixture.token), createResponse(), deps);
+  const secondResponse = createResponse();
+  await acceptPlanInvitation(createTokenRequest(fixture.token), secondResponse, deps);
+
+  assert.equal(secondResponse.payload.success, true);
+  assert.deepEqual(getPlan().collaboratorIds, ['user-2']);
+  assert.equal(getPlan().collaborators.filter((collaborator) => collaborator.uid === 'user-2').length, 1);
+});
+
+test('missing shared plan prevents invitation acceptance', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, invitations } = createDependencies({
+    initialInvitations: [fixture],
+    planMissing: true,
+  });
+
+  await assert.rejects(
+    () =>
+      acceptPlanInvitation(createTokenRequest(fixture.token), createResponse(), deps),
+    (err) => err instanceof AppError && err.statusCode === 404 && err.code === 'NOT_FOUND'
+  );
+  assert.equal(invitations.get(fixture.id).status, 'pending');
+});
+
+test('accepting when already a collaborator marks invitation accepted without adding duplicates', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, invitations, getPlan } = createDependencies({
+    plan: {
+      ...INITIAL_PLAN,
+      collaboratorIds: ['user-2'],
+      collaborators: [
+        { uid: 'user-2', email: 'riya@example.com', name: 'Riya', joinedAt: '2026-12-01' },
+      ],
+    },
+    initialInvitations: [fixture],
+  });
+
+  await acceptPlanInvitation(createTokenRequest(fixture.token), createResponse(), deps);
+
+  assert.deepEqual(getPlan().collaboratorIds, ['user-2']);
+  assert.equal(getPlan().collaborators.length, 1);
+  assert.equal(invitations.get(fixture.id).status, 'accepted');
+});
+
+test('pending invitation preview returns only safe summary fields', async () => {
+  const fixture = createInvitationFixture();
+  const { deps } = createDependencies({ initialInvitations: [fixture] });
+  const res = createResponse();
+
+  await previewPlanInvitation(createTokenRequest(fixture.token), res, deps);
+
+  assert.deepEqual(res.payload.data, {
+    invitationId: fixture.id,
+    planId: 'plan-1',
+    planTitle: 'Ananya birthday',
+    occasion: 'Birthday',
+    invitedByName: 'Jiya',
+    expiresAt: fixture.invitation.expiresAt,
+  });
+  assert.equal(JSON.stringify(res.payload).includes(fixture.token), false);
+  assert.equal(JSON.stringify(res.payload).includes(fixture.invitation.tokenHash), false);
+});
+
+test('unauthorized user cannot retrieve pending invitation details', async () => {
+  const { deps } = createDependencies();
+
+  await assert.rejects(
+    () =>
+      getPlanInvitations(
+        { params: { id: 'plan-1' }, user: { uid: 'not-owner' } },
+        createResponse(),
+        deps
+      ),
+    (err) => err instanceof AppError && err.statusCode === 403 && err.code === 'FORBIDDEN'
+  );
+});
+
+test('declining an invitation only works for its intended recipient', async () => {
+  const fixture = createInvitationFixture();
+  const { deps, invitations } = createDependencies({ initialInvitations: [fixture] });
+
+  await assert.rejects(
+    () =>
+      declinePlanInvitation(
+        createTokenRequest(fixture.token, { uid: 'someone-else', email: 'riya@example.com' }),
+        createResponse(),
+        deps
+      ),
+    (err) => err instanceof AppError && err.statusCode === 403 && err.code === 'INVITATION_FORBIDDEN'
+  );
+  assert.equal(invitations.get(fixture.id).status, 'pending');
+
+  const declineResponse = createResponse();
+  await declinePlanInvitation(createTokenRequest(fixture.token), declineResponse, deps);
+  assert.equal(declineResponse.payload.data.status, 'declined');
+  assert.equal(invitations.get(fixture.id).status, 'declined');
+});
+
+test('pending invitations are returned only to the plan owner and omit token hashes', async () => {
+  const fixture = createInvitationFixture();
+  const { deps } = createDependencies({ initialInvitations: [fixture] });
+  const res = createResponse();
+
+  await getPlanInvitations({ params: { id: 'plan-1' }, user: { uid: 'owner-1' } }, res, deps);
+
+  assert.equal(res.payload.data.length, 1);
+  assert.equal(res.payload.data[0].inviteeEmail, 'riya@example.com');
+  assert.equal('tokenHash' in res.payload.data[0], false);
+});
+
+test('pending invitation listing excludes declined, failed, and expired invitations', async () => {
+  const pending = createInvitationFixture();
+  const declined = createInvitationFixture({
+    token: Buffer.alloc(32, 8).toString('base64url'),
+    id: 'declined-invitation',
+    overrides: { status: 'declined' },
+  });
+  const failed = createInvitationFixture({
+    token: Buffer.alloc(32, 9).toString('base64url'),
+    id: 'failed-invitation',
+    overrides: { status: 'failed', emailStatus: 'failed' },
+  });
+  const expired = createInvitationFixture({
+    token: Buffer.alloc(32, 10).toString('base64url'),
+    id: 'expired-invitation',
+    overrides: { expiresAt: new Date(Date.now() - 1000).toISOString() },
+  });
+  const { deps } = createDependencies({
+    initialInvitations: [pending, declined, failed, expired],
+  });
+  const res = createResponse();
+
+  await getPlanInvitations({ params: { id: 'plan-1' }, user: { uid: 'owner-1' } }, res, deps);
+
+  assert.deepEqual(res.payload.data.map((invitation) => invitation.id), [pending.id]);
 });

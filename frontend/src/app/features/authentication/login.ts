@@ -283,7 +283,7 @@ export class LoginComponent {
       const { email, password } = this.form.getRawValue();
       await this.auth.login(email, password);
       this.toast.success('Signed in successfully!');
-      const redirect = this.route.snapshot.queryParamMap.get('redirect') || '/dashboard';
+      const redirect = this.redirectParam() || '/dashboard';
       await this.router.navigateByUrl(redirect);
     } catch (err) {
       this.errorMsg.set(err instanceof Error ? err.message : 'Sign in failed.');
@@ -298,7 +298,7 @@ export class LoginComponent {
     try {
       await this.auth.loginWithGoogle();
       this.toast.success('Signed in with Google!');
-      const redirect = this.route.snapshot.queryParamMap.get('redirect') || '/dashboard';
+      const redirect = this.redirectParam() || '/dashboard';
       await this.router.navigateByUrl(redirect);
     } catch (err) {
       this.errorMsg.set(err instanceof Error ? err.message : 'Google sign-in failed.');

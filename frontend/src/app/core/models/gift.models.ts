@@ -258,6 +258,25 @@ export interface SharedPlan {
   updatedAt: string;
 }
 
+export interface SharedPlanInvitation {
+  id: string;
+  planId: string;
+  inviteeEmail: string;
+  invitedByName: string;
+  status: 'pending';
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface SharedPlanInvitationPreview {
+  invitationId: string;
+  planId: string;
+  planTitle: string;
+  occasion: string;
+  invitedByName: string;
+  expiresAt: string;
+}
+
 export interface Occasion {
   id: string;
   userId: string;

@@ -13,6 +13,8 @@ import {
   Occasion,
   RecommendationResult,
   SharedPlan,
+  SharedPlanInvitation,
+  SharedPlanInvitationPreview,
   UserProfile,
   WishlistItem,
 } from '../models/gift.models';
@@ -124,6 +126,47 @@ export class ApiService {
 
   updatePlan(id: string, payload: Record<string, unknown>): Observable<SharedPlan> {
     return this.request(this.http.put<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`, payload));
+  }
+
+  createPlanInvitation(id: string, email: string): Observable<SharedPlanInvitation> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<SharedPlanInvitation>>(
+        `${this.baseUrl}/plans/${encodeURIComponent(id)}/invitations`,
+        { email }
+      )
+    );
+  }
+
+  getPlanInvitations(id: string): Observable<SharedPlanInvitation[]> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<SharedPlanInvitation[]>>(
+        `${this.baseUrl}/plans/${encodeURIComponent(id)}/invitations`
+      )
+    );
+  }
+
+  previewPlanInvitation(token: string): Observable<SharedPlanInvitationPreview> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<SharedPlanInvitationPreview>>(
+        `${this.baseUrl}/plans/invitations/preview`,
+        { token }
+      )
+    );
+  }
+
+  acceptPlanInvitation(token: string): Observable<SharedPlan> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/invitations/accept`, { token })
+    );
+  }
+
+  declinePlanInvitation(token: string): Observable<{ status: 'declined' }> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<{ status: 'declined' }>>(
+        `${this.baseUrl}/plans/invitations/decline`,
+        { token }
+      )
+    );
   }
 
   joinPlanByInviteCode(inviteCode: string): Observable<SharedPlan> {

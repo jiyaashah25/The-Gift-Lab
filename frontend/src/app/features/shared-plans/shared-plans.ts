@@ -1,9 +1,14 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { SharedPlan } from '../../core/models/gift.models';
+import {
+  SharedPlan,
+  SharedPlanInvitation,
+  SharedPlanInvitationPreview,
+} from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -12,7 +17,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 @Component({
   selector: 'app-shared-plans',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, ConfirmDialogComponent],
   styles: [
     `
       :host {
@@ -112,6 +117,60 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             </dl>
           }
         </header>
+
+        @if (invitationToken()) {
+          <section
+            aria-labelledby="invitation-confirmation-title"
+            class="mt-6 border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-7"
+          >
+            <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+              Shared Plan Invitation
+            </p>
+            <h2
+              id="invitation-confirmation-title"
+              class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]"
+            >
+              Review your invitation
+            </h2>
+            @if (invitationPreviewLoading()) {
+              <p class="mt-3 text-sm text-[#795747]" role="status">Loading invitation details...</p>
+            }
+            @if (invitationPreview(); as invitation) {
+              <p class="mt-3 text-sm leading-relaxed text-[#795747]">
+                <strong class="font-medium text-[#35251F]">{{ invitation.invitedByName }}</strong>
+                invited you to join
+                <strong class="font-medium text-[#35251F]">{{ invitation.planTitle }}</strong>
+                @if (invitation.occasion) {
+                  for {{ invitation.occasion }}
+                }.
+              </p>
+              <p class="mt-2 text-xs text-[#795747]">
+                Invitation expires {{ invitation.expiresAt | date: 'medium' }}. You will join only if you accept.
+              </p>
+              <div class="mt-5 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  (click)="onAcceptInvitation()"
+                  [disabled]="acceptingInvitation() || decliningInvitation()"
+                  class="min-h-[42px] rounded-[2px] bg-[#35251F] px-5 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
+                >
+                  {{ acceptingInvitation() ? 'Accepting...' : 'Accept Invitation' }}
+                </button>
+                <button
+                  type="button"
+                  (click)="onDeclineInvitation()"
+                  [disabled]="acceptingInvitation() || decliningInvitation()"
+                  class="min-h-[42px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-5 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] disabled:opacity-60"
+                >
+                  {{ decliningInvitation() ? 'Declining...' : 'Decline Invitation' }}
+                </button>
+              </div>
+            }
+            @if (invitationFlowError()) {
+              <p class="mt-4 text-sm text-[#795747]" role="alert">{{ invitationFlowError() }}</p>
+            }
+          </section>
+        }
 
         @if (inviteError()) {
           <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border border-[#795747] bg-[#FFFFFF] p-5 text-sm text-[#35251F]">
@@ -524,6 +583,28 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     </div>
 
                     @if (plan.ownerId === auth.user()?.uid) {
+                      <div class="mt-4 border-t border-[#B99B83]/45 pt-4">
+                        <p class="text-[11px] font-medium tracking-[0.14em] text-[#35251F] uppercase">
+                          Pending Invitations ({{ pendingInvitations().length }})
+                        </p>
+                        @if (pendingInvitations().length > 0) {
+                          <div class="mt-2 space-y-2">
+                            @for (invitation of pendingInvitations(); track invitation.id) {
+                              <div class="flex flex-wrap items-center justify-between gap-2 border border-[#B99B83]/40 bg-[#FFFFFF] px-3 py-2 text-xs">
+                                <span class="text-[#35251F]">{{ invitation.inviteeEmail }}</span>
+                                <span class="text-[#795747]">
+                                  Expires {{ invitation.expiresAt | date: 'mediumDate' }}
+                                </span>
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <p class="mt-2 text-xs text-[#795747]">No pending invitations.</p>
+                        }
+                      </div>
+                    }
+
+                    @if (plan.ownerId === auth.user()?.uid) {
                       <form
                         [formGroup]="inviteForm"
                         (ngSubmit)="onInviteCollaborator(plan.id)"
@@ -540,14 +621,19 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                             id="invite-email"
                             type="email"
                             formControlName="email"
+                            autocomplete="email"
                             placeholder="friend@example.com"
                             class="min-h-[42px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3 py-2 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
                           />
+                          @if (inviteForm.controls.email.touched && inviteForm.controls.email.invalid) {
+                            <p class="text-xs text-[#795747] sm:basis-full">Enter a valid email address.</p>
+                          }
                           <button
                             type="submit"
-                            class="min-h-[42px] shrink-0 rounded-[2px] bg-[#35251F] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                            [disabled]="inviteForm.invalid || inviting()"
+                            class="min-h-[42px] shrink-0 rounded-[2px] bg-[#35251F] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
                           >
-                            Invite
+                            {{ inviting() ? 'Sending...' : 'Invite' }}
                           </button>
                         </div>
                       </form>
@@ -698,15 +784,24 @@ export class SharedPlansComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly joining = signal(false);
+  readonly inviting = signal(false);
+  readonly invitationPreviewLoading = signal(false);
+  readonly acceptingInvitation = signal(false);
+  readonly decliningInvitation = signal(false);
   readonly showCreateForm = signal(false);
   readonly showJoinForm = signal(false);
   readonly inviteError = signal('');
+  readonly invitationFlowError = signal('');
+  readonly invitationToken = signal('');
+  readonly invitationPreview = signal<SharedPlanInvitationPreview | null>(null);
   readonly plans = signal<SharedPlan[]>([]);
   readonly selectedPlan = signal<SharedPlan | null>(null);
+  readonly pendingInvitations = signal<SharedPlanInvitation[]>([]);
   readonly confirmDeletePlanId = signal<string | null>(null);
 
   readonly ownedCount = computed(
@@ -744,6 +839,19 @@ export class SharedPlansComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const token = params.get('invitationToken')?.trim() || '';
+      if (!token) {
+        this.invitationToken.set('');
+        this.invitationPreview.set(null);
+        this.invitationFlowError.set('');
+        return;
+      }
+      if (token === this.invitationToken()) return;
+      this.invitationToken.set(token);
+      void this.loadInvitationPreview(token);
+    });
+
     this.route.paramMap.subscribe(async (params) => {
       this.inviteError.set('');
       const inviteCode = params.get('inviteCode');
@@ -794,6 +902,7 @@ export class SharedPlansComponent implements OnInit {
 
   selectPlan(plan: SharedPlan): void {
     this.selectedPlan.set(plan);
+    this.loadPendingInvitations(plan);
   }
 
   pickedCountFor(plan: SharedPlan): number {
@@ -823,6 +932,12 @@ export class SharedPlansComponent implements OnInit {
         } else if (this.selectedPlan()) {
           const match = list.find((p) => p.id === this.selectedPlan()!.id) || list[0] || null;
           this.selectedPlan.set(match);
+        }
+        const selected = this.selectedPlan();
+        if (selected) {
+          this.loadPendingInvitations(selected);
+        } else {
+          this.pendingInvitations.set([]);
         }
         this.loading.set(false);
       },
@@ -937,16 +1052,125 @@ export class SharedPlansComponent implements OnInit {
   }
 
   async onInviteCollaborator(planId: string): Promise<void> {
-    if (this.inviteForm.invalid) return;
-    try {
-      const { email } = this.inviteForm.getRawValue();
-      const updated = await firstValueFrom(this.api.updatePlan(planId, { collaboratorEmail: email }));
-      this.replacePlan(updated);
-      this.inviteForm.reset();
-      this.toast.success(`Invited ${email} to the plan!`);
-    } catch (err) {
-      this.toast.error(err instanceof Error ? err.message : 'Invitation failed.');
+    if (this.inviteForm.invalid) {
+      this.inviteForm.markAllAsTouched();
+      return;
     }
+    this.inviting.set(true);
+    try {
+      const email = this.inviteForm.getRawValue().email.trim().toLowerCase();
+      const invitation = await firstValueFrom(this.api.createPlanInvitation(planId, email));
+      if (this.selectedPlan()?.id === planId) {
+        this.pendingInvitations.update((list) => [
+          ...list.filter((pending) => pending.id !== invitation.id),
+          invitation,
+        ]);
+      }
+      this.inviteForm.reset();
+      this.toast.success(`Invitation email sent to ${email}.`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Invitation failed.';
+      const userMessage = message.includes('No registered user found')
+        ? 'No registered Gift Lab account found for this email.'
+        : message.includes('already pending')
+          ? 'An invitation is already pending for this user.'
+          : message;
+      this.toast.error(userMessage);
+    } finally {
+      this.inviting.set(false);
+    }
+  }
+
+  private async loadInvitationPreview(token: string): Promise<void> {
+    this.invitationPreviewLoading.set(true);
+    this.invitationPreview.set(null);
+    this.invitationFlowError.set('');
+    try {
+      const preview = await firstValueFrom(this.api.previewPlanInvitation(token));
+      if (this.invitationToken() === token) this.invitationPreview.set(preview);
+    } catch (err) {
+      if (this.invitationToken() === token) {
+        this.invitationFlowError.set(
+          err instanceof Error ? err.message : 'Unable to load this invitation.'
+        );
+      }
+    } finally {
+      if (this.invitationToken() === token) this.invitationPreviewLoading.set(false);
+    }
+  }
+
+  async onAcceptInvitation(): Promise<void> {
+    const token = this.invitationToken();
+    if (!token || !this.invitationPreview() || this.acceptingInvitation()) return;
+    this.acceptingInvitation.set(true);
+    this.invitationFlowError.set('');
+    try {
+      const joined = await firstValueFrom(this.api.acceptPlanInvitation(token));
+      this.plans.update((list) => {
+        const exists = list.some((plan) => plan.id === joined.id);
+        return exists ? list.map((plan) => (plan.id === joined.id ? joined : plan)) : [joined, ...list];
+      });
+      this.selectedPlan.set(joined);
+      this.pendingInvitations.set([]);
+      this.invitationToken.set('');
+      this.invitationPreview.set(null);
+      await this.router.navigate(['/plans'], {
+        queryParams: { plan: joined.id },
+        replaceUrl: true,
+      });
+      this.toast.success(`Joined shared plan: ${joined.title}`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to accept this invitation.';
+      this.invitationFlowError.set(message);
+      this.toast.error(message);
+    } finally {
+      this.acceptingInvitation.set(false);
+    }
+  }
+
+  async onDeclineInvitation(): Promise<void> {
+    const token = this.invitationToken();
+    if (!token || !this.invitationPreview() || this.decliningInvitation()) return;
+    this.decliningInvitation.set(true);
+    this.invitationFlowError.set('');
+    try {
+      await firstValueFrom(this.api.declinePlanInvitation(token));
+      this.invitationToken.set('');
+      this.invitationPreview.set(null);
+      await this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { invitationToken: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      this.toast.info('Invitation declined.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to decline this invitation.';
+      this.invitationFlowError.set(message);
+      this.toast.error(message);
+    } finally {
+      this.decliningInvitation.set(false);
+    }
+  }
+
+  private loadPendingInvitations(plan: SharedPlan): void {
+    if (plan.ownerId !== this.auth.user()?.uid) {
+      this.pendingInvitations.set([]);
+      return;
+    }
+    this.api.getPlanInvitations(plan.id).subscribe({
+      next: (invitations) => {
+        if (this.selectedPlan()?.id === plan.id) this.pendingInvitations.set(invitations);
+      },
+      error: (err) => {
+        if (this.selectedPlan()?.id === plan.id) {
+          this.pendingInvitations.set([]);
+          this.toast.error(
+            err instanceof Error ? err.message : 'Failed to load pending invitations.'
+          );
+        }
+      },
+    });
   }
 
   async copyInviteLink(plan: SharedPlan): Promise<void> {

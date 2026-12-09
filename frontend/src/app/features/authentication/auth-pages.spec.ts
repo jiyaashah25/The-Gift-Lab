@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { LoginComponent } from './login';
@@ -94,6 +94,24 @@ describe('LoginComponent & SignupComponent', () => {
       'If an account exists for that email, a password reset link is on its way.'
     );
     expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it('preserves an invitation URL through successful login redirection', async () => {
+    const redirect = '/plans?invitationToken=opaque-token';
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ redirect }) } },
+    });
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.componentInstance.form.setValue({
+      email: 'riya@example.com',
+      password: 'password123',
+    });
+
+    await fixture.componentInstance.onSubmit();
+
+    expect(navigateSpy).toHaveBeenCalledWith(redirect);
   });
 
   it('requires a valid email before requesting a password reset', async () => {

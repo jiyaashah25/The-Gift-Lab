@@ -239,6 +239,119 @@ function getAppBaseUrl() {
   return (preferred || configured[0] || 'http://localhost:4200').replace(/\/+$/, '');
 }
 
+function formatInvitationExpiry(expiresAt) {
+  const date = new Date(expiresAt);
+  if (Number.isNaN(date.getTime())) return String(expiresAt || '');
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'long',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function buildPlanInvitationAcceptUrl(token) {
+  const url = new URL(`${getAppBaseUrl()}/plans`);
+  url.searchParams.set('invitationToken', token);
+  return url.toString();
+}
+
+/**
+ * Sends a shared-plan invitation through the configured Brevo transactional sender.
+ */
+export async function sendSharedPlanInvitationEmail(
+  { toEmail, toName, inviterName, plan, token, expiresAt },
+  options = {}
+) {
+  const safeToName = escapeHtml(toName || toEmail.split('@')[0] || 'Gift Explorer');
+  const safeInviterName = escapeHtml(inviterName || 'A Gift Lab member');
+  const safePlanTitle = escapeHtml(plan?.title || 'a shared gift plan');
+  const safeOccasion = escapeHtml(plan?.occasion || '');
+  const expiryLabel = formatInvitationExpiry(expiresAt);
+  const safeExpiry = escapeHtml(expiryLabel);
+  const acceptUrl = buildPlanInvitationAcceptUrl(token);
+  const safeAcceptUrl = escapeHtml(acceptUrl);
+
+  const htmlContent = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Gift Lab — Shared Plan Invitation</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#F8F3EC;color:#35251F;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F3EC;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border:1px solid #B99B83;">
+            <tr>
+              <td style="background-color:#35251F;padding:24px 32px;color:#F8F3EC;">
+                <p style="margin:0;font-size:11px;letter-spacing:2.4px;text-transform:uppercase;color:#B99B83;">
+                  The Gift Lab · Shared Plan
+                </p>
+                <h1 style="margin:8px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:normal;color:#FFFFFF;">
+                  You're invited to plan together.
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 32px;">
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#35251F;">
+                  Hello ${safeToName},
+                </p>
+                <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#795747;">
+                  <strong style="color:#35251F;">${safeInviterName}</strong> invited you to collaborate on
+                  <strong style="color:#35251F;">${safePlanTitle}</strong>${safeOccasion ? ` for ${safeOccasion}` : ''}.
+                  Sign in to The Gift Lab and accept the invitation to join the plan.
+                </p>
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 12px;">
+                  <tr>
+                    <td style="background-color:#35251F;border-radius:2px;">
+                      <a href="${safeAcceptUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 26px;font-size:13px;font-weight:600;letter-spacing:0.6px;color:#FFFFFF;text-decoration:none;">
+                        Accept Invitation
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#795747;">
+                  This invitation link expires on <strong style="color:#35251F;">${safeExpiry}</strong>.
+                  You will not join the plan unless you accept it.
+                </p>
+                <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#795747;">
+                  If the button does not work, copy this link into your browser: ${safeAcceptUrl}
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const textContent = [
+    `Hello ${toName || toEmail.split('@')[0] || 'Gift Explorer'},`,
+    '',
+    `${inviterName || 'A Gift Lab member'} invited you to collaborate on ${plan?.title || 'a shared gift plan'}${plan?.occasion ? ` for ${plan.occasion}` : ''}.`,
+    'Sign in to The Gift Lab and accept the invitation to join the plan.',
+    '',
+    `Accept Invitation: ${acceptUrl}`,
+    '',
+    `This invitation link expires on ${expiryLabel}.`,
+    'You will not join the plan unless you accept it.',
+  ].join('\n');
+
+  return sendTransactionalEmail(
+    {
+      to: [{ email: toEmail, name: toName || undefined }],
+      subject: "You're invited to a shared gift plan — The Gift Lab",
+      htmlContent,
+      textContent,
+      tags: ['shared-plan-invitation'],
+    },
+    options
+  );
+}
+
 function formatHumanDate(isoDate) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || ''))) {
     return String(isoDate || '');
