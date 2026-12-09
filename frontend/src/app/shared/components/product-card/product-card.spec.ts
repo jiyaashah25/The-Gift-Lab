@@ -29,7 +29,7 @@ function buildProduct(overrides: Partial<RecommendedProduct> = {}): RecommendedP
     lastVerifiedAt: '2026-12-07',
     source: 'shopify-storefront-api',
     matchScore: 92,
-    scoreBreakdown: { interest: 100, personality: 85, occasion: 100, budget: 90 },
+    scoreBreakdown: { interest: 100, personality: 85, context: 100, budget: 90 },
     matchExplanation: 'Matches Jewellery.',
     ...overrides,
   };
@@ -113,5 +113,19 @@ describe('ProductCardComponent multi-image carousel', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('[role="tablist"] button').length).toBe(0);
     expect(el.querySelector('button[aria-label="Next product image"]')).toBeNull();
+  });
+
+  it('labels products priced below the preferred minimum as budget-friendly alternatives', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', buildProduct({ price: 499 }));
+    fixture.componentRef.setInput('minBudget', 500);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Budget-friendly alternative');
+
+    fixture.componentRef.setInput('product', buildProduct({ price: 500 }));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Budget-friendly alternative');
   });
 });

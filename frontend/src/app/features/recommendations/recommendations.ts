@@ -305,6 +305,7 @@ type ViewMode = 'grouped' | 'all';
                       @for (product of group.items; track product.id) {
                         <app-product-card
                           [product]="product"
+                          [minBudget]="result()!.preferences.minBudget"
                           [saved]="savedIds().has(product.id)"
                           [saving]="savingId() === product.id"
                           (saveRequested)="onSaveProduct($event)"
@@ -336,6 +337,7 @@ type ViewMode = 'grouped' | 'all';
               @for (product of filteredProducts(); track product.id) {
                 <app-product-card
                   [product]="product"
+                  [minBudget]="result()!.preferences.minBudget"
                   [saved]="savedIds().has(product.id)"
                   [saving]="savingId() === product.id"
                   (saveRequested)="onSaveProduct($event)"

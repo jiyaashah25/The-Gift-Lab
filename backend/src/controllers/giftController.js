@@ -26,13 +26,9 @@ function stripUndefinedDeep(value) {
   return value;
 }
 
-function hydrateLegacyPreviewProduct(preview, preferences) {
+function hydrateLegacyPreviewProduct(preview) {
   const catalogMatch = preview?.id ? CURATED_BY_ID.get(preview.id) : null;
-  const fallbackInterests =
-    catalogMatch?.interests ||
-    (Array.isArray(preferences?.interests) && preferences.interests.length > 0
-      ? [preferences.interests[0]]
-      : []);
+  const productInterests = catalogMatch?.interests || [];
 
   return {
     id: preview.id,
@@ -50,7 +46,7 @@ function hydrateLegacyPreviewProduct(preview, preferences) {
     merchant: preview.merchant || catalogMatch?.merchant || 'Curated',
     productUrl: preview.productUrl || catalogMatch?.productUrl || '#',
     category: catalogMatch?.category || 'Curated Gift',
-    interests: fallbackInterests,
+    interests: productInterests,
     personalityTags: catalogMatch?.personalityTags || [],
     occasionTags: catalogMatch?.occasionTags || [],
     availability: catalogMatch?.availability || 'Check merchant page',
@@ -60,11 +56,34 @@ function hydrateLegacyPreviewProduct(preview, preferences) {
     scoreBreakdown: {
       interest: 100,
       personality: 80,
-      occasion: 80,
+      context: 80,
       budget: 80,
     },
     matchExplanation: 'Saved from your original gift search.',
-    matchedInterests: fallbackInterests,
+    matchedInterests: productInterests,
+  };
+}
+
+function normalizeSavedRecommendation(recommendation) {
+  const scoreBreakdown =
+    recommendation?.scoreBreakdown &&
+    typeof recommendation.scoreBreakdown === 'object' &&
+    !Array.isArray(recommendation.scoreBreakdown)
+      ? recommendation.scoreBreakdown
+      : {};
+
+  return {
+    ...recommendation,
+    scoreBreakdown: {
+      interest: Number.isFinite(scoreBreakdown.interest) ? scoreBreakdown.interest : 0,
+      personality: Number.isFinite(scoreBreakdown.personality) ? scoreBreakdown.personality : 0,
+      context: Number.isFinite(scoreBreakdown.context)
+        ? scoreBreakdown.context
+        : Number.isFinite(scoreBreakdown.occasion)
+          ? scoreBreakdown.occasion
+          : 0,
+      budget: Number.isFinite(scoreBreakdown.budget) ? scoreBreakdown.budget : 0,
+    },
   };
 }
 
@@ -87,15 +106,19 @@ export function buildSavedRecommendationResult(searchId, data) {
     reasoning: 'Loaded from your saved Gift Lab search.',
   };
 
-  const recommendations = Array.isArray(data?.recommendations)
+  const recommendations = (Array.isArray(data?.recommendations)
     ? data.recommendations
     : (Array.isArray(data?.recommendationsPreview) ? data.recommendationsPreview : []).map((item) =>
-        hydrateLegacyPreviewProduct(item, preferences)
-      );
+        hydrateLegacyPreviewProduct(item)
+      )
+  ).map(normalizeSavedRecommendation);
 
   const groupedRecommendations =
     Array.isArray(data?.groupedRecommendations) && data.groupedRecommendations.length > 0
-      ? data.groupedRecommendations
+      ? data.groupedRecommendations.map((group) => ({
+          ...group,
+          items: Array.isArray(group?.items) ? group.items.map(normalizeSavedRecommendation) : [],
+        }))
       : groupRecommendationsByInterest(recommendations, preferences, 6);
 
   const discoveryMeta = data?.discoveryMeta || {

@@ -2,6 +2,7 @@ import {
   computeAiKeywordRelevance,
   matchProductToSingleInterest,
 } from '../matching/matchingEngine.js';
+import { deriveGiftingIntentTags } from '../matching/giftingIntent.js';
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const STORE_TIMEOUT_MS = 5000;
@@ -11,151 +12,84 @@ export const SHOPIFY_STORES = [
     merchant: 'Chumbak',
     baseUrl: 'https://www.chumbak.com',
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: ['Artistic', 'Creative', 'Playful', 'Homebody', 'Trendy'],
-    defaultOccasionTags: ['Birthday', 'Housewarming', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Best Friend', 'Close Friend', 'Friend', 'Sister', 'Girlfriend', 'Mother', 'Wife', 'Colleague'],
   },
   {
     merchant: 'GIVA',
     baseUrl: 'https://www.giva.co',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Jewellery', 'Fashion and Accessories', 'Luxury and Lifestyle'],
-    fallbackCategory: 'Jewellery & Accessories',
-    defaultPersonalityTags: ['Stylish', 'Romantic', 'Sentimental', 'Luxury-loving', 'Minimalist'],
-    defaultOccasionTags: ['Birthday', 'Anniversary', "Valentine's Day", 'Festivals', 'Wedding', 'Other'],
-    defaultRelationshipTags: ['Girlfriend', 'Wife', 'Partner', 'Sister', 'Mother', 'Boyfriend', 'Husband', 'Best Friend'],
   },
   {
     merchant: 'boAt',
     baseUrl: 'https://www.boat-lifestyle.com',
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: ['Techie', 'Trendy', 'Practical', 'Music lover', 'Fitness enthusiast'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+    excludeTitlePattern: /\b(usb cable|type[- ]?c cable|charging cable|car charger|wall charger|power ?adapter)\b/i,
   },
   {
     merchant: 'Crossword',
     baseUrl: 'https://www.crossword.in',
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: ['Intellectual', 'Bookworm', 'Calm', 'Curious', 'Introverted'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Classmate', 'Brother', 'Sister', 'Father', 'Mother', 'Mentor', 'Teacher'],
   },
   {
     merchant: 'Ugaoo',
     baseUrl: 'https://www.ugaoo.com',
     feedPath: '/collections/plants/products.json?limit=100',
-    fallbackInterests: ['Gardening and Nature', 'Home Decor'],
-    fallbackCategory: 'Gardening & Plants',
-    defaultPersonalityTags: ['Calm', 'Eco-conscious', 'Homebody', 'Nature lover', 'Practical'],
-    defaultOccasionTags: ['Birthday', 'Housewarming', 'Anniversary', 'Friendship Day', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Aunt', 'Uncle', 'Colleague', 'Friend', 'Teacher'],
   },
   {
     merchant: 'Heads Up For Tails',
     baseUrl: 'https://headsupfortails.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Pets'],
-    fallbackCategory: 'Pet Care',
-    defaultPersonalityTags: ['Caring', 'Playful', 'Warm', 'Practical'],
-    defaultOccasionTags: ['Birthday', 'Friendship Day', 'Housewarming', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Close Friend', 'Sister', 'Brother', 'Partner', 'Colleague'],
   },
   {
     merchant: 'Vahdam',
     baseUrl: 'https://www.vahdam.in',
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: ['Foodie', 'Calm', 'Eco-conscious', 'Luxury-loving', 'Traditional'],
-    defaultOccasionTags: ['Birthday', 'Anniversary', 'Festivals', 'Housewarming', 'Other'],
-    defaultRelationshipTags: ['Mother', 'Father', 'Grandmother', 'Grandfather', 'Boss', 'Mentor', 'Teacher', 'Colleague'],
   },
   {
     merchant: 'Blue Tokai',
     baseUrl: 'https://www.bluetokaicoffee.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Coffee and Tea', 'Food and Cooking'],
-    fallbackCategory: 'Coffee & Tea',
-    defaultPersonalityTags: ['Foodie', 'Calm', 'Practical', 'Homebody'],
-    defaultOccasionTags: ['Birthday', 'Housewarming', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Colleague', 'Father', 'Mother', 'Boss', 'Brother', 'Sister'],
   },
   {
     merchant: 'Sleepy Owl',
     baseUrl: 'https://sleepyowl.co',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Coffee and Tea', 'Food and Cooking'],
-    fallbackCategory: 'Coffee & Tea',
-    defaultPersonalityTags: ['Foodie', 'Trendy', 'Practical', 'Homebody'],
-    defaultOccasionTags: ['Birthday', 'Housewarming', 'Friendship Day', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Close Friend', 'Colleague', 'Brother', 'Sister'],
   },
   {
     merchant: 'Snitch',
     baseUrl: 'https://www.snitch.co.in',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Fashion and Accessories'],
-    fallbackCategory: 'Fashion & Accessories',
-    defaultPersonalityTags: ['Stylish', 'Trendy', 'Minimalist'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Friendship Day', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Best Friend', 'Close Friend', 'Friend'],
   },
   {
     merchant: 'Mokobara',
     baseUrl: 'https://mokobara.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Travel and Adventure', 'Fashion and Accessories'],
-    fallbackCategory: 'Travel & Bags',
-    defaultPersonalityTags: ['Stylish', 'Practical', 'Minimalist', 'Trendy'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Anniversary', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Friend', 'Best Friend', 'Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Colleague'],
   },
   {
     merchant: 'Bombay Shaving Company',
     baseUrl: 'https://bombayshavingcompany.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Beauty and Skincare'],
-    fallbackCategory: 'Grooming & Skincare',
-    defaultPersonalityTags: ['Practical', 'Stylish', 'Minimalist'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Husband', 'Father', 'Best Friend', 'Friend', 'Colleague'],
   },
   {
     merchant: 'Mamaearth',
     baseUrl: 'https://www.mamaearth.in',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Beauty and Skincare'],
-    fallbackCategory: 'Beauty & Skincare',
-    defaultPersonalityTags: ['Eco-conscious', 'Caring', 'Practical', 'Calm'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Anniversary', 'Housewarming', 'Other'],
-    defaultRelationshipTags: ['Mother', 'Sister', 'Girlfriend', 'Wife', 'Best Friend', 'Friend', 'Colleague'],
   },
   {
     merchant: 'Boldfit',
     baseUrl: 'https://www.boldfit.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Fitness and Sports'],
-    fallbackCategory: 'Fitness & Sports',
-    excludeTitlePattern: /\b(camisole|crop top|leggings|shorts|skorts?|tights|sports bra|bras?|joggers|pants|track ?pants|t-?shirt|tee|tops?|tank|jacket|sweatshirt|jersey|innerwear|briefs|socks|vest|whey|creatine|bcaa|multivitamin|supplement|capsules|tablets|pre-?workout|protein powder)\b/i, defaultPersonalityTags: ['Fitness enthusiast', 'Sporty', 'Practical', 'Competitive'],
-    defaultOccasionTags: ['Birthday', 'Festivals', 'Graduation', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Husband', 'Wife', 'Best Friend', 'Close Friend', 'Friend', 'Colleague'],
+    excludeTitlePattern: /\b(camisole|crop top|leggings|shorts|skorts?|tights|sports bra|bras?|joggers|pants|track ?pants|t-?shirt|tee|tops?|tank|jacket|sweatshirt|jersey|innerwear|briefs|socks|vest|whey|creatine|bcaa|multivitamin|supplement|capsules|tablets|pre-?workout|protein powder)\b/i,
   },
   {
     merchant: 'Noise',
     baseUrl: 'https://www.gonoise.com',
     feedPath: '/products.json?limit=100',
-    fallbackInterests: ['Technology and Gadgets'],
-    fallbackCategory: 'Tech & Wearables',
-    excludeTitlePattern: /\b(straps?|screen (protector|guard)|tempered glass|jr|junior)\b/i, defaultPersonalityTags: ['Tech-savvy', 'Trendy', 'Practical', 'Fitness enthusiast', 'Music lover'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Anniversary', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Sister', 'Boyfriend', 'Girlfriend', 'Best Friend', 'Close Friend', 'Colleague', 'Son', 'Daughter'],
+    excludeTitlePattern: /\b(straps?|screen (protector|guard)|tempered glass|jr|junior)\b/i,
   },
   {
     merchant: 'Ant Esports',
     baseUrl: 'https://www.antesports.com',
     feedPath: '/products.json?limit=100',
-    defaultPersonalityTags: ['Gamer', 'Tech-savvy', 'Competitive', 'Playful'],
-    defaultOccasionTags: ['Birthday', 'Graduation', 'Friendship Day', 'Festivals', 'Other'],
-    defaultRelationshipTags: ['Brother', 'Boyfriend', 'Best Friend', 'Close Friend', 'Friend', 'Son', 'Colleague'],
   },
 ];
 
@@ -226,7 +160,7 @@ const KEYWORD_RULES = [
     category: 'Gaming',
   },
   {
-    pattern: /\b(yoga|dumbbell|kettlebell|resistance band|skipping rope|foam roller|gym|workout|badminton|racquet|cricket bat)\b/i,
+    pattern: /\b(yoga|dumbbell|kettlebell|resistance band|skipping rope|foam roller|gym|workout|shaker|badminton|racquet|cricket bat)\b/i,
     interests: ['Fitness and Sports'],
     category: 'Fitness & Sports',
   },
@@ -269,7 +203,7 @@ function stripHtml(html) {
     .trim();
 }
 
-function classifyProduct(raw, storeConfig) {
+function classifyProduct(raw) {
   const title = String(raw?.title || '').trim();
   if (!title || /^buy\s+\d+\s*@/i.test(title) || /\bgift card\b/i.test(title)) {
     return null;
@@ -288,25 +222,106 @@ function classifyProduct(raw, storeConfig) {
     }
   }
 
-  if (/\btravel\b/i.test(signalText) || /\bcarrier\b/i.test(signalText)) {
+  if (/\btravel\b/i.test(signalText)) {
     matchedInterests.add('Travel and Adventure');
   }
-  if (/\bgift\b/i.test(signalText) && matchedInterests.has('Coffee and Tea')) {
-    matchedInterests.add('Home Decor');
-  }
-
-  if (matchedInterests.size === 0) {
-    if (storeConfig.fallbackInterests?.length) {
-      storeConfig.fallbackInterests.forEach((i) => matchedInterests.add(i));
-      matchedCategory = storeConfig.fallbackCategory || 'Gift';
-    } else {
-      return null;
-    }
-  }
+  if (matchedInterests.size === 0) return null;
 
   return {
     interests: [...matchedInterests],
     category: matchedCategory || 'Gift',
+  };
+}
+
+const FEMALE_PRODUCT_NOUN_REGEX =
+  /\b(?:mangalsutras?|anklets?|payals?|necklaces?|chokers?|earrings?|jhumkas?|stud earrings?|drop earrings?|hoop earrings?|bangles?|toe[- ]rings?|nose[- ]pins?|nose[- ]rings?|maang[- ]?tikkas?|kamarbandhs?|haath[- ]?phools?|pendants?|lockets?|lipsticks?|lip[- ]?gloss(?:es)?|kajals?|mascaras?|eyeliners?|eyeshadows?|blush(?:es)?|nail[- ]?polish(?:es)?|handbags?|clutches?|potlis?|sling bags?|heels?|stilettos?|sarees?|kurtis?|lehengas?|dupattas?|salwar)\b/i;
+
+const RELATIONSHIP_LABELS = [
+  'Mother', 'Father', 'Parent', 'Sister', 'Brother', 'Sibling',
+  'Wife', 'Husband', 'Girlfriend', 'Boyfriend', 'Fiancé / Fiancée',
+  'Partner', 'Partner / Spouse', 'Best Friend', 'Close Friend', 'Friend',
+  'Female Friend', 'Male Friend', 'Cousin', 'Female Cousin', 'Male Cousin',
+  'Daughter', 'Son', 'Grandmother', 'Grandfather', 'Aunt', 'Uncle', 'Niece',
+  'Nephew', 'Colleague', 'Boss', 'Mentor', 'Teacher', 'Mentor / Teacher',
+  'Classmate', 'Roommate',
+];
+
+const PERSONALITY_LABELS = [
+  'Romantic', 'Sentimental', 'Personalized', 'Creative', 'Artistic', 'Playful',
+  'Trendy', 'Minimalist', 'Practical', 'Thoughtful', 'Calm', 'Traditional',
+  'Tech-savvy', 'Gamer', 'Bookworm', 'Experience-seeker',
+];
+
+const OCCASION_LABELS = [
+  'Birthday', 'Wedding', 'Anniversary', "Valentine's Day", "Father's Day",
+  "Mother's Day", 'Friendship Day', 'Graduation', 'Housewarming', 'Festivals',
+  'Other',
+];
+
+function normalizeLabel(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’']/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function rawTagValues(raw) {
+  if (Array.isArray(raw?.tags)) return raw.tags.map((tag) => String(tag).trim()).filter(Boolean);
+  return String(raw?.tags || '')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
+
+function isExplicitLabel(label, tagValues, metadataText, allowTextMatch = false) {
+  if (tagValues.some((tag) => normalizeLabel(tag) === normalizeLabel(label))) return true;
+  if (!allowTextMatch) return false;
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, "['’]?");
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(metadataText);
+}
+
+function inferGenderTags(raw) {
+  const rawTags = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
+  const signalText = `${raw?.title || ''} ${raw?.handle || ''} ${raw?.product_type || ''} ${rawTags}`.toLowerCase();
+
+  if (/\b(?:unisex|gender[- ]neutral|all genders|for all|couple(?:s)?|his & her|his and her)\b/.test(signalText)) {
+    return ['unisex'];
+  }
+
+  const femaleWord = /\b(?:women(?:'s)?|womens|woman(?:'s)?|ladies|female|girls|girl(?:'s)?|for her|bride|bridal|girlfriend|wife|maternity)\b/.test(signalText);
+  const maleSpecific = /\b(?:men(?:'s)?|mens|man(?:'s)?|male|boys|boy(?:'s)?|for him|gentlemen|groom|boyfriend|husband|beard|moustache|shaving|razor|aftershave)\b/.test(signalText);
+  const femaleSpecific = femaleWord || (!maleSpecific && FEMALE_PRODUCT_NOUN_REGEX.test(signalText));
+
+  if (femaleSpecific && !maleSpecific) return ['female'];
+  if (maleSpecific && !femaleSpecific) return ['male'];
+  return [];
+}
+
+function deriveShopifyGiftTags(raw) {
+  const tagValues = rawTagValues(raw);
+  const metadataText = [
+    raw?.title,
+    raw?.handle,
+    raw?.product_type,
+    stripHtml(raw?.body_html || ''),
+    ...tagValues,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return {
+    relationshipTags: RELATIONSHIP_LABELS.filter((label) =>
+      isExplicitLabel(label, tagValues, metadataText, true)
+    ),
+    personalityTags: PERSONALITY_LABELS.filter((label) =>
+      isExplicitLabel(label, tagValues, metadataText, true)
+    ),
+    occasionTags: OCCASION_LABELS.filter((label) =>
+      isExplicitLabel(label, tagValues, metadataText, label !== 'Other')
+    ),
   };
 }
 
@@ -345,22 +360,40 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   const compareAtPrice = hasDiscount ? Math.round(compareAt) : null;
   const discountPercent = hasDiscount ? Math.round(((compareAt - price) / compareAt) * 100) : null;
 
-  const classification = classifyProduct(raw, storeConfig);
+  const classification = classifyProduct(raw);
   if (!classification) return null;
 
   const cleanDesc = stripHtml(raw.body_html).slice(0, 180);
   const titleLower = String(raw.title).toLowerCase();
   const isChildToy = /\b(doll|barbie|playset|kids)\b/i.test(titleLower);
+  const genderTags = inferGenderTags(raw);
+  const { personalityTags, occasionTags, relationshipTags } = deriveShopifyGiftTags(raw);
+  const giftingIntentTags = deriveGiftingIntentTags({
+    title: raw.title,
+    description: cleanDesc,
+    category: classification.category,
+    interests: classification.interests,
+    personalityTags,
+    occasionTags,
+    relationshipTags,
+  });
 
   return {
     id: `shopify-${storeConfig.merchant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${raw.id || raw.handle}`,
+    marketplaceId: raw.id,
+    sourceProductId: raw.id,
+    brand: typeof raw.vendor === 'string' ? raw.vendor : null,
+    sku: typeof chosenVariant.sku === 'string' ? chosenVariant.sku : null,
+    gtin: typeof chosenVariant.barcode === 'string' ? chosenVariant.barcode : null,
     title: String(raw.title).trim(),
-    description: cleanDesc || `Live ${storeConfig.merchant} storefront listing.`,
+    description: cleanDesc,
     category: classification.category,
     interests: classification.interests,
-    personalityTags: storeConfig.defaultPersonalityTags,
-    occasionTags: storeConfig.defaultOccasionTags,
-    relationshipTags: storeConfig.defaultRelationshipTags,
+    genderTags,
+    personalityTags,
+    occasionTags,
+    relationshipTags,
+    giftingIntentTags,
     minAge: isChildToy ? 3 : 14,
     maxAge: isChildToy ? 14 : 75,
     price: Math.round(price),

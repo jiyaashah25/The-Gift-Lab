@@ -3,13 +3,19 @@ import {
   isValidMerchantUrl,
   isWithinMaxBudget,
 } from '../products/productNormalizer.js';
+import {
+  deriveGiftingIntentTags,
+  getMatchedGiftingIntents,
+  getOccasionGiftingIntents,
+  getRelationshipGiftingIntents,
+} from './giftingIntent.js';
 
 /**
  * Custom Weighted Gift Matching Engine
  *
- * Formula (preserved):
- * Final Score = (0.40 * Interest Match) + (0.25 * Personality Match)
- *             + (0.20 * Occasion Match) + (0.15 * Budget Match)
+ * Formula:
+ * Final Score = (0.35 * Interest Match) + (0.15 * Personality Match)
+ *             + (0.40 * Relationship + Occasion Context) + (0.10 * Budget Match)
  *
  * Strict interest validation:
  * Every returned product MUST genuinely match at least one selected interest
@@ -24,6 +30,7 @@ const AGE_GROUP_RANGES = {
   adults: [31, 59],
   seniors: [60, 100],
 };
+const MIN_CONTEXT_RELEVANCE_SCORE = 35;
 
 // Strict interest aliases & domain-specific terms (no generic filler words like "gift" or "wireless")
 const STRICT_INTEREST_MAP = {
@@ -221,7 +228,10 @@ const RELATIONSHIP_PROFILE_MAP = {
   girlfriend: { tags: ['girlfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'sentimental', 'trendy', 'creative', 'beauty enthusiast'] },
   boyfriend: { tags: ['boyfriend', 'partner', 'partner / spouse'], tones: ['romantic', 'tech-savvy', 'gamer', 'trendy', 'adventurous'] },
   'fiancé / fiancée': { tags: ['fiancé / fiancée', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
-  partner: { tags: ['partner', 'partner / spouse', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'practical'] },
+  partner: {
+    tags: ['partner', 'partner / spouse', 'wife', 'husband', 'girlfriend', 'boyfriend', 'fiancé / fiancée'],
+    tones: ['romantic', 'sentimental', 'practical'],
+  },
   'partner / spouse': { tags: ['partner / spouse', 'partner', 'wife', 'husband'], tones: ['romantic', 'sentimental', 'luxury-loving'] },
   'best friend': { tags: ['best friend', 'close friend', 'friend'], tones: ['playful', 'sentimental', 'trendy', 'creative', 'experience-seeker'] },
   'close friend': { tags: ['close friend', 'best friend', 'friend'], tones: ['sentimental', 'playful', 'creative', 'practical'] },
@@ -253,6 +263,18 @@ function normalizeTokens(values = []) {
   return values.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
 }
 
+function containsTokenPhrase(text, rawPhrase) {
+  const phrase = String(rawPhrase || '').trim().toLowerCase();
+  if (!phrase) return false;
+
+  const escapedPhrase = phrase
+    .split(/\s+/)
+    .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s+');
+  const pluralSuffix = phrase.split(/\s+/).at(-1).endsWith('s') ? '' : 's?';
+  return new RegExp(`(?:^|[^a-z0-9])${escapedPhrase}${pluralSuffix}(?=$|[^a-z0-9])`, 'i').test(text);
+}
+
 /**
  * Checks strictly whether a product matches a specific user-selected interest.
  * Returns a match strength: 1.0 (direct canonical match), 0.75 (strict domain keyword match), or 0 (no match).
@@ -269,7 +291,7 @@ export function matchProductToSingleInterest(product, rawInterest, subInterests 
     if (entry.canonical.some((c) => productInterests.includes(c))) {
       return 1;
     }
-    const domainHits = entry.domainTerms.filter((term) => textBlob.includes(term)).length;
+    const domainHits = entry.domainTerms.filter((term) => containsTokenPhrase(textBlob, term)).length;
     if (domainHits > 0) {
       return 0.75;
     }
@@ -278,10 +300,10 @@ export function matchProductToSingleInterest(product, rawInterest, subInterests 
 
   // Unknown/custom interest: require exact tag or exact phrase in product metadata
   if (productInterests.includes(token)) return 1;
-  if (textBlob.includes(token)) return 0.75;
+  if (containsTokenPhrase(textBlob, token)) return 0.75;
 
   // Also check subInterests if relevant
-  const subMatch = normalizeTokens(subInterests).some((sub) => textBlob.includes(sub));
+  const subMatch = normalizeTokens(subInterests).some((sub) => containsTokenPhrase(textBlob, sub));
   return subMatch ? 0.5 : 0;
 }
 
@@ -303,8 +325,12 @@ export function computeAiKeywordRelevance(product, aiIntelligence = {}) {
   const uniqueKeywords = Array.from(new Set(keywordTerms));
   const uniqueTypes = Array.from(new Set(productTypeTerms));
 
-  const matchedKeywords = uniqueKeywords.filter((kw) => kw.length >= 3 && textBlob.includes(kw));
-  const matchedTypes = uniqueTypes.filter((pt) => pt.length >= 3 && textBlob.includes(pt));
+  const matchedKeywords = uniqueKeywords.filter(
+    (kw) => kw.length >= 3 && containsTokenPhrase(textBlob, kw)
+  );
+  const matchedTypes = uniqueTypes.filter(
+    (pt) => pt.length >= 3 && containsTokenPhrase(textBlob, pt)
+  );
 
   return {
     hitCount: matchedKeywords.length + matchedTypes.length,
@@ -354,13 +380,13 @@ function computeStrictInterestScore(preferences, product, aiIntelligence = {}) {
   // Subcategory focus boost
   const textBlob = `${product.title} ${product.description} ${product.category}`.toLowerCase();
   const subHits = normalizeTokens(preferences.subInterests || []).filter((sub) =>
-    textBlob.includes(sub)
+    containsTokenPhrase(textBlob, sub)
   ).length;
   if (subHits > 0) {
     score = Math.min(100, score + Math.min(12, subHits * 6));
   }
 
-  // Meaningful boost from Gemini keywords & productTypes (up to +18 points on 40%-weighted interest score)
+  // Meaningful boost from Gemini keywords & productTypes (up to +18 points on the interest score)
   if (aiRel.hitCount > 0) {
     const aiBoost = Math.min(18, aiRel.matchedTypes.length * 7 + aiRel.matchedKeywords.length * 5);
     score = Math.min(100, score + aiBoost);
@@ -375,15 +401,56 @@ function computeStrictInterestScore(preferences, product, aiIntelligence = {}) {
   };
 }
 
-function computePersonalityScore(userPersonalities = [], product, relationship) {
+const ROMANTIC_PARTNER_RELATIONSHIPS = new Set([
+  'boyfriend',
+  'girlfriend',
+  'husband',
+  'wife',
+  'partner',
+  'partner / spouse',
+  'fiancé / fiancée',
+]);
+
+const MALE_RELATIONSHIPS = new Set([
+  'boyfriend',
+  'husband',
+  'brother',
+  'father',
+  'son',
+  'uncle',
+  'grandfather',
+  'nephew',
+  'male friend',
+  'male cousin',
+]);
+
+const FEMALE_RELATIONSHIPS = new Set([
+  'girlfriend',
+  'wife',
+  'sister',
+  'mother',
+  'daughter',
+  'aunt',
+  'grandmother',
+  'niece',
+  'female friend',
+  'female cousin',
+]);
+
+const UTILITARIAN_GIFT_REGEX =
+  /\b(?:power ?bank|powerbank|charger|charging cable|usb cable|data cable|adapter|extension cord|webcam|router|mouse ?pad|neckband|wired earphones?|earphones?|airdopes|earbuds?|weighing scale|shaker|tyre inflator|watering can|catnip|litter)\b/i;
+
+const GIFT_SET_PACK_REGEX = /\b(?:gift ?box|gift ?set|hamper|combo|luxury|signature|couple)\b/i;
+
+function isUtilitarianGift(product) {
+  const title = String(product?.title || '');
+  return UTILITARIAN_GIFT_REGEX.test(title) && !GIFT_SET_PACK_REGEX.test(title);
+}
+
+function computePersonalityScore(userPersonalities = [], product) {
   const targetTokens = normalizeTokens(userPersonalities);
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
-  const relKey = String(relationship || '').trim().toLowerCase();
-  const relProfile = RELATIONSHIP_PROFILE_MAP[relKey];
-
-  if (targetTokens.length === 0) {
-    return relProfile ? Math.round(computeRelationshipAffinity(product, relationship) * 0.6) : 0;
-  }
+  if (targetTokens.length === 0) return 0;
 
   let matchedUnits = 0;
   for (const trait of targetTokens) {
@@ -397,13 +464,7 @@ function computePersonalityScore(userPersonalities = [], product, relationship) 
     }
   }
 
-  const traitScore = Math.min(100, (matchedUnits / targetTokens.length) * 100);
-  const relationshipAffinity = relProfile ? computeRelationshipAffinity(product, relationship) : 0;
-
-  // Blend relationship appropriateness into the 25% Personality & Recipient-Fit component
-  const blended = relProfile ? traitScore * 0.72 + relationshipAffinity * 0.28 : traitScore;
-
-  return Math.round(Math.max(0, Math.min(100, blended)));
+  return Math.round(Math.max(0, Math.min(100, (matchedUnits / targetTokens.length) * 100)));
 }
 
 function computeOccasionScore(occasion, product) {
@@ -413,6 +474,51 @@ function computeOccasionScore(occasion, product) {
   if (tags.includes(target)) return 100;
   if (tags.some((t) => t.includes(target) || target.includes(t))) return 75;
   return 0;
+}
+
+function computeIntentFitScore(productIntents, desiredIntents) {
+  const desired = new Set(desiredIntents);
+  const matched = productIntents.filter((intent) => desired.has(intent));
+  if (matched.length === 0) return { score: 0, matched };
+  return {
+    score: Math.min(100, 40 + (matched.length - 1) * 20),
+    matched,
+  };
+}
+
+function computeGiftingContext(product, preferences, matchedInterests) {
+  const productIntents = deriveGiftingIntentTags(product);
+  const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
+  const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
+  const relationshipIntentFit = computeIntentFitScore(productIntents, relationshipIntents);
+  const occasionIntentFit = computeIntentFitScore(productIntents, occasionIntents);
+  const combinedIntentFit = computeIntentFitScore(productIntents, [
+    ...new Set([...relationshipIntents, ...occasionIntents]),
+  ]);
+  const relationshipScore = Math.max(
+    computeRelationshipAffinity(product, preferences.relationship),
+    relationshipIntentFit.score,
+    matchedInterests.length > 0 && relationshipIntents.includes('interest based') ? 40 : 0
+  );
+  const occasionScore = Math.max(
+    computeOccasionScore(preferences.occasion, product),
+    occasionIntentFit.score
+  );
+  const contextScore = Math.round(
+    relationshipScore * 0.4 + occasionScore * 0.35 + combinedIntentFit.score * 0.25
+  );
+
+  return {
+    contextScore,
+    relationshipScore,
+    occasionScore,
+    productIntents,
+    matchedIntents: getMatchedGiftingIntents(
+      productIntents,
+      preferences.relationship,
+      preferences.occasion
+    ),
+  };
 }
 
 function computeBudgetScore(price, priceStatus, minBudget, maxBudget) {
@@ -448,12 +554,20 @@ function computeRelationshipAffinity(product, relationship) {
 
   const relTags = normalizeTokens(product.relationshipTags || []);
   const profile = RELATIONSHIP_PROFILE_MAP[relKey];
+  const isRomanticRel = ROMANTIC_PARTNER_RELATIONSHIPS.has(relKey);
+  const utilitarian = isRomanticRel && isUtilitarianGift(product);
 
-  if (relTags.includes(relKey)) return 100;
-  if (profile?.tags?.some((alias) => relTags.includes(alias))) return 80;
+  if (relTags.includes(relKey)) {
+    return utilitarian ? 30 : 100;
+  }
+  if (profile?.tags?.some((alias) => relTags.includes(alias))) {
+    return utilitarian ? 25 : 80;
+  }
 
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
-  if (profile?.tones?.some((tone) => productTraits.has(tone))) return 50;
+  if (profile?.tones?.some((tone) => productTraits.has(tone))) {
+    return utilitarian ? 15 : 50;
+  }
 
   return 0;
 }
@@ -483,7 +597,72 @@ function computeSoftGenderSignal(product, gender) {
   return 50;
 }
 
-function buildMatchExplanation(product, preferences, matchedInterests, relationshipAffinity) {
+function hasExplicitGenderMismatch(product, gender, relationship = '') {
+  const normalized = String(gender || '').trim().toLowerCase();
+  const relKey = String(relationship || '').trim().toLowerCase();
+  let effectiveGender = null;
+
+  if (normalized === 'male' || normalized === 'female') {
+    effectiveGender = normalized;
+  } else if (MALE_RELATIONSHIPS.has(relKey)) {
+    effectiveGender = 'male';
+  } else if (FEMALE_RELATIONSHIPS.has(relKey)) {
+    effectiveGender = 'female';
+  } else {
+    return false;
+  }
+
+  const genderTags = normalizeTokens(product.genderTags || []);
+  if (genderTags.includes('unisex') || genderTags.includes(effectiveGender)) {
+    return false;
+  }
+
+  const oppositeGender = effectiveGender === 'male' ? 'female' : 'male';
+  if (genderTags.includes(oppositeGender)) {
+    return true;
+  }
+
+  const textBlob = `${product.title || ''} ${product.description || ''} ${product.category || ''}`.toLowerCase();
+  if (/\b(?:unisex|gender[- ]neutral|all genders|for couples?|his & her|his and her)\b/.test(textBlob)) {
+    return false;
+  }
+
+  const isMaleSpecific =
+    /\b(?:men(?:'s)?|mens|gentlemen|for him|boy(?:'s)?|boys|boyfriend|husband|beard|shaving|razor|aftershave)\b/.test(textBlob);
+  const isFemaleSpecific =
+    /\b(?:mangalsutras?|anklets?|payals?|necklaces?|chokers?|earrings?|jhumkas?|stud earrings?|drop earrings?|hoop earrings?|bangles?|toe[- ]rings?|nose[- ]pins?|nose[- ]rings?|maang[- ]?tikkas?|pendants?|lockets?|lipsticks?|lip[- ]?gloss(?:es)?|kajals?|mascaras?|eyeliners?|handbags?|clutches?|potlis?|sarees?|kurtis?|lehengas?|women(?:'s)?|womens|woman(?:'s)?|ladies|for her|bridal|bride|girlfriend|wife)\b/.test(textBlob);
+
+  if (effectiveGender === 'male') {
+    if (isFemaleSpecific && !isMaleSpecific) return true;
+    const relTags = new Set(normalizeTokens(product.relationshipTags || []));
+    const interestBlob = `${product.category || ''} ${(product.interests || []).join(' ')}`.toLowerCase();
+    const isPersonalStyleOrJewellery = /\b(?:jewellery|makeup|beauty|skincare|fashion)\b/.test(interestBlob);
+    if (
+      isPersonalStyleOrJewellery &&
+      !isMaleSpecific &&
+      relTags.size > 0 &&
+      ['girlfriend', 'wife', 'mother', 'sister', 'daughter', 'female friend', 'female cousin'].some((t) => relTags.has(t)) &&
+      !['boyfriend', 'husband', 'partner', 'partner / spouse', 'brother', 'father', 'son', 'friend', 'best friend'].some((t) => relTags.has(t))
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  if (isMaleSpecific && !isFemaleSpecific) return true;
+  const relTags = new Set(normalizeTokens(product.relationshipTags || []));
+  const interestBlob = `${product.category || ''} ${(product.interests || []).join(' ')}`.toLowerCase();
+  const isPersonalStyleOrJewellery = /\b(?:jewellery|makeup|beauty|skincare|fashion)\b/.test(interestBlob);
+  return (
+    isPersonalStyleOrJewellery &&
+    !isFemaleSpecific &&
+    relTags.size > 0 &&
+    ['boyfriend', 'husband', 'father', 'brother', 'son', 'male friend', 'male cousin'].some((t) => relTags.has(t)) &&
+    !['girlfriend', 'wife', 'partner', 'partner / spouse', 'sister', 'mother', 'daughter', 'friend', 'best friend'].some((t) => relTags.has(t))
+  );
+}
+
+function buildMatchExplanation(product, preferences, matchedInterests, context) {
   const reasons = [];
 
   if (matchedInterests.length > 0) {
@@ -501,14 +680,17 @@ function buildMatchExplanation(product, preferences, matchedInterests, relations
   }
 
   const matchedOccasion = (product.occasionTags || []).find(
-    (occ) => occ.toLowerCase() === preferences.occasion.toLowerCase()
+    (occ) => occ.toLowerCase() === String(preferences.occasion || '').toLowerCase()
   );
-  if (matchedOccasion) {
-    reasons.push(`great for ${matchedOccasion}`);
-  }
-
-  if (relationshipAffinity >= 80 && preferences.relationship && preferences.relationship !== 'Other') {
-    reasons.push(`thoughtful fit for your ${preferences.relationship}`);
+  if (context.matchedIntents.length > 0) {
+    reasons.push(
+      `fits your ${preferences.relationship} + ${preferences.occasion} context (matched product intent: ${context.matchedIntents.join(', ')})`
+    );
+  } else {
+    if (matchedOccasion) reasons.push(`tagged for ${matchedOccasion}`);
+    if (context.relationshipScore >= 80 && preferences.relationship && preferences.relationship !== 'Other') {
+      reasons.push(`tagged as a fit for your ${preferences.relationship}`);
+    }
   }
 
   if (product.price !== null && product.price <= preferences.maxBudget) {
@@ -522,7 +704,9 @@ function buildMatchExplanation(product, preferences, matchedInterests, relations
   }
 
   if (reasons.length === 0) {
-    return `Aligned with your ${preferences.occasion} budget and recipient profile.`;
+    return matchedInterests.length > 0
+      ? `Matches ${matchedInterests.slice(0, 3).join(' & ')}.`
+      : 'Matches verified product metadata for your selected gifting context.';
   }
 
   const first = reasons[0];
@@ -533,6 +717,8 @@ function buildMatchExplanation(product, preferences, matchedInterests, relations
 export function scoreAndRankProducts(products, preferences, aiIntelligence = { keywords: [] }) {
   const scored = [];
   const allowBroader = Boolean(preferences.allowBroaderSuggestions);
+  const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
+  const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
 
   for (const product of products) {
     // Hard link, availability, and maximum-budget gates (never bypassed by score bonuses)
@@ -545,6 +731,11 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     }
 
     if (!isWithinMaxBudget(product, preferences.maxBudget)) {
+      continue;
+    }
+
+    // Keep gender as a soft preference unless the product is explicitly gender-specific.
+    if (hasExplicitGenderMismatch(product, preferences.gender, preferences.relationship)) {
       continue;
     }
 
@@ -567,12 +758,19 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       }
     }
 
-    const personalityScore = computePersonalityScore(
-      preferences.personality,
-      product,
-      preferences.relationship
-    );
-    const occasionScore = computeOccasionScore(preferences.occasion, product);
+    const context = computeGiftingContext(product, preferences, matchedInterests);
+
+    if (relationshipIntents.length > 0 && context.relationshipScore < 40) {
+      continue;
+    }
+    if (occasionIntents.length > 0 && context.occasionScore < 40) {
+      continue;
+    }
+    if (context.contextScore < MIN_CONTEXT_RELEVANCE_SCORE) {
+      continue;
+    }
+
+    const personalityScore = computePersonalityScore(preferences.personality, product);
     const budgetScore = computeBudgetScore(
       product.price,
       product.priceStatus,
@@ -581,19 +779,18 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     );
 
     const rawFinal =
-      0.4 * interestScore +
-      0.25 * personalityScore +
-      0.2 * occasionScore +
-      0.15 * budgetScore;
+      0.35 * interestScore +
+      0.15 * personalityScore +
+      0.4 * context.contextScore +
+      0.1 * budgetScore;
 
     const matchScore = Math.round(Math.max(0, Math.min(100, rawFinal)));
-    const relationshipAffinity = computeRelationshipAffinity(product, preferences.relationship);
     const softGenderSignal = computeSoftGenderSignal(product, preferences.gender);
 
     const scoreBreakdown = {
       interest: interestScore,
       personality: personalityScore,
-      occasion: occasionScore,
+      context: context.contextScore,
       budget: budgetScore,
     };
 
@@ -603,13 +800,10 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       primaryInterest: matchedInterests[0] || product.category,
       matchScore,
       scoreBreakdown,
-      matchExplanation: buildMatchExplanation(
-        product,
-        preferences,
-        matchedInterests,
-        relationshipAffinity
-      ),
-      _relAffinity: relationshipAffinity,
+      giftingIntentTags: context.productIntents,
+      matchedGiftingIntents: context.matchedIntents,
+      matchExplanation: buildMatchExplanation(product, preferences, matchedInterests, context),
+      _contextScore: context.contextScore,
       _softGender: softGenderSignal,
       _aiHits: aiHits,
       _matchedAiTerms: matchedAiTerms,
@@ -618,13 +812,13 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
 
   scored.sort((a, b) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (b._contextScore !== a._contextScore) return b._contextScore - a._contextScore;
     if (b._aiHits !== a._aiHits) return b._aiHits - a._aiHits;
-    if (b._relAffinity !== a._relAffinity) return b._relAffinity - a._relAffinity;
     if (b._softGender !== a._softGender) return b._softGender - a._softGender;
     return (b.scoreBreakdown.interest || 0) - (a.scoreBreakdown.interest || 0);
   });
 
-  return scored.map(({ _relAffinity, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
+  return scored.map(({ _contextScore, _softGender, _aiHits, _matchedAiTerms, ...clean }) => clean);
 }
 
 /**

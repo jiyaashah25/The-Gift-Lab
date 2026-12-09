@@ -152,7 +152,7 @@ import { AuthService } from '../../core/services/auth.service';
                 Weighted Precision
               </p>
               <p class="mt-2 font-['Fraunces'] text-lg leading-snug font-normal text-[#35251F]">
-                40% interest · 25% personality · 20% occasion · 15% budget.
+                35% interest · 15% personality · 40% relationship + occasion · 10% budget.
               </p>
               <p class="mt-2 text-xs leading-relaxed text-[#795747]">
                 Zero invented items. Every recommendation points directly to an authentic store listing.
@@ -307,24 +307,24 @@ import { AuthService } from '../../core/services/auth.service';
                       Instant Camera &amp; Film — Creative Photographer
                     </p>
                   </div>
-                  <span class="font-['Fraunces'] text-2xl font-medium text-[#35251F]">94%</span>
+                  <span class="font-['Fraunces'] text-2xl font-medium text-[#35251F]">98%</span>
                 </div>
 
                 <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-4">
                   <div>
-                    <span class="block text-[#795747]">Interest (40%)</span>
+                    <span class="block text-[#795747]">Interest (35%)</span>
                     <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">100%</span>
                   </div>
                   <div>
-                    <span class="block text-[#795747]">Personality (25%)</span>
+                    <span class="block text-[#795747]">Personality (15%)</span>
                     <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">95%</span>
                   </div>
                   <div>
-                    <span class="block text-[#795747]">Occasion (20%)</span>
+                    <span class="block text-[#795747]">Relationship + occasion (40%)</span>
                     <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">100%</span>
                   </div>
                   <div>
-                    <span class="block text-[#795747]">Budget (15%)</span>
+                    <span class="block text-[#795747]">Budget (10%)</span>
                     <span class="mt-0.5 block font-['Fraunces'] text-base text-[#35251F]">86%</span>
                   </div>
                 </div>

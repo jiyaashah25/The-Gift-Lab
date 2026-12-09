@@ -100,13 +100,13 @@ async function fetchAmazonForInterest(interest, queryTerms, preferences) {
       return {
         id: `amazon-${item.ASIN}`,
         title: item.ItemInfo.Title.DisplayValue,
-        description:
-          item?.ItemInfo?.Features?.DisplayValues?.slice(0, 2).join(' ') ||
-          `Verified Amazon listing for ${interest}.`,
-        category: item?.ItemInfo?.Classifications?.ProductGroup?.DisplayValue || interest,
-        interests: [interest],
-        personalityTags: preferences.personality,
-        occasionTags: [preferences.occasion],
+        description: item?.ItemInfo?.Features?.DisplayValues?.slice(0, 2).join(' ') || '',
+        category: item?.ItemInfo?.Classifications?.ProductGroup?.DisplayValue || 'Product',
+        interests: [],
+        personalityTags: [],
+        occasionTags: [],
+        relationshipTags: [],
+        giftingIntentTags: [],
         minAge: 0,
         maxAge: 120,
         price: typeof priceAmount === 'number' ? priceAmount : null,

@@ -159,6 +159,11 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           >
             {{ product().priceStatus === 'verified' ? 'Verified live price' : 'Indicative price' }}
           </span>
+          @if (isBudgetFriendlyAlternative()) {
+            <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-[10px] font-medium text-[#35251F]">
+              Budget-friendly alternative
+            </span>
+          }
         </div>
 
         <p class="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#795747]">
@@ -182,19 +187,19 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           @if (showBreakdown()) {
             <div class="mt-2.5 grid grid-cols-2 gap-2 border border-[#B99B83]/45 bg-[#F8F3EC]/50 p-3 text-[11px]">
               <div>
-                <span class="text-[#795747]">Interest (40%):</span>
+                <span class="text-[#795747]">Interest (35%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.interest }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Personality (25%):</span>
+                <span class="text-[#795747]">Personality (15%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.personality }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Occasion (20%):</span>
-                <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.occasion }}%</strong>
+                <span class="text-[#795747]">Relationship + occasion (40%):</span>
+                <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.context }}%</strong>
               </div>
               <div>
-                <span class="text-[#795747]">Budget (15%):</span>
+                <span class="text-[#795747]">Budget (10%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.budget }}%</strong>
               </div>
             </div>
@@ -244,6 +249,7 @@ export class ProductCardComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly product = input.required<RecommendedProduct>();
+  readonly minBudget = input<number | null>(null);
   readonly saved = input(false);
   readonly saving = input(false);
   readonly hoverIntervalMs = input(1500);
@@ -255,6 +261,12 @@ export class ProductCardComponent {
   readonly failedImageUrls = signal<Set<string>>(new Set());
   readonly activeIndex = signal(0);
   readonly isHovered = signal(false);
+
+  readonly isBudgetFriendlyAlternative = computed(() => {
+    const minBudget = this.minBudget();
+    const price = this.product().price;
+    return minBudget !== null && price !== null && price < minBudget;
+  });
 
   private hoverTimer: ReturnType<typeof setInterval> | null = null;
   private programmaticScrollUntil = 0;
