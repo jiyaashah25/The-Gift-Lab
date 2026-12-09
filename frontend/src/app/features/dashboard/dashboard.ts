@@ -112,7 +112,7 @@ import {
             <div class="mt-6 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-0 lg:shrink-0">
               <a
                 routerLink="/quiz"
-                class="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
                   <path d="M8 3.75v8.5M3.75 8h8.5" />
@@ -121,7 +121,7 @@ import {
               </a>
               <a
                 routerLink="/recommendations"
-                class="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                class="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
               >
                 Explore Gift Ideas →
               </a>
@@ -140,7 +140,7 @@ import {
               <button
                 type="button"
                 (click)="loadDashboard(true)"
-                class="min-h-[44px] rounded-lg bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                class="min-h-[44px] rounded-sm bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
               >
                 Retry
               </button>
@@ -155,7 +155,7 @@ import {
                 </p>
                 <a
                   routerLink="/occasions"
-                  class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
+                  class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                 >
                   Manage Occasions →
                 </a>
@@ -318,7 +318,7 @@ import {
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                   >
                     Run Another Search →
                   </a>
@@ -358,7 +358,7 @@ import {
                         [href]="prod.productUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/50"
+                        class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/50"
                       >
                         View on {{ prod.merchant }} ↗
                       </a>
@@ -385,7 +385,7 @@ import {
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     New search →
                   </a>
@@ -401,7 +401,7 @@ import {
                         <a
                           [routerLink]="['/recommendations']"
                           [queryParams]="{ searchId: search.id }"
-                          class="block rounded-md"
+                          class="block rounded-sm"
                         >
                           <div class="flex flex-wrap items-baseline justify-between gap-1.5 sm:gap-2">
                             <span class="min-w-0 break-words font-['Fraunces'] text-base text-[#35251F] transition group-hover:text-[#795747]">
@@ -421,14 +421,14 @@ import {
                           <a
                             [routerLink]="['/recommendations']"
                             [queryParams]="{ searchId: search.id }"
-                            class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[#35251F] transition hover:bg-[#FFFFFF] hover:text-[#795747]"
+                            class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-semibold text-[#35251F] transition hover:bg-[#FFFFFF] hover:text-[#795747]"
                           >
                             View Gifts →
                           </a>
                           <button
                             type="button"
                             (click)="onSearchAgain(search)"
-                            class="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-semibold text-[#795747] transition hover:bg-[#FFFFFF] hover:text-[#35251F]"
+                            class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-semibold text-[#795747] transition hover:bg-[#FFFFFF] hover:text-[#35251F]"
                           >
                             Search Again
                           </button>
@@ -452,7 +452,7 @@ import {
                   </div>
                   <a
                     routerLink="/wishlist"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     View all →
                   </a>
@@ -478,7 +478,7 @@ import {
                           [href]="item.productUrl"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/60"
+                          class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/60"
                         >
                           Open ↗
                         </a>
@@ -501,7 +501,7 @@ import {
                   </div>
                   <a
                     routerLink="/occasions"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Manage →
                   </a>
@@ -547,7 +547,7 @@ import {
                   </div>
                   <a
                     routerLink="/plans"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Open planner →
                   </a>
@@ -606,13 +606,13 @@ import {
                   <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                     <a
                       routerLink="/gift-cards"
-                      class="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#F8F3EC] px-6 py-3 text-sm font-semibold tracking-wide text-[#35251F] transition hover:bg-[#E9DCCE]"
+                      class="inline-flex min-h-[48px] items-center justify-center rounded-sm bg-[#F8F3EC] px-6 py-3 text-sm font-semibold tracking-wide text-[#35251F] transition hover:bg-[#E9DCCE]"
                     >
                       Open Gift Card Studio
                     </a>
                     <a
                       routerLink="/quiz"
-                      class="inline-flex min-h-[44px] items-center justify-center rounded-lg px-2 text-sm font-medium text-[#F8F3EC] transition hover:bg-[#FFFFFF]/10 hover:text-[#E9DCCE]"
+                      class="inline-flex min-h-[44px] items-center justify-center rounded-sm px-2 text-sm font-medium text-[#F8F3EC] transition hover:bg-[#FFFFFF]/10 hover:text-[#E9DCCE]"
                     >
                       Launch Gift Finder →
                     </a>
