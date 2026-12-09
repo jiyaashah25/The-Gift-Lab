@@ -57,6 +57,31 @@ test('interest and AI keyword matching do not treat substrings as whole product 
   assert.equal(matchProductToSingleInterest(actualBook, 'Books and Literature'), 0.75);
 });
 
+test('Anime matching excludes gaming-only PS5 products while retaining genuine manga', () => {
+  const sonyController = CURATED_CATALOGUE.find(
+    (product) => product.id === 'curated-sony-dualsense'
+  );
+  const demonSlayerManga = CURATED_CATALOGUE.find(
+    (product) => product.id === 'curated-demon-slayer-vol1'
+  );
+
+  assert.ok(sonyController, 'Sony DualSense product must exist in the catalogue');
+  assert.ok(demonSlayerManga, 'Demon Slayer manga must exist in the catalogue');
+
+  assert.equal(
+    matchProductToSingleInterest(sonyController, 'Anime and Pop Culture'),
+    0
+  );
+  assert.equal(
+    matchProductToSingleInterest(sonyController, 'Gaming'),
+    1
+  );
+  assert.equal(
+    matchProductToSingleInterest(demonSlayerManga, 'Anime and Pop Culture'),
+    1
+  );
+});
+
 test('gifting intents require product-specific evidence instead of incidental words or broad interests', () => {
   const smartwatch = deriveGiftingIntentTags({
     title: 'Bluetooth Smartwatch',
