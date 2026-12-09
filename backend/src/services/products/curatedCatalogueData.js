@@ -311,7 +311,7 @@ export const CURATED_CATALOGUE = [
     interests: ['Technology and Gadgets', 'Technology', 'Travel and Adventure'],
     personalityTags: ['Practical', 'Tech-savvy', 'Travel enthusiast', 'Adventurous', 'Organised'],
     occasionTags: ['Birthday', 'Graduation', 'Other'],
-    relationshipTags: ['Brother', 'Sister', 'Colleague', 'Classmate', 'Roommate', 'Father', 'Friend', 'Travel enthusiast'],
+    relationshipTags: ['Brother', 'Sister', 'Colleague', 'Classmate', 'Roommate', 'Father', 'Friend'],
     price: 2149,
     priceStatus: 'indicative',
     currency: 'INR',

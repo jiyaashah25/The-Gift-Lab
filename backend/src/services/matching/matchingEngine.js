@@ -245,6 +245,7 @@ const RELATIONSHIP_PROFILE_MAP = {
   'female cousin': { tags: ['female cousin', 'cousin'], tones: ['trendy', 'creative', 'beauty enthusiast'] },
   'male cousin': { tags: ['male cousin', 'cousin'], tones: ['gamer', 'tech-savvy', 'sporty', 'playful'] },
   daughter: { tags: ['daughter'], tones: ['creative', 'playful', 'trendy', 'sentimental'] },
+  granddaughter: { tags: ['granddaughter'], tones: ['creative', 'playful', 'trendy', 'sentimental'] },
   son: { tags: ['son'], tones: ['playful', 'gamer', 'sporty', 'tech-savvy', 'creative'] },
   grandmother: { tags: ['grandmother'], tones: ['sentimental', 'calm', 'traditional', 'homebody', 'spiritual'] },
   grandfather: { tags: ['grandfather'], tones: ['traditional', 'calm', 'practical', 'bookworm'] },
@@ -261,6 +262,49 @@ const RELATIONSHIP_PROFILE_MAP = {
   roommate: { tags: ['roommate', 'friend'], tones: ['practical', 'homebody', 'playful', 'foodie'] },
   other: { tags: [], tones: ['practical', 'sentimental'] },
 };
+
+// Relationship labels are compared on a normalised key so casing, accents and punctuation never create false mismatches.
+export function normalizeRelationshipKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const PROFILE_BY_RELATIONSHIP_KEY = new Map(
+  Object.entries(RELATIONSHIP_PROFILE_MAP).map(([key, profile]) => [normalizeRelationshipKey(key), profile])
+);
+
+// Recognised recipient labels: every profile key and alias tag. 'other' is a neutral fallback, not a recipient tag.
+const RECOGNISED_RELATIONSHIP_KEYS = new Set(
+  Object.entries(RELATIONSHIP_PROFILE_MAP).flatMap(([key, profile]) =>
+    [key, ...profile.tags].map(normalizeRelationshipKey)
+  ).filter((key) => key && key !== 'other')
+);
+
+/**
+ * Explicit relationship compatibility gate.
+ * - No recognised relationship tags on the product: neutral, returns true.
+ * - Recognised tags present: at least one must be the selected recipient or one of its existing aliases.
+ * - Interest, personality, occasion and intent signals are intentionally not consulted here.
+ */
+export function isRelationshipCompatible(product, relationship) {
+  const selectedKey = normalizeRelationshipKey(relationship);
+  // 'Other' and an empty selection mean the recipient is unspecified, so no explicit relationship gate applies.
+  if (!selectedKey || selectedKey === 'other') return true;
+
+  const productKeys = (product?.relationshipTags || [])
+    .map(normalizeRelationshipKey)
+    .filter((key) => RECOGNISED_RELATIONSHIP_KEYS.has(key));
+  if (productKeys.length === 0) return true;
+
+  const profile = PROFILE_BY_RELATIONSHIP_KEY.get(selectedKey);
+  const allowed = new Set([selectedKey, ...(profile?.tags || []).map(normalizeRelationshipKey)]);
+  return productKeys.some((key) => allowed.has(key));
+}
 
 function normalizeTokens(values = []) {
   return values.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
@@ -767,6 +811,11 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     const ageCheck = evaluateAgeSuitability(product, preferences);
     if (!ageCheck.eligible) {
       recordAgeExclusion(ageExcludedByInterest, product, preferences);
+      continue;
+    }
+
+    // Explicit recipient tags that do not match the selected recipient exclude the product outright.
+    if (!isRelationshipCompatible(product, preferences.relationship)) {
       continue;
     }
 
