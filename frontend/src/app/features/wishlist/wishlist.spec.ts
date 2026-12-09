@@ -127,7 +127,7 @@ describe('WishlistComponent', () => {
     expect(el.textContent).toContain('1 saved gift');
   });
 
-  it('renders editorial empty wishlist state with Explore Gifts CTA linking to /quiz', () => {
+  it('renders editorial empty wishlist state with Start the gift quiz CTA linking to /quiz', () => {
     apiSpy.getWishlist.mockReturnValueOnce(of([]));
 
     const fixture = TestBed.createComponent(WishlistComponent);
@@ -138,10 +138,21 @@ describe('WishlistComponent', () => {
     expect(text).toContain('Your wishlist is waiting for a little magic!');
     expect(text).toContain('Explore gifts you love and save your favourites here.');
     const cta = Array.from(el.querySelectorAll('a')).find(
-      (a) => a.textContent?.trim() === 'Explore Gifts'
+      (a) => a.textContent?.trim() === 'Start the gift quiz'
     );
     expect(cta).toBeTruthy();
     expect(cta?.getAttribute('href')).toBe('/quiz');
+  });
+
+  it('does not render Start the gift quiz empty-state CTA when wishlist has saved gifts', () => {
+    const fixture = TestBed.createComponent(WishlistComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const cta = Array.from(el.querySelectorAll('a')).find(
+      (a) => a.textContent?.trim() === 'Start the gift quiz'
+    );
+    expect(cta).toBeUndefined();
   });
 
   it('shows error banner with retry option when loading wishlist fails', () => {

@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -21,6 +21,27 @@ interface RelationshipGroup {
 interface PersonalityGroup {
   group: string;
   items: Array<{ label: string; hint: string }>;
+}
+
+const QUIZ_PROGRESS_STORAGE_KEY = 'the-gift-lab:gift-quiz-progress:v1';
+
+interface SavedQuizProgress {
+  version: 1;
+  currentStep: number;
+  recipientName: string;
+  age: number | null;
+  ageGroup: AgeGroup | null;
+  gender: RecipientGender | null;
+  relationship: string | null;
+  customRelationship: string;
+  interests: string[];
+  subInterests: string[];
+  personality: string[];
+  occasion: string;
+  minBudget: number;
+  maxBudget: number;
+  notes: string;
+  allowBroaderSuggestions: boolean;
 }
 
 @Component({
@@ -46,7 +67,7 @@ interface PersonalityGroup {
         <!-- Editorial Quiz Masthead -->
         <div class="flex flex-col justify-between gap-4 border-b border-[#B99B83]/45 pb-6 md:flex-row md:items-end">
           <div>
-            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
               Gift Finder Studio · 4-Step Preference Curation
             </p>
             <h1 class="quiz-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl">
@@ -74,7 +95,7 @@ interface PersonalityGroup {
               @if (submitting()) {
                 <!-- AI Recommendation Loading State -->
                 <div class="py-8 text-center sm:py-12" aria-live="polite">
-                  <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                  <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                     Consulting Gemini &amp; Verified Stores
                   </p>
                   <h2 class="quiz-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
@@ -109,7 +130,7 @@ interface PersonalityGroup {
               } @else {
                 <!-- Step Progress Header & Clickable Step Nav -->
                 <div class="border-b border-[#E9DCCE] pb-5">
-                  <div class="flex items-center justify-between text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                  <div class="flex items-center justify-between text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                     <span>Step {{ currentStep() }} of 4</span>
                     <span>{{ progressPercent() }}% Complete</span>
                   </div>
@@ -126,7 +147,7 @@ interface PersonalityGroup {
                         type="button"
                         (click)="goToCompletedStep(stepItem.step)"
                         [disabled]="stepItem.step > currentStep()"
-                        class="min-h-[38px] border px-2 py-1.5 text-center text-[11px] font-medium transition sm:text-xs"
+                        class="min-h-[38px] border px-2 py-1.5 text-center text-xs font-medium transition sm:text-xs"
                         [class]="
                           currentStep() === stepItem.step
                             ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
@@ -211,7 +232,7 @@ interface PersonalityGroup {
                               >
                                 <span class="block text-xs font-medium">{{ group.label }}</span>
                                 <span
-                                  class="mt-0.5 block text-[10px]"
+                                  class="mt-0.5 block text-xs"
                                   [class]="formValues().ageGroup === group.value ? 'text-[#E9DCCE]' : 'text-[#795747]'"
                                 >
                                   {{ group.range }}
@@ -284,7 +305,7 @@ interface PersonalityGroup {
                             } @else {
                               @for (group of filteredRelationshipGroups(); track group.group) {
                                 <div>
-                                  <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                                  <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                                     {{ group.group }}
                                   </p>
                                   <div class="mt-2 flex flex-wrap gap-2">
@@ -410,7 +431,7 @@ interface PersonalityGroup {
                         } @else {
                           @for (group of filteredInterestGroups(); track group.group) {
                             <div>
-                              <h3 class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                              <h3 class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                                 {{ group.group }}
                               </h3>
                               <div class="mt-2.5 flex flex-wrap gap-2">
@@ -445,7 +466,7 @@ interface PersonalityGroup {
                               <button
                                 type="button"
                                 (click)="selectAllSubInterests()"
-                                class="min-h-[34px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#35251F] hover:border-[#35251F]"
+                                class="min-h-[34px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#35251F] hover:border-[#35251F]"
                               >
                                 Select All
                               </button>
@@ -453,7 +474,7 @@ interface PersonalityGroup {
                                 <button
                                   type="button"
                                   (click)="clearAllSubInterests()"
-                                  class="min-h-[34px] rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#795747] hover:border-[#35251F]"
+                                  class="min-h-[34px] rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#795747] hover:border-[#35251F]"
                                 >
                                   Clear All
                                 </button>
@@ -571,7 +592,7 @@ interface PersonalityGroup {
                             } @else {
                               @for (group of filteredPersonalityGroups(); track group.group) {
                                 <div>
-                                  <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                                  <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                                     {{ group.group }}
                                   </p>
                                   <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2">
@@ -588,7 +609,7 @@ interface PersonalityGroup {
                                       >
                                         <span class="block text-xs font-medium">{{ trait.label }}</span>
                                         <span
-                                          class="mt-0.5 block text-[11px]"
+                                          class="mt-0.5 block text-xs"
                                           [class]="
                                             selectedPersonality().includes(trait.label)
                                               ? 'text-[#E9DCCE]'
@@ -774,7 +795,7 @@ interface PersonalityGroup {
           <!-- Editorial Live Curation Brief Sidebar -->
           <aside class="min-w-0 lg:sticky lg:top-24 lg:col-span-4">
             <div class="border border-[#B99B83]/45 bg-[#E9DCCE] p-6">
-              <p class="text-[10px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 Live Curation Brief
               </p>
               <h3 class="quiz-heading mt-2 font-['Fraunces'] text-xl font-normal text-[#35251F]">
@@ -836,7 +857,7 @@ interface PersonalityGroup {
                   class="aspect-[16/10] w-full object-cover object-center"
                 />
               </div>
-              <p class="mt-3 text-[11px] leading-relaxed text-[#795747]">
+              <p class="mt-3 text-xs leading-relaxed text-[#795747]">
                 Every recommendation links directly to a verified merchant listing — zero invented products or prices.
               </p>
             </div>
@@ -1099,6 +1120,7 @@ export class GiftQuizComponent implements OnInit {
   readonly selectedInterests = computed(() => this.formValues().interests || []);
   readonly selectedSubInterests = computed(() => this.formValues().subInterests || []);
   readonly selectedPersonality = computed(() => this.formValues().personality || []);
+  private persistenceReady = false;
 
   constructor() {
     this.form.controls.age.valueChanges
@@ -1116,6 +1138,16 @@ export class GiftQuizComponent implements OnInit {
           this.form.controls.ageGroup.setValue(matchedGroup.value);
         }
       });
+
+    effect(() => {
+      const step = this.currentStep();
+      const values = this.formValues();
+      const customRel = this.customRelationship();
+      if (!this.persistenceReady) {
+        return;
+      }
+      this.saveProgressToStorage(step, values, customRel);
+    });
   }
 
   ngOnInit(): void {
@@ -1130,16 +1162,22 @@ export class GiftQuizComponent implements OnInit {
             if (prefill) {
               this.applySavedPreferences(prefill);
               this.giftState.clearPrefillPreferences();
+              this.persistenceReady = true;
               return EMPTY;
             }
             const latest = this.giftState.latestResult();
             if (latest?.searchId === searchId) {
               this.applySavedPreferences(latest.preferences);
+              this.persistenceReady = true;
               return EMPTY;
             }
             return this.api.getSearchHistoryById(searchId).pipe(
-              tap((saved) => this.applySavedPreferences(saved.preferences)),
+              tap((saved) => {
+                this.applySavedPreferences(saved.preferences);
+                this.persistenceReady = true;
+              }),
               catchError((err) => {
+                this.persistenceReady = true;
                 this.toast.error(
                   err instanceof Error ? err.message : 'Unable to load saved quiz answers.'
                 );
@@ -1155,8 +1193,12 @@ export class GiftQuizComponent implements OnInit {
               this.applySavedPreferences(prefs);
               this.giftState.clearPrefillPreferences();
             }
+            this.persistenceReady = true;
+            return EMPTY;
           }
 
+          this.restoreProgressFromStorage();
+          this.persistenceReady = true;
           return EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -1544,6 +1586,7 @@ export class GiftQuizComponent implements OnInit {
     this.scrollToTopAfterRender();
     try {
       const result = await firstValueFrom(this.api.recommendGifts(payload));
+      this.clearSavedProgress();
       this.giftState.setResult(result);
       this.toast.success(`Found ${result.recommendations.length} personalized gift matches!`);
       await this.router.navigate(
@@ -1556,6 +1599,131 @@ export class GiftQuizComponent implements OnInit {
       this.toast.error(msg);
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  private saveProgressToStorage(
+    step: number,
+    values: ReturnType<typeof this.formValues>,
+    customRel: string
+  ): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      const payload: SavedQuizProgress = {
+        version: 1,
+        currentStep: Math.min(4, Math.max(1, Math.trunc(step))),
+        recipientName: values.recipientName ?? '',
+        age: values.age ?? null,
+        ageGroup: values.ageGroup ?? null,
+        gender: values.gender ?? null,
+        relationship: values.relationship ?? null,
+        customRelationship: customRel,
+        interests: [...(values.interests || [])],
+        subInterests: [...(values.subInterests || [])],
+        personality: [...(values.personality || [])],
+        occasion: values.occasion || 'Birthday',
+        minBudget: Number(values.minBudget ?? 500),
+        maxBudget: Number(values.maxBudget ?? 8000),
+        notes: values.notes ?? '',
+        allowBroaderSuggestions: Boolean(values.allowBroaderSuggestions),
+      };
+      window.localStorage?.setItem(QUIZ_PROGRESS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or security errors
+    }
+  }
+
+  private restoreProgressFromStorage(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      const raw = window.localStorage?.getItem(QUIZ_PROGRESS_STORAGE_KEY);
+      if (!raw) {
+        return;
+      }
+      const parsed = JSON.parse(raw) as Partial<SavedQuizProgress> | null;
+      if (!parsed || typeof parsed !== 'object' || parsed.version !== 1) {
+        return;
+      }
+      if (
+        typeof parsed.currentStep !== 'number' ||
+        !Number.isInteger(parsed.currentStep) ||
+        parsed.currentStep < 1 ||
+        parsed.currentStep > 4
+      ) {
+        return;
+      }
+
+      const validAgeGroups = new Set<AgeGroup>(this.ageGroups.map((g) => g.value));
+      const ageGroup =
+        parsed.ageGroup && validAgeGroups.has(parsed.ageGroup) ? parsed.ageGroup : null;
+      const gender =
+        parsed.gender && this.genderOptions.includes(parsed.gender) ? parsed.gender : null;
+      const age =
+        typeof parsed.age === 'number' && Number.isFinite(parsed.age) && parsed.age >= 1 && parsed.age <= 120
+          ? parsed.age
+          : null;
+      const interests = Array.isArray(parsed.interests)
+        ? parsed.interests.filter((item): item is string => typeof item === 'string')
+        : [];
+      const subInterests = Array.isArray(parsed.subInterests)
+        ? parsed.subInterests.filter((item): item is string => typeof item === 'string')
+        : [];
+      const personality = Array.isArray(parsed.personality)
+        ? parsed.personality.filter((item): item is string => typeof item === 'string')
+        : [];
+
+      this.customRelationship.set(
+        typeof parsed.customRelationship === 'string' ? parsed.customRelationship : ''
+      );
+
+      this.form.patchValue({
+        recipientName: typeof parsed.recipientName === 'string' ? parsed.recipientName : '',
+        age,
+        ageGroup,
+        gender,
+        relationship: typeof parsed.relationship === 'string' ? parsed.relationship : null,
+        interests,
+        subInterests,
+        personality,
+        occasion:
+          typeof parsed.occasion === 'string' && parsed.occasion.trim()
+            ? parsed.occasion
+            : 'Birthday',
+        minBudget:
+          typeof parsed.minBudget === 'number' && Number.isFinite(parsed.minBudget)
+            ? parsed.minBudget
+            : 500,
+        maxBudget:
+          typeof parsed.maxBudget === 'number' && Number.isFinite(parsed.maxBudget)
+            ? parsed.maxBudget
+            : 8000,
+        notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+        allowBroaderSuggestions: Boolean(parsed.allowBroaderSuggestions),
+      });
+
+      if (ageGroup) {
+        this.form.controls.ageGroup.setValue(ageGroup);
+      }
+
+      this.currentStep.set(parsed.currentStep);
+      this.stepError.set('');
+    } catch {
+      // Ignore malformed JSON or inaccessible localStorage
+    }
+  }
+
+  private clearSavedProgress(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.localStorage?.removeItem(QUIZ_PROGRESS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
     }
   }
 }

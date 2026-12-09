@@ -117,7 +117,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
               </div>
             } @else if (cardError()) {
               <div class="border border-[#795747] bg-[#FFFFFF] p-8 text-center sm:p-12">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   The Gift Lab · Keepsake Card
                 </p>
                 <h1 class="card-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
@@ -137,10 +137,10 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 <div [class]="cardThemeClasses(card.theme) + ' relative overflow-hidden p-6 sm:p-10'">
                   <div class="border border-current/25 p-5 sm:p-8">
                     <div class="flex items-center justify-between gap-3">
-                      <p class="text-[11px] font-medium tracking-[0.22em] uppercase opacity-80">
+                      <p class="text-xs font-medium tracking-[0.22em] uppercase opacity-80">
                         {{ card.occasion }} Greeting
                       </p>
-                      <span class="border border-current/30 px-2 py-0.5 text-[10px] font-medium tracking-[0.18em] uppercase opacity-85">
+                      <span class="border border-current/30 px-2 py-0.5 text-xs font-medium tracking-[0.18em] uppercase opacity-85">
                         The Gift Lab
                       </span>
                     </div>
@@ -157,12 +157,12 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                       <p class="card-heading font-['Fraunces'] text-xl font-normal">
                         Warmly, {{ card.senderName }}
                       </p>
-                      <span class="text-[11px] tracking-[0.16em] uppercase opacity-75">
+                      <span class="text-xs tracking-[0.16em] uppercase opacity-75">
                         Digital Keepsake
                       </span>
                     </div>
 
-                    <p class="mt-5 text-[11px] leading-relaxed opacity-75">
+                    <p class="mt-5 text-xs leading-relaxed opacity-75">
                       {{ card.disclaimer }}
                     </p>
                   </div>
@@ -187,7 +187,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
           <!-- Studio Editorial Header -->
           <header class="flex flex-col justify-between gap-5 border-b border-[#B99B83]/45 pb-7 md:flex-row md:items-end">
             <div class="min-w-0">
-              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                 The Gift Lab · Digital Card Studio
               </p>
               <h1 class="card-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl lg:text-5xl">
@@ -199,7 +199,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
             </div>
 
             <div class="flex shrink-0 flex-wrap items-center gap-4">
-              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/65 px-3 py-1.5 text-[11px] font-medium text-[#35251F]">
+              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/65 px-3 py-1.5 text-xs font-medium text-[#35251F]">
                 Personal non-monetary card
               </span>
               <a
@@ -220,7 +220,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
               class="min-w-0 space-y-5 border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-8 lg:col-span-5"
             >
               <div class="border-b border-[#E9DCCE] pb-4">
-                <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Card Details
                 </p>
                 <h2 class="card-heading mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F]">
@@ -355,7 +355,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                   >
                     Personal Message *
                   </label>
-                  <span class="text-[11px] text-[#795747]">
+                  <span class="text-xs text-[#795747]">
                     {{ (formValues().message || '').length }}/500
                   </span>
                 </div>
@@ -381,7 +381,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
               >
                 {{ saving() ? 'Generating Card...' : 'Create & Get Shareable Link' }}
               </button>
-              <p class="text-center text-[11px] text-[#795747]">
+              <p class="text-center text-xs text-[#795747]">
                 Generates a private link you can share alongside your gift.
               </p>
             </form>
@@ -389,7 +389,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
             <!-- Right: Live Gift Card Preview & Saved Cards -->
             <div class="min-w-0 lg:col-span-7">
               <div class="flex items-baseline justify-between gap-2">
-                <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                   Live Card Preview
                 </p>
                 <span class="text-xs text-[#795747]">Updates as you type</span>
@@ -405,10 +405,10 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 >
                   <div class="border border-current/25 p-5 sm:p-8">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <p class="text-[11px] font-medium tracking-[0.22em] uppercase opacity-80">
+                      <p class="text-xs font-medium tracking-[0.22em] uppercase opacity-80">
                         {{ formValues().occasion || 'Celebration' }} Greeting
                       </p>
-                      <span class="border border-current/30 px-2.5 py-0.5 text-[10px] font-medium tracking-[0.18em] uppercase opacity-85">
+                      <span class="border border-current/30 px-2.5 py-0.5 text-xs font-medium tracking-[0.18em] uppercase opacity-85">
                         The Gift Lab
                       </span>
                     </div>
@@ -425,12 +425,12 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                       <p class="card-heading font-['Fraunces'] text-lg font-normal sm:text-xl">
                         Warmly, {{ formValues().senderName || 'You' }}
                       </p>
-                      <span class="text-[10px] tracking-[0.18em] uppercase opacity-75">
+                      <span class="text-xs tracking-[0.18em] uppercase opacity-75">
                         Digital Keepsake
                       </span>
                     </div>
 
-                    <p class="mt-4 text-[11px] leading-relaxed opacity-75">
+                    <p class="mt-4 text-xs leading-relaxed opacity-75">
                       Personal digital greeting card by The Gift Lab (non-monetary; not a merchant voucher).
                     </p>
                   </div>
@@ -450,7 +450,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 <div class="mt-8 border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-7">
                   <div class="flex items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-3.5">
                     <div>
-                      <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                      <span class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                         Archive
                       </span>
                       <h3 class="card-heading mt-1 font-['Fraunces'] text-xl font-normal text-[#35251F]">

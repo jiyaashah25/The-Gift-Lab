@@ -27,26 +27,78 @@ type ViewMode = 'grouped' | 'all';
       .rec-heading {
         font-variation-settings: 'WONK' 0, 'SOFT' 0;
       }
+
+      @keyframes recSkeletonPulse {
+        0%,
+        100% {
+          opacity: 0.65;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      .rec-skeleton-pulse {
+        animation: recSkeletonPulse 1.6s ease-in-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rec-skeleton-pulse {
+          animation: none;
+          opacity: 0.85;
+        }
+      }
     `,
   ],
   template: `
     <div class="overflow-x-hidden bg-[#F8F3EC] text-[#35251F]">
       <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         @if (loadingSavedSearch()) {
-          <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
-            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
-              Gift Finder Archive
-            </p>
-            <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
-              Loading your saved gift recommendations...
-            </h1>
-            <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#795747]">
-              Retrieving the original curated matches from your search history.
-            </p>
-          </div>
+          <section aria-live="polite" role="status">
+            <div class="border border-[#B99B83]/45 bg-[#FFFFFF] p-5 sm:p-8">
+              <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
+                Gift Finder Archive
+              </p>
+              <h1 class="rec-heading mt-2.5 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
+                Loading your saved gift recommendations...
+              </h1>
+              <p class="mt-2 max-w-xl text-sm leading-relaxed text-[#795747]">
+                Retrieving the original curated matches from your search history.
+              </p>
+            </div>
+
+            <div
+              aria-hidden="true"
+              class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr"
+            >
+              @for (skeleton of [1, 2, 3, 4, 5, 6]; track skeleton) {
+                <article
+                  data-testid="recommendation-skeleton"
+                  class="rec-skeleton-pulse flex h-full flex-col overflow-hidden border border-[#B99B83]/45 bg-[#FFFFFF]"
+                >
+                  <div class="aspect-[16/10] w-full border-b border-[#E9DCCE] bg-[#E9DCCE]/60"></div>
+                  <div class="flex flex-1 flex-col p-5 sm:p-6">
+                    <div class="h-5 w-4/5 rounded-[2px] bg-[#E9DCCE]"></div>
+                    <div class="mt-2 h-5 w-2/3 rounded-[2px] bg-[#E9DCCE]/80"></div>
+                    <div class="mt-3 flex items-center gap-2">
+                      <div class="h-6 w-20 rounded-[2px] bg-[#E9DCCE]"></div>
+                      <div class="h-5 w-24 rounded-[2px] bg-[#F8F3EC]"></div>
+                    </div>
+                    <div class="mt-3 h-4 w-full rounded-[2px] bg-[#F8F3EC]"></div>
+                    <div class="mt-1.5 h-4 w-5/6 rounded-[2px] bg-[#F8F3EC]"></div>
+                    <div class="mt-4 h-12 w-full rounded-[2px] border border-[#E9DCCE] bg-[#F8F3EC]/80"></div>
+                    <div class="mt-auto flex items-center gap-2.5 pt-5">
+                      <div class="h-11 flex-1 rounded-[2px] bg-[#E9DCCE]"></div>
+                      <div class="h-11 w-20 rounded-[2px] bg-[#F8F3EC]"></div>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
         } @else if (savedSearchError()) {
           <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
-            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
               Gift Finder Archive
             </p>
             <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
@@ -72,7 +124,7 @@ type ViewMode = 'grouped' | 'all';
           </div>
         } @else if (!result()) {
           <div class="mx-auto max-w-2xl border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
-            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
               Gift Finder Results
             </p>
             <h1 class="rec-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-4xl">
@@ -102,7 +154,7 @@ type ViewMode = 'grouped' | 'all';
           <section class="border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-8 lg:p-10">
             <div class="flex flex-col justify-between gap-6 border-b border-[#E9DCCE] pb-6 md:flex-row md:items-end">
               <div class="min-w-0 flex-1">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   AI Preference Intelligence · Curated Matches
                 </p>
                 <h1 class="rec-heading mt-2.5 font-['Fraunces'] text-2xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
@@ -190,10 +242,15 @@ type ViewMode = 'grouped' | 'all';
           <!-- Filter, View Toggle & Sort Toolbar -->
           <div class="mt-6 flex flex-col justify-between gap-4 border border-[#B99B83]/45 bg-[#FFFFFF] p-4 sm:mt-8 lg:flex-row lg:items-center">
             <div class="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center">
-              <div class="inline-flex w-full border border-[#B99B83]/50 bg-[#F8F3EC] p-1 sm:w-auto">
+              <div
+                role="group"
+                aria-label="View mode"
+                class="inline-flex w-full border border-[#B99B83]/50 bg-[#F8F3EC] p-1 sm:w-auto"
+              >
                 <button
                   type="button"
                   (click)="viewMode.set('grouped')"
+                  [attr.aria-pressed]="viewMode() === 'grouped'"
                   class="min-h-[38px] flex-1 rounded-[2px] px-3.5 py-1.5 text-xs font-medium transition sm:flex-none"
                   [class]="
                     viewMode() === 'grouped'
@@ -206,6 +263,7 @@ type ViewMode = 'grouped' | 'all';
                 <button
                   type="button"
                   (click)="viewMode.set('all')"
+                  [attr.aria-pressed]="viewMode() === 'all'"
                   class="min-h-[38px] flex-1 rounded-[2px] px-3.5 py-1.5 text-xs font-medium transition sm:flex-none"
                   [class]="
                     viewMode() === 'all'
@@ -217,9 +275,10 @@ type ViewMode = 'grouped' | 'all';
                 </button>
               </div>
 
-              <label class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
-                <span class="text-[#795747]">Merchant:</span>
+              <div class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+                <label for="rec-merchant-filter" class="text-[#795747]">Merchant:</label>
                 <select
+                  id="rec-merchant-filter"
                   [ngModel]="merchantFilter()"
                   (ngModelChange)="merchantFilter.set($event)"
                   class="min-h-[40px] w-full min-w-0 rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
@@ -229,11 +288,12 @@ type ViewMode = 'grouped' | 'all';
                     <option [value]="merchant">{{ merchant }}</option>
                   }
                 </select>
-              </label>
+              </div>
 
-              <label class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
-                <span class="text-[#795747]">Category:</span>
+              <div class="flex min-w-0 flex-col gap-1 text-xs font-medium text-[#35251F] sm:flex-row sm:items-center sm:gap-2">
+                <label for="rec-category-filter" class="text-[#795747]">Category:</label>
                 <select
+                  id="rec-category-filter"
                   [ngModel]="categoryFilter()"
                   (ngModelChange)="categoryFilter.set($event)"
                   class="min-h-[40px] w-full min-w-0 max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F] sm:w-auto"
@@ -243,14 +303,15 @@ type ViewMode = 'grouped' | 'all';
                     <option [value]="cat">{{ cat }}</option>
                   }
                 </select>
-              </label>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
               <span class="text-xs font-medium text-[#795747]">{{ filteredProducts().length }} results</span>
-              <label class="flex min-w-0 flex-1 items-center justify-end gap-2 text-xs font-medium text-[#35251F] sm:flex-none">
-                <span class="shrink-0 text-[#795747]">Sort:</span>
+              <div class="flex min-w-0 flex-1 items-center justify-end gap-2 text-xs font-medium text-[#35251F] sm:flex-none">
+                <label for="rec-sort-by" class="shrink-0 text-[#795747]">Sort:</label>
                 <select
+                  id="rec-sort-by"
                   [ngModel]="sortBy()"
                   (ngModelChange)="sortBy.set($event)"
                   class="min-h-[40px] min-w-0 max-w-full rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 px-3 py-1.5 text-xs font-medium text-[#35251F] outline-none focus:border-[#35251F]"
@@ -259,7 +320,7 @@ type ViewMode = 'grouped' | 'all';
                   <option value="price_asc">Price: Low to High</option>
                   <option value="price_desc">Price: High to Low</option>
                 </select>
-              </label>
+              </div>
             </div>
           </div>
 

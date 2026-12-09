@@ -25,7 +25,7 @@ import { ToastService } from '../../../core/services/toast.service';
             <span class="block truncate font-[Fraunces] text-base font-medium tracking-tight text-[#35251F] sm:text-lg">
               The Gift Lab
             </span>
-            <span class="block truncate text-[9px] font-medium tracking-[0.18em] text-[#795747] uppercase sm:text-[10px]">
+            <span class="block truncate text-xs font-medium tracking-[0.18em] text-[#795747] uppercase sm:text-xs">
               Gift Curation Studio
             </span>
           </div>
