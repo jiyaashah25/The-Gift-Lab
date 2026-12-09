@@ -364,8 +364,6 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   if (!classification) return null;
 
   const cleanDesc = stripHtml(raw.body_html).slice(0, 180);
-  const titleLower = String(raw.title).toLowerCase();
-  const isChildToy = /\b(doll|barbie|playset|kids)\b/i.test(titleLower);
   const genderTags = inferGenderTags(raw);
   const { personalityTags, occasionTags, relationshipTags } = deriveShopifyGiftTags(raw);
   const giftingIntentTags = deriveGiftingIntentTags({
@@ -394,8 +392,8 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
     occasionTags,
     relationshipTags,
     giftingIntentTags,
-    minAge: isChildToy ? 3 : 14,
-    maxAge: isChildToy ? 14 : 75,
+    // No age is invented from the title or store. Unknown suitability stays null.
+    minAge: null,
     price: Math.round(price),
     compareAtPrice,
     discountPercent,
