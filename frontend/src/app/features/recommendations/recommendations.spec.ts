@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { RecommendationsComponent } from './recommendations';
 import { GiftStateService } from '../../core/services/gift-state.service';
@@ -246,5 +246,151 @@ describe('RecommendationsComponent', () => {
 
     expect(state.prefillPreferences()?.recipientName).toBe('Sanya');
     expect(navSpy).toHaveBeenCalledWith(['/quiz'], { queryParams: { searchId: 'archived-99' } });
+  });
+
+  it('displays 6 aria-hidden skeleton cards while loading and removes them once loaded', () => {
+    const state = TestBed.inject(GiftStateService);
+    state.clearResult();
+
+    const pending$ = new Subject<RecommendationResult>();
+    getSearchHistoryByIdMock.mockReturnValue(pending$.asObservable());
+    queryParams$.next(convertToParamMap({ searchId: 'pending-1' }));
+
+    const fixture = TestBed.createComponent(RecommendationsComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const skeletons = el.querySelectorAll('[data-testid="recommendation-skeleton"]');
+    expect(skeletons.length).toBe(6);
+    expect(skeletons[0].parentElement?.getAttribute('aria-hidden')).toBe('true');
+
+    pending$.next({
+      searchId: 'pending-1',
+      preferences: {
+        ageGroup: 'young_adults',
+        relationship: 'Friend',
+        interests: ['Gaming'],
+        personality: ['Creative'],
+        occasion: 'Birthday',
+        minBudget: 500,
+        maxBudget: 5000,
+      },
+      intelligence: {
+        categories: [],
+        productTypes: [],
+        keywords: [],
+        considerations: [],
+        reasoning: 'Loaded.',
+      },
+      recommendations: [],
+      groupedRecommendations: [],
+      meta: {
+        aiStatus: { provider: 'gemini', model: null, usedFallback: false, reason: null },
+        discoveryMeta: { providers: [], curatedFallbackUsed: false, curatedSource: null, totalCandidateCount: 0 },
+        totalMatches: 0,
+      },
+    });
+    pending$.complete();
+    fixture.detectChanges();
+
+    expect(el.querySelectorAll('[data-testid="recommendation-skeleton"]').length).toBe(0);
+  });
+
+  it('associates visible labels with all 3 filter dropdowns and preserves filtering', () => {
+    const state = TestBed.inject(GiftStateService);
+    state.setResult({
+      searchId: 'filter-test',
+      preferences: {
+        ageGroup: 'young_adults',
+        relationship: 'Friend',
+        interests: ['Gaming', 'Books'],
+        personality: ['Creative'],
+        occasion: 'Birthday',
+        minBudget: 500,
+        maxBudget: 5000,
+      },
+      intelligence: {
+        categories: ['Gaming', 'Books'],
+        productTypes: [],
+        keywords: [],
+        considerations: [],
+        reasoning: 'Filter test.',
+      },
+      recommendations: [
+        {
+          id: 'p1',
+          title: 'Mouse',
+          description: 'Gaming mouse',
+          imageUrl: '/assets/gifts/electronics.svg',
+          price: 2000,
+          priceStatus: 'indicative',
+          currency: 'INR',
+          merchant: 'Amazon',
+          productUrl: 'https://amazon.in/dp/1',
+          category: 'Gaming',
+          interests: ['Gaming'],
+          personalityTags: [],
+          occasionTags: [],
+          availability: 'In Stock',
+          lastVerifiedAt: null,
+          source: 'curated',
+          matchScore: 92,
+          scoreBreakdown: { interest: 100, personality: 90, context: 90, budget: 90 },
+          matchExplanation: 'Matches Gaming.',
+        },
+        {
+          id: 'p2',
+          title: 'Novel',
+          description: 'Fiction novel',
+          imageUrl: '/assets/gifts/books.svg',
+          price: 600,
+          priceStatus: 'indicative',
+          currency: 'INR',
+          merchant: 'Flipkart',
+          productUrl: 'https://flipkart.com/p/2',
+          category: 'Books',
+          interests: ['Books'],
+          personalityTags: [],
+          occasionTags: [],
+          availability: 'In Stock',
+          lastVerifiedAt: null,
+          source: 'curated',
+          matchScore: 85,
+          scoreBreakdown: { interest: 100, personality: 80, context: 80, budget: 80 },
+          matchExplanation: 'Matches Books.',
+        },
+      ],
+      groupedRecommendations: [],
+      meta: {
+        aiStatus: { provider: 'gemini', model: null, usedFallback: false, reason: null },
+        discoveryMeta: { providers: [], curatedFallbackUsed: false, curatedSource: null, totalCandidateCount: 2 },
+        totalMatches: 2,
+      },
+    });
+
+    const fixture = TestBed.createComponent(RecommendationsComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const merchantSelect = el.querySelector('#rec-merchant-filter') as HTMLSelectElement;
+    const categorySelect = el.querySelector('#rec-category-filter') as HTMLSelectElement;
+    const sortSelect = el.querySelector('#rec-sort-by') as HTMLSelectElement;
+
+    expect(merchantSelect).toBeTruthy();
+    expect(categorySelect).toBeTruthy();
+    expect(sortSelect).toBeTruthy();
+    expect(el.querySelector('label[for="rec-merchant-filter"]')?.textContent?.trim()).toBe('Merchant:');
+    expect(el.querySelector('label[for="rec-category-filter"]')?.textContent?.trim()).toBe('Category:');
+    expect(el.querySelector('label[for="rec-sort-by"]')?.textContent?.trim()).toBe('Sort:');
+
+    component.merchantFilter.set('Flipkart');
+    fixture.detectChanges();
+    expect(component.filteredProducts().map((p) => p.id)).toEqual(['p2']);
+
+    component.merchantFilter.set('ALL');
+    component.sortBy.set('price_asc');
+    fixture.detectChanges();
+    expect(component.filteredProducts().map((p) => p.id)).toEqual(['p2', 'p1']);
   });
 });

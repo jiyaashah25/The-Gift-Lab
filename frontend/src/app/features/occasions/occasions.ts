@@ -70,7 +70,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
         <header class="border-b border-[#B99B83]/45 pb-8">
           <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div class="min-w-0">
-              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                 The Gift Lab · Occasion Calendar
               </p>
               <h1 class="occ-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl lg:text-5xl">
@@ -108,7 +108,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
           @if (!loading() && occasions().length > 0) {
             <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Saved Occasions
                 </dt>
                 <dd class="occ-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -116,7 +116,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Upcoming
                 </dt>
                 <dd class="occ-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -124,7 +124,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Reminders Active
                 </dt>
                 <dd class="occ-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -132,7 +132,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#E9DCCE]/70 px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Next Celebration
                 </dt>
                 <dd class="occ-heading mt-1 truncate font-['Fraunces'] text-xl font-normal text-[#35251F]">
@@ -165,7 +165,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
           >
             <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-4">
               <div>
-                <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   {{ editingId() ? 'Update Saved Date' : 'New Reminder Entry' }}
                 </p>
                 <h2 class="occ-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -283,7 +283,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   />
                   <span>Send email reminders to my registered address (Asia/Kolkata schedule)</span>
                 </label>
-                <span class="text-[11px] text-[#795747]">Select one or more timings</span>
+                <span class="text-xs text-[#795747]">Select one or more timings</span>
               </div>
 
               @if (form.controls.reminderEnabled.value) {
@@ -408,7 +408,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
               </div>
 
               <div class="text-center md:col-span-7 md:text-left">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   Never Miss a Moment
                 </p>
                 <h2 class="occ-heading mt-3 font-['Fraunces'] text-2xl leading-[1.15] font-normal text-[#35251F] sm:text-3xl">
@@ -458,7 +458,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                   <div class="flex items-start justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span
-                        class="px-2.5 py-0.5 text-[10px] font-medium tracking-[0.14em] uppercase"
+                        class="px-2.5 py-0.5 text-xs font-medium tracking-[0.14em] uppercase"
                         [class]="
                           occStatus(occ).isToday
                             ? 'bg-[#35251F] text-[#FFFFFF]'
@@ -469,11 +469,11 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                       >
                         {{ occStatus(occ).label }}
                       </span>
-                      <span class="border border-[#E9DCCE] bg-[#F8F3EC] px-2.5 py-0.5 text-[10px] font-medium tracking-[0.12em] text-[#795747] uppercase">
+                      <span class="border border-[#E9DCCE] bg-[#F8F3EC] px-2.5 py-0.5 text-xs font-medium tracking-[0.12em] text-[#795747] uppercase">
                         {{ occ.occasionType }}
                       </span>
                       @if (isOccasionRecurring(occ)) {
-                        <span class="border border-[#B99B83]/40 bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[#795747]">
+                        <span class="border border-[#B99B83]/40 bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#795747]">
                           Annual
                         </span>
                       }
@@ -490,7 +490,7 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
                       <strong class="font-medium text-[#35251F]">{{ occStatus(occ).targetDate }}</strong>
                     </span>
                     @if (isOccasionRecurring(occ) && occStatus(occ).targetDate !== occ.occasionDate) {
-                      <span class="text-[11px] text-[#795747]">Original: {{ occ.occasionDate }}</span>
+                      <span class="text-xs text-[#795747]">Original: {{ occ.occasionDate }}</span>
                     }
                   </div>
 
@@ -502,12 +502,12 @@ function buildYearOccurrence(year: number, month: number, day: number): string {
 
                   <div class="mt-4 flex flex-wrap items-center gap-1.5">
                     @if (!occ.reminderEnabled) {
-                      <span class="border border-[#E9DCCE] bg-[#F8F3EC] px-2.5 py-1 text-[11px] text-[#795747]">
+                      <span class="border border-[#E9DCCE] bg-[#F8F3EC] px-2.5 py-1 text-xs text-[#795747]">
                         Reminders paused
                       </span>
                     } @else {
                       @for (offset of getOccasionOffsets(occ); track offset) {
-                        <span class="border border-[#B99B83]/45 bg-[#F8F3EC] px-2.5 py-0.5 text-[11px] font-medium text-[#35251F]">
+                        <span class="border border-[#B99B83]/45 bg-[#F8F3EC] px-2.5 py-0.5 text-xs font-medium text-[#35251F]">
                           {{ formatOffsetBadge(offset) }}
                         </span>
                       }

@@ -49,7 +49,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
         <header class="border-b border-[#B99B83]/45 pb-8">
           <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div class="min-w-0">
-              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                 The Gift Lab · Collaborative Studio
               </p>
               <h1 class="plans-heading mt-2.5 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#35251F] sm:text-4xl lg:text-5xl">
@@ -94,7 +94,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
           @if (!loading() && plans().length > 0) {
             <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Active Plans
                 </dt>
                 <dd class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -102,7 +102,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Hosted by You
                 </dt>
                 <dd class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -110,7 +110,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#FFFFFF] px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Gift Ideas
                 </dt>
                 <dd class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -118,7 +118,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 </dd>
               </div>
               <div class="border border-[#B99B83]/45 bg-[#E9DCCE]/70 px-4 py-3.5">
-                <dt class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <dt class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Finalized Picks
                 </dt>
                 <dd class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -134,7 +134,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
             aria-labelledby="invitation-confirmation-title"
             class="mt-6 border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-7"
           >
-            <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
               Shared Plan Invitation
             </p>
             <h2
@@ -207,7 +207,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
           >
             <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E9DCCE] pb-4">
               <div>
-                <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   New Collaboration
                 </p>
                 <h2 class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -324,7 +324,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
           >
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   Join Existing Collaboration
                 </p>
                 <h2 class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -386,7 +386,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
               </div>
 
               <div class="text-center md:col-span-7 md:text-left">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   Collaborative Gifting
                 </p>
                 <h2 class="plans-heading mt-3 font-['Fraunces'] text-2xl leading-[1.15] font-normal text-[#35251F] sm:text-3xl">
@@ -422,7 +422,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
           <!-- Shared Plan Overview Cards Grid -->
           <section class="mt-8">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 Your Collaborative Plans ({{ plans().length }})
               </p>
               <span class="text-xs text-[#795747]">Select a plan card to manage ideas &amp; members</span>
@@ -443,7 +443,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                   <div class="min-w-0 w-full">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        class="border px-2 py-0.5 text-[10px] font-medium tracking-[0.14em] uppercase"
+                        class="border px-2 py-0.5 text-xs font-medium tracking-[0.14em] uppercase"
                         [class]="
                           selectedPlan()?.id === plan.id
                             ? 'border-[#795747] bg-[#795747]/40 text-[#F8F3EC]'
@@ -453,7 +453,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                         {{ planStatusLabel(plan) }}
                       </span>
                       <span
-                        class="text-[11px]"
+                        class="text-xs"
                         [class]="selectedPlan()?.id === plan.id ? 'text-[#E9DCCE]' : 'text-[#795747]'"
                       >
                         {{ plan.ownerId === auth.user()?.uid ? 'Owner' : 'Member' }}
@@ -475,7 +475,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                   </div>
 
                   <dl
-                    class="mt-4 grid w-full grid-cols-3 gap-2 border-t pt-3 text-[11px]"
+                    class="mt-4 grid w-full grid-cols-3 gap-2 border-t pt-3 text-xs"
                     [class]="selectedPlan()?.id === plan.id ? 'border-[#795747]/60' : 'border-[#E9DCCE]'"
                   >
                     <div class="min-w-0">
@@ -505,7 +505,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                   </dl>
 
                   <div
-                    class="mt-3 flex w-full items-center justify-between text-[11px]"
+                    class="mt-3 flex w-full items-center justify-between text-xs"
                     [class]="selectedPlan()?.id === plan.id ? 'text-[#E9DCCE]' : 'text-[#795747]'"
                   >
                     <span>{{ plan.targetDate ? 'Date: ' + plan.targetDate : 'No target date' }}</span>
@@ -525,10 +525,10 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
               <div class="flex flex-col justify-between gap-5 border-b border-[#E9DCCE] pb-6 md:flex-row md:items-start">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.16em] text-[#F8F3EC] uppercase">
+                    <span class="bg-[#35251F] px-2.5 py-1 text-xs font-medium tracking-[0.16em] text-[#F8F3EC] uppercase">
                       {{ planStatusLabel(plan) }}
                     </span>
-                    <span class="border border-[#B99B83]/50 bg-[#F8F3EC] px-2.5 py-1 text-[10px] font-medium text-[#795747] uppercase">
+                    <span class="border border-[#B99B83]/50 bg-[#F8F3EC] px-2.5 py-1 text-xs font-medium text-[#795747] uppercase">
                       Invite Code: {{ plan.inviteCode }}
                     </span>
                   </div>
@@ -579,7 +579,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 <!-- Collaborators & Email Invite -->
                 <div class="lg:col-span-5">
                   <div class="border border-[#B99B83]/45 bg-[#E9DCCE]/45 p-5">
-                    <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                    <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                       Participating Members ({{ plan.collaborators.length + 1 }})
                     </p>
                     <div class="mt-3 flex flex-wrap gap-2">
@@ -595,7 +595,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
 
                     @if (plan.ownerId === auth.user()?.uid) {
                       <div class="mt-4 border-t border-[#B99B83]/45 pt-4">
-                        <p class="text-[11px] font-medium tracking-[0.14em] text-[#35251F] uppercase">
+                        <p class="text-xs font-medium tracking-[0.14em] text-[#35251F] uppercase">
                           Pending Invitations ({{ pendingInvitations().length }})
                         </p>
                         @if (pendingInvitations().length > 0) {
@@ -623,7 +623,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                       >
                         <label
                           for="invite-email"
-                          class="block text-[11px] font-medium tracking-[0.14em] text-[#35251F] uppercase"
+                          class="block text-xs font-medium tracking-[0.14em] text-[#35251F] uppercase"
                         >
                           Invite by Email
                         </label>
@@ -657,7 +657,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                     (ngSubmit)="onAddIdea(plan.id)"
                     class="mt-6 border border-[#B99B83]/45 bg-[#F8F3EC]/70 p-5"
                   >
-                    <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                    <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                       Add a Gift Idea
                     </p>
                     <div class="mt-3 space-y-3">
@@ -736,7 +736,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                                 </span>
                               </label>
                               @if (idea.estimatedPrice) {
-                                <span class="shrink-0 border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#35251F]">
+                                <span class="shrink-0 border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#35251F]">
                                   ₹{{ idea.estimatedPrice }}
                                 </span>
                               }
@@ -744,7 +744,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                             @if (idea.note) {
                               <p class="mt-1.5 pl-6 text-xs break-words text-[#795747]">{{ idea.note }}</p>
                             }
-                            <p class="mt-1 pl-6 text-[11px] text-[#795747]">
+                            <p class="mt-1 pl-6 text-xs text-[#795747]">
                               Added by {{ idea.addedByName }}
                             </p>
                           </div>

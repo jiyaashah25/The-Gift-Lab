@@ -74,7 +74,7 @@ import { AuthService } from '../../core/services/auth.service';
         <!-- Typographic Top Spread -->
         <div class="grid items-end gap-6 border-b border-[#B99B83]/45 pb-8 lg:grid-cols-12 lg:gap-12 lg:pb-10">
           <div class="lg:col-span-8">
-            <p class="hero-enter text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+            <p class="hero-enter text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
               AI Preference Intelligence · Verified Retail Discovery
             </p>
             <h1
@@ -152,7 +152,7 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
 
             <div class="mt-5 border-t border-[#B99B83]/50 pt-4">
-              <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                 Weighted Precision
               </p>
               <p class="mt-2 font-['Fraunces'] text-lg leading-snug font-normal text-[#35251F]">
@@ -171,7 +171,7 @@ import { AuthService } from '../../core/services/auth.service';
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
             <div class="lg:col-span-5">
-              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 Personalisation Without Guesswork
               </p>
               <h2 class="mt-3 font-['Fraunces'] text-3xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
@@ -224,7 +224,7 @@ import { AuthService } from '../../core/services/auth.service';
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col justify-between gap-4 border-b border-[#B99B83]/45 pb-6 md:flex-row md:items-end">
             <div>
-              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 How It Works
               </p>
               <h2 class="mt-2 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F] sm:text-4xl">
@@ -292,7 +292,7 @@ import { AuthService } from '../../core/services/auth.service';
             </div>
 
             <div class="lg:col-span-6">
-              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 Gift Discovery &amp; Smart Matching
               </p>
               <h2 class="mt-3 font-['Fraunces'] text-3xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
@@ -308,7 +308,7 @@ import { AuthService } from '../../core/services/auth.service';
               <div class="mt-7 border border-[#E9DCCE] bg-[#F8F3EC] p-5 sm:p-6">
                 <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#B99B83]/40 pb-3.5">
                   <div>
-                    <p class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                    <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                       Sample Compatibility Ledger
                     </p>
                     <p class="mt-1 font-['Fraunces'] text-lg text-[#35251F]">
@@ -355,7 +355,7 @@ import { AuthService } from '../../core/services/auth.service';
       <section class="bg-[#F8F3EC] py-16 sm:py-20 lg:py-24" data-reveal>
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div class="max-w-2xl">
-            <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
               Beyond Recommendations
             </p>
             <h2 class="mt-2 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F] sm:text-4xl">
@@ -370,7 +370,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <span class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   01 · Saved Wishlist
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -391,7 +391,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <span class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   02 · Shared Gift Plans
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -412,7 +412,7 @@ import { AuthService } from '../../core/services/auth.service';
               class="group grid items-center gap-3 py-6 transition hover:bg-[#E9DCCE]/45 sm:px-3 md:grid-cols-12 md:gap-6"
             >
               <div class="md:col-span-4">
-                <span class="text-[10px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                <span class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                   03 · Occasion Reminders
                 </span>
                 <h3 class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
@@ -432,7 +432,7 @@ import { AuthService } from '../../core/services/auth.service';
           <!-- Gift Card Studio Editorial Feature -->
           <div class="mt-14 grid items-center gap-8 bg-[#E9DCCE] p-5 sm:p-8 lg:grid-cols-12 lg:gap-12 lg:p-10">
             <div class="lg:col-span-5">
-              <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
                 04 · Gift Card Studio
               </p>
               <h3 class="mt-3 font-['Fraunces'] text-3xl leading-tight font-normal text-[#35251F]">
@@ -478,7 +478,7 @@ import { AuthService } from '../../core/services/auth.service';
       <!-- 6. Full-Bleed Deep Chocolate Closing CTA -->
       <section class="bg-[#35251F] py-16 text-[#F8F3EC] sm:py-24" data-reveal>
         <div class="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <p class="text-[11px] font-medium tracking-[0.24em] text-[#B99B83] uppercase">
+          <p class="text-xs font-medium tracking-[0.24em] text-[#B99B83] uppercase">
             Begin Finding Today
           </p>
           <h2 class="mt-4 font-['Fraunces'] text-3xl leading-[1.1] font-normal text-[#FFFFFF] sm:text-5xl">

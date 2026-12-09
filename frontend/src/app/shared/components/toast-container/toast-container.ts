@@ -23,7 +23,7 @@ import { ToastService } from '../../../core/services/toast.service';
         >
           <div class="flex min-w-0 items-center gap-2.5">
             <span
-              class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[11px] font-semibold"
+              class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-xs font-semibold"
               [class]="
                 toast.type === 'success'
                   ? 'bg-[#35251F] text-[#FFFFFF]'

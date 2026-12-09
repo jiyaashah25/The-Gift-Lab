@@ -15,7 +15,7 @@ import { Component, HostListener, input, output } from '@angular/core';
         <div
           class="tgl-modal-panel max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[2px] border border-[#B99B83]/60 bg-[#FFFFFF] p-6 shadow-xl sm:p-7"
         >
-          <p class="text-[10px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+          <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
             Confirm Action
           </p>
           <h3 id="confirm-dialog-title" class="mt-1.5 font-['Fraunces'] text-xl font-normal text-[#35251F]">

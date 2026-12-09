@@ -104,23 +104,23 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
         }
 
         <div class="pointer-events-none absolute top-3 left-3 flex max-w-[58%] flex-wrap gap-1.5">
-          <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
+          <span class="bg-[#35251F] px-2.5 py-1 text-xs font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
             {{ product().merchant }}
           </span>
-          <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
+          <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#795747]">
             {{ product().category }}
           </span>
         </div>
 
         <div
-          class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-medium text-[#35251F]"
+          class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#35251F]"
         >
           {{ product().matchScore }}% Match
         </div>
 
         @if (imageBadge()) {
           <span
-            class="absolute right-3 bottom-2.5 border border-[#B99B83]/40 bg-[#FFFFFF]/95 px-2 py-0.5 text-[10px] font-medium text-[#795747]"
+            class="absolute right-3 bottom-2.5 border border-[#B99B83]/40 bg-[#FFFFFF]/95 px-2 py-0.5 text-xs font-medium text-[#795747]"
           >
             {{ imageBadge() }}
           </span>
@@ -141,7 +141,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
               <span class="text-sm text-[#B99B83] line-through">
                 {{ product().compareAtPrice | currency: product().currency : 'symbol' : '1.0-0' }}
               </span>
-              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-[10px] font-medium text-[#35251F] uppercase">
+              <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-xs font-medium text-[#35251F] uppercase">
                 {{ product().discountPercent }}% off
               </span>
             }
@@ -150,7 +150,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           }
 
           <span
-            class="border px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+            class="border px-2 py-0.5 text-xs font-medium tracking-wide uppercase"
             [class]="
               product().priceStatus === 'verified'
                 ? 'border-[#B99B83]/50 bg-[#F8F3EC] text-[#35251F]'
@@ -160,7 +160,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             {{ product().priceStatus === 'verified' ? 'Verified live price' : 'Indicative price' }}
           </span>
           @if (isBudgetFriendlyAlternative()) {
-            <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-[10px] font-medium text-[#35251F]">
+            <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-xs font-medium text-[#35251F]">
               Budget-friendly alternative
             </span>
           }
@@ -185,7 +185,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
           </button>
 
           @if (showBreakdown()) {
-            <div class="mt-2.5 grid grid-cols-2 gap-2 border border-[#B99B83]/45 bg-[#F8F3EC]/50 p-3 text-[11px]">
+            <div class="mt-2.5 grid grid-cols-2 gap-2 border border-[#B99B83]/45 bg-[#F8F3EC]/50 p-3 text-xs">
               <div>
                 <span class="text-[#795747]">Interest (35%):</span>
                 <strong class="ml-1 font-medium text-[#35251F]">{{ product().scoreBreakdown.interest }}%</strong>
@@ -207,7 +207,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
         </div>
 
         @if (product().lastVerifiedAt) {
-          <p class="mt-2 text-[11px] text-[#B99B83]">
+          <p class="mt-2 text-xs text-[#B99B83]">
             Listing verified: {{ product().lastVerifiedAt }}
           </p>
         }

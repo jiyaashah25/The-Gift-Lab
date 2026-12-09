@@ -63,7 +63,7 @@ import {
       } @else if (!auth.isAuthenticated()) {
         <div class="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <div class="rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-6 text-center shadow-sm sm:p-12">
-            <p class="text-[11px] font-medium tracking-[0.2em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
               Your Gift Lab Studio
             </p>
             <h1 class="mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-4xl">
@@ -183,7 +183,7 @@ import {
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                    <span class="block text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase">
                       01 · Discovery
                     </span>
                     <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
@@ -210,7 +210,7 @@ import {
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                    <span class="block text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase">
                       02 · Curated Picks
                     </span>
                     <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
@@ -237,7 +237,7 @@ import {
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase">
+                    <span class="block text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase">
                       03 · Shortlist ({{ wishlist().length }})
                     </span>
                     <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
@@ -265,7 +265,7 @@ import {
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="block text-[11px] font-semibold tracking-[0.14em] text-[#E9DCCE] uppercase">
+                    <span class="block text-xs font-semibold tracking-[0.14em] text-[#E9DCCE] uppercase">
                       04 · Account
                     </span>
                     <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#FFFFFF]">
@@ -336,10 +336,10 @@ import {
                             class="h-full w-full object-contain p-2.5"
                             loading="lazy"
                           />
-                          <span class="absolute top-2 left-2 rounded-full bg-[#35251F] px-2.5 py-1 text-[11px] font-medium text-[#F8F3EC]">
+                          <span class="absolute top-2 left-2 rounded-full bg-[#35251F] px-2.5 py-1 text-xs font-medium text-[#F8F3EC]">
                             {{ prod.merchant }}
                           </span>
-                          <span class="absolute top-2 right-2 rounded-full bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-semibold text-[#35251F]">
+                          <span class="absolute top-2 right-2 rounded-full bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-semibold text-[#35251F]">
                             {{ prod.matchScore }}%
                           </span>
                         </div>
@@ -376,7 +376,7 @@ import {
               <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
-                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
+                    <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Search Archive
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
@@ -443,7 +443,7 @@ import {
               <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
-                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
+                    <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Curated Picks
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
@@ -492,7 +492,7 @@ import {
               <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
-                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
+                    <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Calendar
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
@@ -538,7 +538,7 @@ import {
               <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
-                    <span class="text-[11px] font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
+                    <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
                       Group Planning
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">

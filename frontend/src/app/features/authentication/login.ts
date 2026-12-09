@@ -28,7 +28,7 @@ import { ToastService } from '../../core/services/toast.service';
           <!-- Left Editorial Showcase (Desktop secondary, Mobile below form) -->
           <div class="order-2 flex min-w-0 flex-col justify-between border border-[#B99B83]/45 bg-[#E9DCCE] p-5 sm:p-8 lg:order-1 lg:col-span-6 lg:p-10">
             <div>
-              <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+              <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                 The Gift Lab · Editorial Curation
               </p>
               <h2 class="auth-heading mt-3 font-['Fraunces'] text-2xl leading-[1.12] font-normal text-[#35251F] sm:text-4xl">
@@ -69,7 +69,7 @@ import { ToastService } from '../../core/services/toast.service';
           <div class="order-1 flex min-w-0 flex-col justify-center lg:order-2 lg:col-span-6">
             <div class="border border-[#B99B83]/50 bg-[#FFFFFF] p-5 sm:p-10">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   Welcome Back
                 </p>
                 <a
@@ -187,7 +187,7 @@ import { ToastService } from '../../core/services/toast.service';
                 </button>
               </form>
 
-              <div class="my-6 flex items-center gap-3 text-[11px] font-medium tracking-[0.16em] text-[#795747] uppercase">
+              <div class="my-6 flex items-center gap-3 text-xs font-medium tracking-[0.16em] text-[#795747] uppercase">
                 <span class="h-px flex-1 bg-[#B99B83]/45"></span>
                 <span>or</span>
                 <span class="h-px flex-1 bg-[#B99B83]/45"></span>

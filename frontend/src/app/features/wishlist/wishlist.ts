@@ -30,7 +30,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         <!-- Editorial Wishlist Header -->
         <header class="flex flex-col justify-between gap-6 border-b border-[#B99B83]/45 pb-8 md:flex-row md:items-end">
           <div class="min-w-0">
-            <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+            <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
               The Gift Lab · Saved Shortlist
             </p>
             <div class="mt-2.5 flex flex-wrap items-baseline gap-3">
@@ -115,7 +115,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
               </div>
 
               <div class="text-center md:col-span-7 md:text-left">
-                <p class="text-[11px] font-medium tracking-[0.22em] text-[#795747] uppercase">
+                <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">
                   Curated Shortlist
                 </p>
                 <h2 class="wishlist-heading mt-3 font-['Fraunces'] text-2xl leading-[1.15] font-normal text-[#35251F] sm:text-3xl">
@@ -127,9 +127,9 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center md:justify-start">
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98]"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#795747] active:scale-[0.98]"
                   >
-                    Explore Gifts
+                    Start the gift quiz
                   </a>
                   <a
                     routerLink="/recommendations"
@@ -159,18 +159,18 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   />
 
                   <div class="absolute top-3 left-3 flex max-w-[58%] flex-wrap gap-1.5">
-                    <span class="bg-[#35251F] px-2.5 py-1 text-[10px] font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
+                    <span class="bg-[#35251F] px-2.5 py-1 text-xs font-medium tracking-[0.12em] text-[#F8F3EC] uppercase">
                       {{ item.merchant }}
                     </span>
                     @if (item.category) {
-                      <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[10px] font-medium text-[#795747]">
+                      <span class="truncate border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#795747]">
                         {{ item.category }}
                       </span>
                     }
                   </div>
 
                   @if (item.matchScore) {
-                    <span class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-[11px] font-medium text-[#35251F]">
+                    <span class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#35251F]">
                       {{ item.matchScore }}% Match
                     </span>
                   }
@@ -191,7 +191,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     }
 
                     <span
-                      class="border px-2 py-0.5 text-[10px] font-medium tracking-wide uppercase"
+                      class="border px-2 py-0.5 text-xs font-medium tracking-wide uppercase"
                       [class]="
                         item.priceStatus === 'verified'
                           ? 'border-[#B99B83]/50 bg-[#F8F3EC] text-[#35251F]'

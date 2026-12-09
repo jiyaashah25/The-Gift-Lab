@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { GiftQuizComponent } from './gift-quiz';
 import { ApiService } from '../../core/services/api.service';
@@ -88,10 +88,13 @@ const EXPECTED_PERSONALITIES = [
 describe('GiftQuizComponent', () => {
   const queryParams$ = new BehaviorSubject(convertToParamMap({}));
   let getSearchHistoryByIdMock: ReturnType<typeof vi.fn>;
+  let recommendGiftsMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
+    window.localStorage.clear();
     queryParams$.next(convertToParamMap({}));
     getSearchHistoryByIdMock = vi.fn();
+    recommendGiftsMock = vi.fn();
     await TestBed.configureTestingModule({
       imports: [GiftQuizComponent],
       providers: [
@@ -105,7 +108,7 @@ describe('GiftQuizComponent', () => {
           provide: ApiService,
           useValue: {
             getSearchHistoryById: getSearchHistoryByIdMock,
-            recommendGifts: vi.fn(),
+            recommendGifts: recommendGiftsMock,
           },
         },
       ],
@@ -486,5 +489,131 @@ describe('GiftQuizComponent', () => {
     component.selectGender('Female');
     fixture.detectChanges();
     expect(component.formValues().relationship).toBeNull();
+  });
+
+  it('saves quiz answers and step to localStorage and restores them after recreating the component', () => {
+    const STORAGE_KEY = 'the-gift-lab:gift-quiz-progress:v1';
+
+    const firstFixture = TestBed.createComponent(GiftQuizComponent);
+    const first = firstFixture.componentInstance;
+    firstFixture.detectChanges();
+
+    first.form.patchValue({ recipientName: 'Kavya', age: 26 });
+    first.selectAgeGroup('young_adults');
+    first.selectGender('Female');
+    first.selectRelationship('Best Friend');
+    first.nextStep();
+    first.toggleSelection('interests', 'Gaming');
+    firstFixture.detectChanges();
+
+    const savedRaw = window.localStorage.getItem(STORAGE_KEY);
+    expect(savedRaw).toBeTruthy();
+    const saved = JSON.parse(savedRaw!);
+    expect(saved.version).toBe(1);
+    expect(saved.currentStep).toBe(2);
+    expect(saved.recipientName).toBe('Kavya');
+    expect(saved.ageGroup).toBe('young_adults');
+    expect(saved.gender).toBe('Female');
+    expect(saved.relationship).toBe('Best Friend');
+    expect(saved.interests).toEqual(['Gaming']);
+
+    firstFixture.destroy();
+
+    const secondFixture = TestBed.createComponent(GiftQuizComponent);
+    const second = secondFixture.componentInstance;
+    secondFixture.detectChanges();
+
+    expect(second.currentStep()).toBe(2);
+    expect(second.form.controls.recipientName.value).toBe('Kavya');
+    expect(second.form.controls.age.value).toBe(26);
+    expect(second.form.controls.ageGroup.value).toBe('young_adults');
+    expect(second.form.controls.gender.value).toBe('Female');
+    expect(second.form.controls.relationship.value).toBe('Best Friend');
+    expect(second.selectedInterests()).toEqual(['Gaming']);
+  });
+
+  it('safely ignores invalid or corrupted localStorage data and handles storage errors', () => {
+    const STORAGE_KEY = 'the-gift-lab:gift-quiz-progress:v1';
+
+    // Corrupted JSON
+    window.localStorage.setItem(STORAGE_KEY, '{not-valid-json');
+    const f1 = TestBed.createComponent(GiftQuizComponent);
+    f1.detectChanges();
+    expect(f1.componentInstance.currentStep()).toBe(1);
+    expect(f1.componentInstance.formValues().ageGroup).toBeNull();
+    f1.destroy();
+
+    // Out-of-range step
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, currentStep: 99, recipientName: 'Bad' })
+    );
+    const f2 = TestBed.createComponent(GiftQuizComponent);
+    f2.detectChanges();
+    expect(f2.componentInstance.currentStep()).toBe(1);
+    expect(f2.componentInstance.form.controls.recipientName.value).toBe('');
+    f2.destroy();
+
+    // Storage throws on read & write
+    const getSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('Storage disabled');
+    });
+    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Quota exceeded');
+    });
+    try {
+      const f3 = TestBed.createComponent(GiftQuizComponent);
+      f3.detectChanges();
+      f3.componentInstance.selectAgeGroup('adults');
+      f3.detectChanges();
+      expect(f3.componentInstance.formValues().ageGroup).toBe('adults');
+      f3.destroy();
+    } finally {
+      getSpy.mockRestore();
+      setSpy.mockRestore();
+    }
+  });
+
+  it('retains saved progress when submission fails and clears it only after successful submission', async () => {
+    const STORAGE_KEY = 'the-gift-lab:gift-quiz-progress:v1';
+
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.selectAgeGroup('young_adults');
+    component.selectGender('Male');
+    component.selectRelationship('Brother');
+    component.nextStep();
+    component.toggleSelection('interests', 'Gaming');
+    component.nextStep();
+    component.toggleSelection('personality', 'Creative');
+    component.nextStep();
+    fixture.detectChanges();
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeTruthy();
+
+    // Failed submission retains saved progress
+    recommendGiftsMock.mockReturnValueOnce(throwError(() => new Error('Network timeout')));
+    await component.onSubmit();
+    expect(component.stepError()).toContain('Network timeout');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeTruthy();
+
+    // Successful submission clears saved progress
+    recommendGiftsMock.mockReturnValueOnce(
+      of({
+        searchId: 's-100',
+        preferences: component.form.getRawValue(),
+        intelligence: { categories: [], productTypes: [], keywords: [], considerations: [], reasoning: '' },
+        recommendations: [],
+        meta: {
+          aiStatus: { provider: 'gemini', model: null, usedFallback: false, reason: null },
+          discoveryMeta: { providers: [], curatedFallbackUsed: false, curatedSource: null, totalCandidateCount: 0 },
+          totalMatches: 0,
+        },
+      })
+    );
+    await component.onSubmit();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
