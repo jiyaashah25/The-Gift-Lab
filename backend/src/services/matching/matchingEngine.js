@@ -140,7 +140,7 @@ const STRICT_INTEREST_MAP = {
   },
   'anime and pop culture': {
     canonical: ['anime and pop culture'],
-    domainTerms: ['demon slayer', 'manga', 'anime', 'dualsense', 'ps5'],
+    domainTerms: ['demon slayer', 'manga', 'anime'],
   },
   'cars and automobiles': {
     canonical: ['cars and automobiles'],
