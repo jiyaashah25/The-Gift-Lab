@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { env, isGeminiConfigured } from '../../config/env.js';
@@ -69,6 +70,7 @@ function buildCacheKey(preferences) {
     personality: [...(preferences.personality || [])].sort(),
     relationship: preferences.relationship || '',
     occasion: preferences.occasion || '',
+    romanticIntent: Boolean(preferences.romanticIntent),
     minBudget: preferences.minBudget ?? 0,
     maxBudget: preferences.maxBudget ?? 0,
     notes: String(preferences.notes || '').trim().toLowerCase(),
@@ -81,7 +83,6 @@ function cleanStrategyTerms(items = []) {
     .map((item) => String(item || '').trim())
     .filter((item) => {
       if (!item) return false;
-      // Reject any hallucinated URL, currency price, or ASIN-style string
       if (/https?:\/\/|www\./i.test(item)) return false;
       if (/[₹$€£]|\b(?:rs\.?|inr)\s*\d+/i.test(item)) return false;
       if (/\bB0[A-Z0-9]{8}\b/.test(item)) return false;
@@ -90,7 +91,9 @@ function cleanStrategyTerms(items = []) {
 }
 
 export function sanitizeAiIntelligence(validated, preferences) {
-  const selectedInterests = Array.isArray(preferences.interests) ? preferences.interests : [];
+  const selectedInterests = Array.isArray(preferences.interests)
+    ? preferences.interests
+    : [];
 
   const cleanedCategories = cleanStrategyTerms(validated.categories);
   const categories = preferences.allowBroaderSuggestions
@@ -100,9 +103,13 @@ export function sanitizeAiIntelligence(validated, preferences) {
     : selectedInterests;
 
   const keywordsByInterest = {};
+
   for (const interest of selectedInterests) {
     const rawTerms = validated.keywordsByInterest?.[interest];
-    const cleanTerms = cleanStrategyTerms(Array.isArray(rawTerms) ? rawTerms : []);
+    const cleanTerms = cleanStrategyTerms(
+      Array.isArray(rawTerms) ? rawTerms : []
+    );
+
     keywordsByInterest[interest] =
       cleanTerms.length > 0 ? cleanTerms : [interest.toLowerCase()];
   }
@@ -132,18 +139,30 @@ const ROMANTIC_PARTNER_RELATIONSHIPS = new Set([
 ]);
 
 function isRomanticPartnerRelationship(relationship) {
-  return ROMANTIC_PARTNER_RELATIONSHIPS.has(String(relationship || '').trim().toLowerCase());
+  return ROMANTIC_PARTNER_RELATIONSHIPS.has(
+    String(relationship || '').trim().toLowerCase()
+  );
 }
 
 function buildDeterministicFallback(preferences, reason) {
-  const romanticMode = isRomanticMode(preferences);
   const keywordsByInterest = {};
   const allKeywords = [];
-  const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
+
+  const relationshipIntents = getRelationshipGiftingIntents(
+    preferences.relationship
+  );
   const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
-  const sharedIntents = relationshipIntents.filter((intent) => occasionIntents.includes(intent));
+
+  const sharedIntents = relationshipIntents.filter((intent) =>
+    occasionIntents.includes(intent)
+  );
+
   const contextualIntents = [
-    ...new Set([...sharedIntents, ...relationshipIntents, ...occasionIntents]),
+    ...new Set([
+      ...sharedIntents,
+      ...relationshipIntents,
+      ...occasionIntents,
+    ]),
   ]
     .filter((intent) => intent !== 'interest based')
     .slice(0, 4);
@@ -151,6 +170,7 @@ function buildDeterministicFallback(preferences, reason) {
   for (const interest of preferences.interests) {
     const clean = interest.toLowerCase();
     const interestTerms = [clean, `${clean} gift`];
+
     for (const intent of contextualIntents) {
       if (
         intent === 'meaningful jewellery' &&
@@ -158,11 +178,16 @@ function buildDeterministicFallback(preferences, reason) {
       ) {
         continue;
       }
+
       interestTerms.push(`${intent} ${clean}`);
     }
+
     if (preferences.personality.length > 0) {
-      interestTerms.push(`${preferences.personality[0].toLowerCase()} ${clean}`);
+      interestTerms.push(
+        `${preferences.personality[0].toLowerCase()} ${clean}`
+      );
     }
+
     keywordsByInterest[interest] = interestTerms;
     allKeywords.push(...interestTerms);
   }
@@ -174,20 +199,18 @@ function buildDeterministicFallback(preferences, reason) {
   return {
     intelligence: {
       categories: preferences.interests,
-      productTypes: (preferences.subInterests?.length ? preferences.subInterests : preferences.interests).map(
-        (item) => `${item} essentials`
-      ),
+      productTypes: (
+        preferences.subInterests?.length
+          ? preferences.subInterests
+          : preferences.interests
+      ).map((item) => `${item} essentials`),
       keywords: Array.from(new Set(allKeywords)),
       keywordsByInterest,
       considerations: [
-        romanticMode
-          ? `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; trusted romantic gifts are also shown alongside them.`
-          : `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
+        `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; romantic intent affects tone, not interest eligibility.`,
         `Tailor tone for a ${preferences.gender || 'recipient'} ${preferences.relationship} with ${preferences.personality.join(', ')} traits celebrating ${preferences.occasion}.`,
       ],
-      reasoning: romanticMode
-        ? `Interest picks focus on ${preferences.interests.join(', ')}; trusted romantic gifts for your ${preferences.relationship} on ${preferences.occasion} are included alongside them.`
-        : `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
+      reasoning: `Focused on ${preferences.interests.join(', ')} for your ${preferences.relationship} on ${preferences.occasion}, with romantic intent influencing tone rather than overriding interests.`,
     },
     aiStatus: {
       provider: 'deterministic-fallback',
@@ -198,7 +221,10 @@ function buildDeterministicFallback(preferences, reason) {
   };
 }
 
-export async function interpretGiftPreferences(preferences, { bypassCache = false } = {}) {
+export async function interpretGiftPreferences(
+  preferences,
+  { bypassCache = false } = {}
+) {
   if (!isGeminiConfigured()) {
     return buildDeterministicFallback(
       preferences,
@@ -208,6 +234,7 @@ export async function interpretGiftPreferences(preferences, { bypassCache = fals
 
   const cacheKey = buildCacheKey(preferences);
   const cached = !bypassCache ? intelligenceCache.get(cacheKey) : null;
+
   if (cached && Date.now() - cached.cachedAt < GEMINI_CACHE_TTL_MS) {
     return {
       intelligence: cached.intelligence,
@@ -224,13 +251,15 @@ export async function interpretGiftPreferences(preferences, { bypassCache = fals
       : '';
 
   const scopeRule = preferences.allowBroaderSuggestions
-    ? '- You may include complementary adjacent gift categories if helpful, while prioritizing the selected interests.'
-    : isRomanticMode(preferences)
-      ? '- ROMANTIC INTEREST RULE: Prioritize the selected interests, but you may also include trusted romantic gift categories alongside them, even when they do not match the selected interests.'
-      : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
+    ? '- You may include complementary adjacent gift categories only when they have a clear connection to the selected interests, while prioritizing those interests.'
+    : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories.';
 
-  const romanticGuidance = isRomanticPartnerRelationship(preferences.relationship)
-    ? `\n- ROMANTIC PARTNER GUIDANCE: Because the recipient is the giver's ${preferences.relationship}, keep suggestions romantic, thoughtful, style-forward, fragrance/keepsake, or shared-experience oriented even if "Romantic" is not listed in personality traits, avoiding mundane utilitarian accessories like plain power banks, cables, or basic neckband earphones.`
+  const romanticGuidance = isRomanticPartnerRelationship(
+    preferences.relationship
+  )
+    ? isRomanticMode(preferences)
+      ? `\n- ROMANTIC TONE: Make suggestions thoughtful and romantic where appropriate, but keep every suggestion grounded in the recipient's selected interests. Romantic intent must NEVER justify unrelated gift categories.`
+      : `\n- PARTNER CONTEXT: Keep suggestions thoughtful and appropriate for the relationship. Do not assume explicitly romantic intent or introduce unrelated gift categories.`
     : '';
 
   const prompt = `
@@ -243,6 +272,7 @@ ${scopeRule}
 - Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
 - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
 - Match product types and search keywords appropriately for a ${preferences.gender} recipient. Respect the interest scope defined above. For romantic gifts, still follow recipient gender and relationship compatibility (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
+
 Recipient Profile:
 - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
 - Recipient Gender: ${preferences.gender}
@@ -256,6 +286,7 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
 
   try {
     const ai = new GoogleGenAI({ apiKey: env.gemini.apiKey });
+
     const response = await ai.models.generateContent({
       model: env.gemini.model,
       contents: prompt,
@@ -266,6 +297,7 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
     });
 
     const rawText = response.text;
+
     if (!rawText) {
       throw new Error('Gemini returned an empty response body.');
     }
@@ -273,6 +305,7 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
     const parsedJson = JSON.parse(rawText);
     const validated = geminiOutputSchema.parse(parsedJson);
     const intelligence = sanitizeAiIntelligence(validated, preferences);
+
     const aiStatus = {
       provider: 'gemini',
       model: env.gemini.model,
@@ -285,6 +318,7 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
       const oldestKey = intelligenceCache.keys().next().value;
       intelligenceCache.delete(oldestKey);
     }
+
     intelligenceCache.set(cacheKey, {
       cachedAt: Date.now(),
       intelligence,
@@ -296,7 +330,11 @@ ${preferences.notes ? `- Extra Notes: ${preferences.notes}` : ''}
       aiStatus,
     };
   } catch (err) {
-    console.warn('[GeminiService] Falling back to deterministic preference mapping:', err.message);
+    console.warn(
+      '[GeminiService] Falling back to deterministic preference mapping:',
+      err.message
+    );
+
     return buildDeterministicFallback(
       preferences,
       `Gemini AI call failed (${err.message}); used deterministic preference mapping.`

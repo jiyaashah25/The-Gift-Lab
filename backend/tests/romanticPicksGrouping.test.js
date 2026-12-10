@@ -43,14 +43,13 @@ function groupsFor(preferences, products = CURATED_CATALOGUE) {
     return groupRecommendationsByInterest(ranked, preferences, 6);
 }
 
-test('Valentine: a trusted romantic product outside the selected interests appears in the romantic section', () => {
+test('Valentine: a trusted romantic product outside selected interests is excluded', () => {
     const preferences = { ...reportedValentinePreferences, maxBudget: 5000 };
     const groups = groupsFor(preferences);
+    const shown = groups.flatMap((group) => group.items);
 
-    const romantic = groupFor(groups, ROMANTIC_PICKS_LABEL);
-    assert.ok(romantic, 'a romantic picks section is returned');
-    assert.ok(romantic.items.some((item) => item.id === COUPLE_BANDS));
-    assert.ok(romantic.items.every(isTrustedRomantic));
+    assert.ok(!shown.some((item) => item.id === COUPLE_BANDS));
+    assert.equal(groupFor(groups, ROMANTIC_PICKS_LABEL), undefined);
 });
 
 test('Valentine: interest-matched romantic products stay in their interest section, not duplicated', () => {
@@ -99,7 +98,7 @@ test('Valentine: a romantic-looking product without trusted classification never
     assert.ok(groups.every((group) => group.items.length === 0));
 });
 
-test('Romantic intent on a non-Valentine occasion also surfaces trusted romantic picks', () => {
+test('Romantic intent on an anniversary does not bypass selected-interest relevance', () => {
     const preferences = {
         ...reportedValentinePreferences,
         occasion: 'Anniversary',
@@ -107,10 +106,9 @@ test('Romantic intent on a non-Valentine occasion also surfaces trusted romantic
         romanticIntent: true,
     };
     const groups = groupsFor(preferences);
+    const shown = groups.flatMap((group) => group.items);
 
-    const romantic = groupFor(groups, ROMANTIC_PICKS_LABEL);
-    assert.ok(romantic);
-    assert.ok(romantic.items.some((item) => item.id === COUPLE_BANDS));
+    assert.ok(!shown.some((item) => item.id === COUPLE_BANDS));
 });
 
 test('ordinary partner birthday stays interest-led: no romantic section and every item matches a selected interest', () => {
@@ -143,7 +141,7 @@ test('ordinary partner birthday does not pull in romantic products even when the
     assert.ok(!shown.includes(COUPLE_PHOTO_ALBUM));
 });
 
-test('deterministic fallback: Valentine wording no longer claims results are strictly interest-restricted', async () => {
+test('deterministic fallback: Valentine wording keeps interests primary', async () => {
     const originalApiKey = env.gemini.apiKey;
     env.gemini.apiKey = '';
     clearGeminiCache();
@@ -151,19 +149,18 @@ test('deterministic fallback: Valentine wording no longer claims results are str
     try {
         const { intelligence, aiStatus } = await interpretGiftPreferences(reportedValentinePreferences);
         assert.equal(aiStatus.provider, 'deterministic-fallback');
-        assert.equal(intelligence.reasoning.includes('Focused strictly'), false);
-        assert.match(intelligence.reasoning, /trusted romantic gifts/);
-        assert.equal(
-            intelligence.considerations.some((line) => line.includes('Strictly prioritize')),
-            false
-        );
+        assert.match(intelligence.reasoning, /Focused on Photography, Fitness and Sports, Travel and Adventure/);
+        assert.match(intelligence.reasoning, /romantic intent influencing tone rather than overriding interests/);
+        assert.ok(intelligence.considerations.some((line) =>
+            line.includes('romantic intent affects tone, not interest eligibility')
+        ));
     } finally {
         env.gemini.apiKey = originalApiKey;
         clearGeminiCache();
     }
 });
 
-test('deterministic fallback: ordinary birthday wording is unchanged', async () => {
+test('deterministic fallback: ordinary birthday wording keeps selected interests primary', async () => {
     const originalApiKey = env.gemini.apiKey;
     env.gemini.apiKey = '';
     clearGeminiCache();
@@ -174,10 +171,11 @@ test('deterministic fallback: ordinary birthday wording is unchanged', async () 
             occasion: 'Birthday',
             interests: ['Books and Literature'],
         });
-        assert.match(intelligence.reasoning, /^Focused strictly on Books and Literature/);
-        assert.ok(
-            intelligence.considerations.some((line) => line.startsWith('Strictly prioritize selected interests'))
-        );
+        assert.match(intelligence.reasoning, /^Focused on Books and Literature/);
+        assert.match(intelligence.reasoning, /romantic intent influencing tone rather than overriding interests/);
+        assert.ok(intelligence.considerations.some((line) =>
+            line.includes('Prioritize selected interests (Books and Literature)')
+        ));
     } finally {
         env.gemini.apiKey = originalApiKey;
         clearGeminiCache();
@@ -194,9 +192,8 @@ test('20-year-old Boyfriend on Valentine\'s Day: romantic picks are allowed, but
     const groups = groupsFor(preferences);
     const shown = groups.flatMap((group) => group.items);
 
-    // Romantic picks still work for this recipient.
-    const romantic = groupFor(groups, ROMANTIC_PICKS_LABEL);
-    assert.ok(romantic && romantic.items.some((item) => item.id === COUPLE_BANDS));
+    // Romantic intent cannot bypass the selected interests.
+    assert.ok(!shown.some((item) => item.id === COUPLE_BANDS));
 
     // No shown product may carry an intimate classification, whether trusted or an untrusted ID reuse.
     for (const item of shown) {

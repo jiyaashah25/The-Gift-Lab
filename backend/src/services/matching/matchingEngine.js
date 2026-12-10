@@ -1011,23 +1011,5 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
     };
   });
 
-  // Romantic mode: trusted romantic products that fit no selected interest are scored in
-  // scoreAndRankProducts but would otherwise never reach a group. Surface them in their own
-  // section so they are shown alongside the interest-matched picks. Only trusted classifications qualify.
-  if (isRomanticMode(preferences)) {
-    const romanticPicks = scoredProducts
-      .filter((item) => !usedIds.has(item.id) && isTrustedRomantic(item))
-      .slice(0, maxPerInterest)
-      .map((item) => ({ ...item, primaryInterest: ROMANTIC_PICKS_LABEL }));
-    if (romanticPicks.length > 0) {
-      groups.push({
-        interest: ROMANTIC_PICKS_LABEL,
-        items: romanticPicks,
-        count: romanticPicks.length,
-        emptyReason: null,
-      });
-    }
-  }
-
   return groups;
 }
