@@ -955,6 +955,13 @@ function ageEmptyReason(scoredProducts, interest) {
   return `Some "${interest}" gifts were hidden because their age suitability is not verified for this age group. Try selecting an exact age, or a different age group.`;
 }
 
+export const ROMANTIC_PICKS_LABEL = 'Romantic picks';
+
+/** Romantic mode: Valentine's Day, or romantic gifting intent explicitly selected. */
+export function isRomanticMode(preferences) {
+  return isValentinesDayOccasion(preferences?.occasion) || preferences?.romanticIntent === true;
+}
+
 /**
  * Groups scored recommendations by each selected interest (aiming for up to 6 per interest)
  * while deduplicating products across interest sections so each card appears once.
@@ -991,7 +998,7 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
   }
 
   // Return in user's original selected interest order
-  return selectedInterests.map((interest) => {
+  const groups = selectedInterests.map((interest) => {
     const items = groupedMap.get(interest) || [];
     return {
       interest,
@@ -1003,4 +1010,24 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
           : null,
     };
   });
+
+  // Romantic mode: trusted romantic products that fit no selected interest are scored in
+  // scoreAndRankProducts but would otherwise never reach a group. Surface them in their own
+  // section so they are shown alongside the interest-matched picks. Only trusted classifications qualify.
+  if (isRomanticMode(preferences)) {
+    const romanticPicks = scoredProducts
+      .filter((item) => !usedIds.has(item.id) && isTrustedRomantic(item))
+      .slice(0, maxPerInterest)
+      .map((item) => ({ ...item, primaryInterest: ROMANTIC_PICKS_LABEL }));
+    if (romanticPicks.length > 0) {
+      groups.push({
+        interest: ROMANTIC_PICKS_LABEL,
+        items: romanticPicks,
+        count: romanticPicks.length,
+        emptyReason: null,
+      });
+    }
+  }
+
+  return groups;
 }

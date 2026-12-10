@@ -5,6 +5,7 @@ import {
   getOccasionGiftingIntents,
   getRelationshipGiftingIntents,
 } from '../matching/giftingIntent.js';
+import { isRomanticMode } from '../matching/matchingEngine.js';
 
 const geminiOutputSchema = z.object({
   categories: z.array(z.string().min(1)).min(1),
@@ -135,6 +136,7 @@ function isRomanticPartnerRelationship(relationship) {
 }
 
 function buildDeterministicFallback(preferences, reason) {
+  const romanticMode = isRomanticMode(preferences);
   const keywordsByInterest = {};
   const allKeywords = [];
   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
@@ -178,10 +180,14 @@ function buildDeterministicFallback(preferences, reason) {
       keywords: Array.from(new Set(allKeywords)),
       keywordsByInterest,
       considerations: [
-        `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
+        romanticMode
+          ? `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; trusted romantic gifts are also shown alongside them.`
+          : `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
         `Tailor tone for a ${preferences.gender || 'recipient'} ${preferences.relationship} with ${preferences.personality.join(', ')} traits celebrating ${preferences.occasion}.`,
       ],
-      reasoning: `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
+      reasoning: romanticMode
+        ? `Interest picks focus on ${preferences.interests.join(', ')}; trusted romantic gifts for your ${preferences.relationship} on ${preferences.occasion} are included alongside them.`
+        : `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
     },
     aiStatus: {
       provider: 'deterministic-fallback',
@@ -219,7 +225,9 @@ export async function interpretGiftPreferences(preferences, { bypassCache = fals
 
   const scopeRule = preferences.allowBroaderSuggestions
     ? '- You may include complementary adjacent gift categories if helpful, while prioritizing the selected interests.'
-    : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
+    : isRomanticMode(preferences)
+      ? '- ROMANTIC INTEREST RULE: Prioritize the selected interests, but you may also include trusted romantic gift categories alongside them, even when they do not match the selected interests.'
+      : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
 
   const romanticGuidance = isRomanticPartnerRelationship(preferences.relationship)
     ? `\n- ROMANTIC PARTNER GUIDANCE: Because the recipient is the giver's ${preferences.relationship}, keep suggestions romantic, thoughtful, style-forward, fragrance/keepsake, or shared-experience oriented even if "Romantic" is not listed in personality traits, avoiding mundane utilitarian accessories like plain power banks, cables, or basic neckband earphones.`
@@ -234,8 +242,7 @@ STRICT RULES:
 ${scopeRule}
 - Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
 - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
-- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
-
+- Match product types and search keywords appropriately for a ${preferences.gender} recipient. Respect the interest scope defined above. For romantic gifts, still follow recipient gender and relationship compatibility (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
 Recipient Profile:
 - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
 - Recipient Gender: ${preferences.gender}
