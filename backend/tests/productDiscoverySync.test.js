@@ -148,6 +148,7 @@ const baseOptions = (db, overrides = {}) => ({
     retryDelayMs: 0,
     staticProducts: CURATED_CATALOGUE,
     queryPlan: [CAMERA_QUERY],
+    maxLookupsPerRun: 0,
     ...overrides,
 });
 

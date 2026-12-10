@@ -24,7 +24,36 @@ export function scrubSecrets(text, apiKey = env.serpApi.apiKey) {
  * Calls SerpApi's Google Shopping engine for India, in English, priced in INR.
  * Only an authorised API key from SERPAPI_API_KEY is used; the key is never returned or logged.
  */
-export async function searchGoogleShopping(query, {
+export async function searchGoogleShopping(query, options = {}) {
+    return callSerpApi({
+        engine: 'google_shopping',
+        q: query,
+        google_domain: 'google.co.in',
+        gl: 'in',
+        hl: 'en',
+        currency: 'INR',
+    }, options);
+}
+
+/**
+ * Documented product-detail lookup. Returns the seller list for one Google product ID.
+ * Seller links are untrusted until a caller validates them against the approved merchant rules.
+ */
+export async function searchGoogleProductOffers(productId, options = {}) {
+    if (typeof productId !== 'string' || !/^[0-9]{6,30}$/.test(productId)) {
+        throw new SerpApiError('bad_request', 'Invalid Google product ID.', { retryable: false });
+    }
+    return callSerpApi({
+        engine: 'google_product',
+        product_id: productId,
+        google_domain: 'google.co.in',
+        gl: 'in',
+        hl: 'en',
+        currency: 'INR',
+    }, options);
+}
+
+async function callSerpApi(fixedParams, {
     apiKey = env.serpApi.apiKey,
     fetchImpl = fetch,
     timeoutMs = REQUEST_TIMEOUT_MS,
@@ -33,15 +62,7 @@ export async function searchGoogleShopping(query, {
         throw new SerpApiError('http', 'SERPAPI_API_KEY is not configured.', { retryable: false });
     }
 
-    const params = new URLSearchParams({
-        engine: 'google_shopping',
-        q: query,
-        google_domain: 'google.co.in',
-        gl: 'in',
-        hl: 'en',
-        currency: 'INR',
-        api_key: apiKey,
-    });
+    const params = new URLSearchParams({ ...fixedParams, api_key: apiKey });
 
     let response;
     try {

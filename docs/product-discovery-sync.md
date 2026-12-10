@@ -19,6 +19,7 @@ Set these in `backend/.env` locally and in Render's dashboard for production. Ne
 | `SERPAPI_API_KEY` | Yes, for syncing | SerpApi key. Used only server-side. |
 | `SERPAPI_DAILY_SEARCH_LIMIT` | No (default 4) | Maximum SerpApi searches per India day across all runs. |
 | `SERPAPI_MAX_SEARCHES_PER_RUN` | No (default 4) | Maximum searches in one run, including retries. |
+| `SERPAPI_MAX_LOOKUPS_PER_RUN` | No (default 1) | Product-detail lookups per run, taken from the same per-run cap. Lookups only resolve approved merchant offers. |
 | `PRODUCT_SYNC_SECRET` | Yes, for the endpoint | Shared secret sent in the `x-product-sync-secret` header. |
 
 Generate a secret with:

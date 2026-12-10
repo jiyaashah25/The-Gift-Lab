@@ -47,6 +47,7 @@ export const env = {
     apiKey: (process.env.SERPAPI_API_KEY || '').trim(),
     dailySearchLimit: parsePositiveInt(process.env.SERPAPI_DAILY_SEARCH_LIMIT, 4),
     maxSearchesPerRun: parsePositiveInt(process.env.SERPAPI_MAX_SEARCHES_PER_RUN, 4),
+    maxLookupsPerRun: parsePositiveInt(process.env.SERPAPI_MAX_LOOKUPS_PER_RUN, 1),
   },
   productSyncSecret: (process.env.PRODUCT_SYNC_SECRET || '').trim(),
 };

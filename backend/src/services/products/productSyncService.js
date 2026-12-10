@@ -5,8 +5,9 @@ import { CURATED_CATALOGUE } from './curatedCatalogueData.js';
 import { FIRESTORE_WRITE_BATCH_SIZE, chunkCatalogueRecords, readStoredGiftRecords } from './firestoreCatalogueService.js';
 import { getProductDeduplicationKeys } from './productNormalizer.js';
 import { DISCOVERY_CATEGORIES, DISCOVERY_QUERY_PLAN } from './productDiscoveryQueries.js';
-import { DISCOVERED_SOURCE, buildDiscoveredCandidate } from './productDiscoveryRecords.js';
-import { SerpApiError, scrubSecrets, searchGoogleShopping } from './serpApiClient.js';
+import { DISCOVERED_SOURCE, buildDiscoveredCandidate, canonicalProductUrl } from './productDiscoveryRecords.js';
+import { extractSellers, selectApprovedOffer } from './productDetailLookup.js';
+import { SerpApiError, scrubSecrets, searchGoogleProductOffers, searchGoogleShopping } from './serpApiClient.js';
 
 export const SYNC_STATE_COLLECTION = 'productSyncState';
 export const QUOTA_DOC = 'serpapi-quota';
@@ -129,6 +130,8 @@ export async function runProductDiscoverySync({
     now = new Date(),
     dailySearchLimit = env.serpApi.dailySearchLimit,
     maxSearchesPerRun = env.serpApi.maxSearchesPerRun,
+    maxLookupsPerRun = env.serpApi.maxLookupsPerRun,
+    searchOffersFn = searchGoogleProductOffers,
     queryPlan = DISCOVERY_QUERY_PLAN,
     staticProducts = CURATED_CATALOGUE,
     readExistingRecords = null,
@@ -160,8 +163,14 @@ export async function runProductDiscoverySync({
         const queryCount = queryPlan.length;
         // Every SerpApi call, including retries, counts toward the per-run cap and the daily limit.
         let unitsThisRun = 0;
-        const reserve = async (advanceCursor) => {
-            if (unitsThisRun >= maxSearchesPerRun) return { ok: false, runCapReached: true };
+        // A slice of the run cap is kept for product-detail lookups so they cannot be starved by searches.
+        const lookupReserve = Math.min(maxLookupsPerRun, Math.max(0, maxSearchesPerRun - 1));
+        const searchCap = maxSearchesPerRun - lookupReserve;
+        const lookupQueue = [];
+        summary.lookupsAttempted = 0;
+        summary.lookupsResolved = 0;
+        const reserve = async (advanceCursor, cap = searchCap) => {
+            if (unitsThisRun >= cap) return { ok: false, runCapReached: true };
             const reservation = await reserveSearchUnit(database, {
                 dailyLimit: dailySearchLimit,
                 now,
@@ -172,7 +181,7 @@ export async function runProductDiscoverySync({
             return reservation;
         };
 
-        while (unitsThisRun < maxSearchesPerRun) {
+        while (unitsThisRun < searchCap) {
             const reservation = await reserve(true);
             if (!reservation.ok) {
                 if (!reservation.runCapReached) {
@@ -210,12 +219,38 @@ export async function runProductDiscoverySync({
                 summary.rawResultsSeen += shoppingResults.length;
                 for (const item of shoppingResults) {
                     const outcome = buildDiscoveredCandidate(item, entry);
-                    if (outcome.rejected) {
-                        bump(summary.rejected, outcome.rejected);
-                    } else {
+                    if (outcome.record) {
                         candidates.push(outcome.record);
+                    } else {
+                        bump(summary.rejected, outcome.rejected);
+                        if (outcome.lookupCandidate) {
+                            lookupQueue.push({ productId: outcome.productId, title: outcome.title, entry: outcome.entry });
+                        }
                     }
                 }
+            }
+        }
+
+        // Strict lookup budget: only the first promising candidates, each one counted against the same quota.
+        for (const candidate of lookupQueue) {
+            if (summary.lookupsAttempted >= lookupReserve) break;
+            const reservation = await reserve(false, maxSearchesPerRun);
+            if (!reservation.ok) break;
+            summary.lookupsAttempted += 1;
+            summary.searchesAttempted += 1;
+            try {
+                const json = await searchOffersFn(candidate.productId);
+                const outcome = selectApprovedOffer(extractSellers(json), candidate);
+                if (outcome.record) {
+                    candidates.push(outcome.record);
+                    summary.lookupsResolved += 1;
+                } else {
+                    bump(summary.rejected, `lookup-${outcome.rejected}`);
+                }
+            } catch (err) {
+                const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
+                summary.errors.push({ query: candidate.entry.query, kind: `lookup-${kind}`, message: scrubSecrets(err.message) });
+                console.warn(JSON.stringify({ event: 'product_sync_lookup_failed', runId, kind }));
             }
         }
 
@@ -231,6 +266,11 @@ export async function runProductDiscoverySync({
         );
         const nowIso = now.toISOString();
         const seenIds = new Set();
+        const seenUrls = new Set();
+        const discoveredOwnerByUrl = new Map();
+        for (const rec of existingDiscovered.values()) {
+            if (rec.productUrl) discoveredOwnerByUrl.set(canonicalProductUrl(rec.productUrl), rec.id);
+        }
         const writes = [];
 
         summary.productsDiscovered = candidates.length;
@@ -244,7 +284,14 @@ export async function runProductDiscoverySync({
                 summary.skipped += 1;
                 continue;
             }
+            const urlKey = canonicalProductUrl(record.productUrl);
+            if (seenUrls.has(urlKey) || (discoveredOwnerByUrl.has(urlKey) && discoveredOwnerByUrl.get(urlKey) !== record.id)) {
+                summary.skipped += 1;
+                bump(summary.rejected, 'duplicate-discovered-url');
+                continue;
+            }
             seenIds.add(record.id);
+            seenUrls.add(urlKey);
 
             const keys = getProductDeduplicationKeys(record);
             const existing = existingDiscovered.get(record.id);
