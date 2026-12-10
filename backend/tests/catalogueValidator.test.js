@@ -11,21 +11,21 @@ test('curated catalogue validates source-verified prices without promoting indic
   const result = validateCatalogueProducts(CURATED_CATALOGUE);
 
   assert.equal(result.valid, true);
-  assert.equal(result.summary.totalRecords, 195);
-  assert.equal(result.summary.uniqueRecords, 195);
-  assert.equal(result.summary.verifiedPriceCount, 121);
-  assert.equal(result.summary.validVerifiedProductCount, 121);
-  assert.equal(result.summary.indicativePriceCount, 74);
+  assert.equal(result.summary.totalRecords, 197);
+  assert.equal(result.summary.uniqueRecords, 197);
+  assert.equal(result.summary.verifiedPriceCount, 122);
+  assert.equal(result.summary.validVerifiedProductCount, 122);
+  assert.equal(result.summary.indicativePriceCount, 75);
   assert.equal(result.summary.targetCount, CATALOGUE_TARGET_COUNT);
-  assert.equal(result.summary.targetShortfall, 379);
-  assert.equal(result.summary.recordShortfall, 305);
+  assert.equal(result.summary.targetShortfall, 378);
+  assert.equal(result.summary.recordShortfall, 303);
   assert.equal(result.summary.targetMet, false);
   assert.equal(
     Object.values(CATALOGUE_CATEGORY_TARGETS).reduce((total, target) => total + target, 0),
     500
   );
-  assert.equal(Object.values(result.summary.categoryCounts).reduce((total, count) => total + count, 0), 195);
-  assert.equal(Object.values(result.summary.verifiedCategoryCounts).reduce((total, count) => total + count, 0), 121);
+  assert.equal(Object.values(result.summary.categoryCounts).reduce((total, count) => total + count, 0), 197);
+  assert.equal(Object.values(result.summary.verifiedCategoryCounts).reduce((total, count) => total + count, 0), 122);
 });
 
 test('Batch 1 retains source identity and corrects feed-derived category false positives', () => {

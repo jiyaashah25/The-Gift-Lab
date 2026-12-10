@@ -97,6 +97,7 @@ export interface GiftPreferences {
   personality: string[];
   relationship: string;
   occasion: string;
+  romanticIntent?: boolean;
   minBudget: number;
   maxBudget: number;
   notes?: string;

@@ -9,6 +9,10 @@ import {
   getOccasionGiftingIntents,
   getRelationshipGiftingIntents,
 } from './giftingIntent.js';
+import {
+  getIntimateClassificationStatus,
+  isTrustedRomantic,
+} from '../products/trustedGiftClassifications.js';
 
 /**
  * Custom Weighted Gift Matching Engine
@@ -782,9 +786,31 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
   return rest.length > 0 ? `${first}, ${rest.join(', ')}.` : `${first}.`;
 }
 
+// Relationships permitted to receive intimate products. Exact-match after normalisation only.
+const INTIMATE_ELIGIBLE_RELATIONSHIPS = new Set(['boyfriend', 'girlfriend', 'husband', 'wife']);
+const MIN_INTIMATE_RECIPIENT_AGE = 21;
+
+export function isValentinesDayOccasion(occasion) {
+  // Apostrophes are removed before normalising so 'Valentines Day' and "Valentine's Day" are treated alike.
+  return normalizeRelationshipKey(String(occasion || '').replace(/['’]/g, '')) === 'valentines day';
+}
+
+/**
+ * Intimate products require an exact, verified numeric age of 21 or older AND an explicitly
+ * permitted relationship. Age groups never count as proof of age.
+ */
+export function isIntimateRecipientEligible(preferences) {
+  return (
+    Number.isInteger(preferences?.age) &&
+    preferences.age >= MIN_INTIMATE_RECIPIENT_AGE &&
+    INTIMATE_ELIGIBLE_RELATIONSHIPS.has(normalizeRelationshipKey(preferences.relationship))
+  );
+}
+
 export function scoreAndRankProducts(products, preferences, aiIntelligence = { keywords: [] }) {
   const scored = [];
   const allowBroader = Boolean(preferences.allowBroaderSuggestions);
+  const romanticMode = isValentinesDayOccasion(preferences.occasion) || preferences.romanticIntent === true;
   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
   const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
   const ageExcludedByInterest = {};
@@ -819,15 +845,35 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       continue;
     }
 
+    // Intimate gate: explicit trusted classification AND exact age >= 21 AND an permitted relationship.
+    // Applied before interest, personality, occasion and broader-suggestion handling, so none can bypass it.
+    // An intimate ID reused with a mismatched identity is always rejected (fail closed).
+    const intimateStatus = getIntimateClassificationStatus(product);
+    if (intimateStatus === 'untrusted-intimate-id') {
+      continue;
+    }
+    if (intimateStatus === 'trusted-intimate' && !isIntimateRecipientEligible(preferences)) {
+      continue;
+    }
+
+    // Valentine's Day gate: explicit trusted romantic relevance is a hard requirement.
+    // Interest, personality, relationship and scoring signals cannot substitute for it.
+    if (romanticMode && !isTrustedRomantic(product)) {
+      continue;
+    }
+
     let { score: interestScore, matchedInterests, aiHits, aiHasTerms = false, matchedAiTerms = [] } =
       computeStrictInterestScore(preferences, product, aiIntelligence);
 
-    // STRICT INTEREST VALIDATION: Reject unrelated products unless allowBroaderSuggestions is true AND AI/category relevance exists
+    // In romantic mode, trusted romantic products may be recommended even when they do not
+    // match a secondary interest. Interest matches still improve their score when present.
+    // Ordinary products retain the existing strict-interest behaviour.
     if (matchedInterests.length === 0) {
-      if (!allowBroader) {
+      if (romanticMode && isTrustedRomantic(product)) {
+        interestScore = 35;
+      } else if (!allowBroader) {
         continue;
-      }
-      if (aiHits > 0) {
+      } else if (aiHits > 0) {
         interestScore = Math.min(80, 50 + aiHits * 10);
       } else if (aiHasTerms) {
         continue;

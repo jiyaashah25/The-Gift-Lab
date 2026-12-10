@@ -25,6 +25,7 @@ test('SUPPORTED_MERCHANTS includes Amazon, Flipkart, and expanded Indian retail 
     'Chumbak',
     'boAt',
     'GIVA',
+    'The June Shop',
     'Crossword',
     'Hamleys',
     'Pepperfry',
@@ -65,6 +66,7 @@ test('isValidMerchantUrl and inferMerchantFromUrl support all configured Indian 
     ['https://www.chumbak.com/products/vintage-chumbak-jungle-apple-digital-watch', 'Chumbak'],
     ['https://www.boat-lifestyle.com/products/boat-lunar-discovery-pro-2-smartwatch', 'boAt'],
     ['https://www.giva.co/products/dual-tone-glittering-ring', 'GIVA'],
+    ['https://thejuneshop.com/products/couples-anniversary-photo-book', 'The June Shop'],
     ['https://www.crossword.in/products/angels-demons-1', 'Crossword'],
     ['https://www.hamleys.in/product/sample-toy', 'Hamleys'],
     ['https://www.pepperfry.com/product/sample-lamp.html', 'Pepperfry'],
@@ -97,6 +99,7 @@ test('isValidMerchantUrl and inferMerchantFromUrl support all configured Indian 
 test('wishlistItemSchema validates wishlist payloads for new merchants', () => {
   for (const [merchant, url] of [
     ['Chumbak', 'https://www.chumbak.com/products/jaipur-backyard-tea-time-gift-set-set-of-3'],
+    ['The June Shop', 'https://thejuneshop.com/products/couples-anniversary-photo-book'],
     ['Nykaa', 'https://www.nykaa.com/nykaa-gifting-daily-essentials/p/29974117'],
     ['Meesho', 'https://www.meesho.com/sample-gift/p/12345'],
     ['Westside', 'https://www.westside.com/products/studiowest-gift-set'],

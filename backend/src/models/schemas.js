@@ -45,6 +45,7 @@ export const recommendRequestSchema = z
     personality: normalizedTagArray(50, 'Select at least one personality trait'),
     relationship: z.string().trim().min(2, 'Relationship is required').max(60),
     occasion: z.string().trim().min(2, 'Occasion is required').max(60),
+    romanticIntent: z.boolean().optional().default(false),
     minBudget: z.number().min(0, 'Minimum budget cannot be negative').max(1000000),
     maxBudget: z.number().positive('Maximum budget must be greater than 0').max(1000000),
     notes: z.string().max(300).optional().default(''),

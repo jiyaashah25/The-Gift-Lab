@@ -29,6 +29,8 @@ const MERCHANT_HOST_MAP = new Map([
   ['www.boat-lifestyle.com', 'boAt'],
   ['giva.co', 'GIVA'],
   ['www.giva.co', 'GIVA'],
+  ['thejuneshop.com', 'The June Shop'],
+  ['www.thejuneshop.com', 'The June Shop'],
   ['crossword.in', 'Crossword'],
   ['www.crossword.in', 'Crossword'],
   ['hamleys.in', 'Hamleys'],
@@ -246,11 +248,11 @@ export function getProductDeduplicationKeys(product) {
 
   const gtin = optionalIdentityValue(
     product?.gtin ||
-    product?.ean ||
-    product?.upc ||
-    productIdentity.gtin ||
-    productIdentity.ean ||
-    productIdentity.upc
+      product?.ean ||
+      product?.upc ||
+      productIdentity.gtin ||
+      productIdentity.ean ||
+      productIdentity.upc
   );
   const normalizedGtin = gtin?.replace(/\D/g, '');
   if (normalizedGtin && [8, 12, 13, 14].includes(normalizedGtin.length)) {
@@ -336,7 +338,7 @@ export function normalizeProduct(raw) {
     minAge: Number.isFinite(raw.minAge) ? raw.minAge : null,
     availability: normalizeAvailability(raw.availability, raw.inStock),
     lastVerifiedAt: raw.lastVerifiedAt || null,
-    source: raw.source || 'curated-catalogue',
+    source: raw.source ?? 'curated-catalogue',
     _dedupeKey: canonicalKey,
   };
 }

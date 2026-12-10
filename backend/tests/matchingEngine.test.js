@@ -8,7 +8,10 @@ import {
 } from '../src/services/matching/matchingEngine.js';
 import { deriveGiftingIntentTags } from '../src/services/matching/giftingIntent.js';
 import { CURATED_CATALOGUE } from '../src/services/products/curatedCatalogueData.js';
-import { recommendRequestSchema } from '../src/models/schemas.js';
+import {
+  TRUSTED_GIFT_CLASSIFICATIONS,
+  classificationForProduct,
+} from '../src/services/products/trustedGiftClassifications.js'; import { recommendRequestSchema } from '../src/models/schemas.js';
 
 function makeContextCandidate(id, title, interest, overrides = {}) {
   return {
@@ -924,7 +927,25 @@ test('Valentine gifts for romantic partners require both occasion and relationsh
     occasionTags: ["Valentine's Day"],
     relationshipTags: ['Partner'],
   };
-  assert.equal(scoreAndRankProducts([valentineTeaForPartner], preferences).length, 1);
+  // An ordinary tea has no explicit romantic classification, so Valentine's Day excludes it.
+  assert.equal(scoreAndRankProducts([valentineTeaForPartner], preferences).length, 0);
+
+  // The same fit becomes eligible once the product is explicitly classified as romantic.
+  TRUSTED_GIFT_CLASSIFICATIONS.set(
+    'tea-test',
+    classificationForProduct(valentineTeaForPartner, {
+      isRomantic: true,
+      isIntimate: false,
+      expectedSources: ['curated-catalogue'],
+      basis: 'test fixture',
+      reviewedAt: '2026-12-09',
+    })
+  );
+  try {
+    assert.equal(scoreAndRankProducts([valentineTeaForPartner], preferences).length, 1);
+  } finally {
+    TRUSTED_GIFT_CLASSIFICATIONS.delete('tea-test');
+  }
 });
 
 test('Hard budget, availability, and link gates reject over-budget, null-price, out_of_stock, and search links even when score is high', () => {

@@ -648,6 +648,21 @@ interface SavedQuizProgress {
                             }
                           </div>
                         </div>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-[2px] border border-[#B99B83]/60 bg-[#F8F3EC]/70 p-4">
+                          <input
+                            type="checkbox"
+                            formControlName="romanticIntent"
+                            class="mt-0.5 h-4 w-4 accent-[#35251F]"
+                          />
+                          <span>
+                            <span class="block text-sm font-medium text-[#35251F]">
+                              I want this gift to feel romantic
+                            </span>
+                            <span class="mt-1 block text-xs leading-relaxed text-[#795747]">
+                              Choose this for a romantic gift on any occasion. This is separate from the recipient's personality.
+                            </span>
+                          </span>
+                        </label>
                       </div>
 
                       @if (stepError()) {
@@ -1107,6 +1122,7 @@ export class GiftQuizComponent implements OnInit {
     subInterests: [[] as string[]],
     personality: [[] as string[], Validators.required],
     occasion: ['Birthday', Validators.required],
+    romanticIntent: [false],
     minBudget: [500, [Validators.required, Validators.min(0)]],
     maxBudget: [8000, [Validators.required, Validators.min(100)]],
     notes: [''],
@@ -1223,6 +1239,7 @@ export class GiftQuizComponent implements OnInit {
       subInterests: [...(prefs.subInterests || [])],
       personality: [...(prefs.personality || [])],
       occasion: prefs.occasion || 'Birthday',
+      romanticIntent: Boolean(prefs.romanticIntent),
       minBudget: Number(prefs.minBudget ?? 500),
       maxBudget: Number(prefs.maxBudget ?? 8000),
       notes: prefs.notes ?? '',
@@ -1576,6 +1593,7 @@ export class GiftQuizComponent implements OnInit {
       personality: raw.personality || [],
       relationship: resolvedRelationship,
       occasion: raw.occasion || 'Birthday',
+      romanticIntent: Boolean(raw.romanticIntent),
       minBudget: minB,
       maxBudget: maxB,
       notes: raw.notes?.trim() || '',

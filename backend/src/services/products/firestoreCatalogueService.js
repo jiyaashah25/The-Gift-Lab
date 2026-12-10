@@ -155,7 +155,7 @@ export async function getCuratedProducts({
       return {
         ...data,
         id: doc.id,
-        source: data.source || 'firestore-curated',
+        source: data.source ?? 'firestore-curated',
       };
     });
 
