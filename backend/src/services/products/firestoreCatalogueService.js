@@ -104,6 +104,12 @@ export function mergeCatalogueProducts(staticProducts, firestoreProducts) {
   );
 }
 
+/** Reads every document in the gifts collection, including discovered products. */
+export async function readStoredGiftRecords(db = getDb()) {
+  const docs = await readAllCatalogueDocuments(db.collection('gifts'));
+  return docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+}
+
 async function readAllCatalogueDocuments(collection) {
   const pageSize = FIRESTORE_CATALOGUE_LIMIT;
   const documentId = admin.firestore.FieldPath.documentId();

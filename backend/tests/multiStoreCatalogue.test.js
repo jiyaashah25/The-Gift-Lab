@@ -128,7 +128,15 @@ test('all CURATED_CATALOGUE items normalize cleanly and pass interest matching',
   for (const raw of CURATED_CATALOGUE) {
     const normalized = normalizeProduct(raw);
     assert.ok(normalized, `Failed to normalize curated item: ${raw.id}`);
-    assert.equal(normalized.imageType, 'marketplace', `Expected marketplace photo for ${raw.id}`);
+    // Products with a supplied HTTPS image must normalize to a marketplace image.
+    // Products without one (for example the Decathlon items) must use the placeholder fallback.
+    const hasSuppliedImage = typeof raw.imageUrl === 'string' && raw.imageUrl.startsWith('https://');
+    if (hasSuppliedImage) {
+      assert.equal(normalized.imageType, 'marketplace', `Expected marketplace photo for ${raw.id}`);
+    } else {
+      assert.equal(normalized.imageType, 'placeholder', `Expected placeholder for ${raw.id} with no supplied image`);
+      assert.equal(normalized.imageUrl, '/assets/gifts/placeholder.svg');
+    }
     assert.ok(normalized.productUrl.startsWith('https://'));
     assert.ok(normalized.price > 0);
     merchantsPresent.add(normalized.merchant);

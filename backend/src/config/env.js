@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+function parsePositiveInt(raw, fallback) {
+  const value = Number.parseInt(String(raw ?? ''), 10);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
 function parseAllowedOrigins(raw) {
   if (!raw) return ['http://localhost:4200'];
   return raw
@@ -38,6 +43,12 @@ export const env = {
     senderName: (process.env.BREVO_SENDER_NAME || 'TheGiftLab').trim(),
   },
   reminderCronSecret: (process.env.REMINDER_CRON_SECRET || '').trim(),
+  serpApi: {
+    apiKey: (process.env.SERPAPI_API_KEY || '').trim(),
+    dailySearchLimit: parsePositiveInt(process.env.SERPAPI_DAILY_SEARCH_LIMIT, 4),
+    maxSearchesPerRun: parsePositiveInt(process.env.SERPAPI_MAX_SEARCHES_PER_RUN, 4),
+  },
+  productSyncSecret: (process.env.PRODUCT_SYNC_SECRET || '').trim(),
 };
 
 export function isGeminiConfigured() {
@@ -72,4 +83,8 @@ export function isBrevoConfigured() {
     env.brevo.senderEmail &&
     env.brevo.senderName
   );
+}
+
+export function isSerpApiConfigured() {
+  return Boolean(env.serpApi.apiKey && !env.serpApi.apiKey.includes('your_serpapi_api_key'));
 }

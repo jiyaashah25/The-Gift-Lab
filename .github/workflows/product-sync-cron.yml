@@ -1,0 +1,65 @@
+name: Product Discovery Sync
+
+on:
+  schedule:
+    # Runs daily at 09:30 IST (04:00 UTC). Each run uses at most SERPAPI_DAILY_SEARCH_LIMIT searches.
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: product-discovery-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-products:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify Required Secrets
+        env:
+          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
+          PRODUCT_SYNC_SECRET: ${{ secrets.PRODUCT_SYNC_SECRET }}
+        run: |
+          if [ -z "$BACKEND_API_URL" ]; then
+            echo "ERROR: GitHub Actions secret BACKEND_API_URL is not configured."
+            exit 1
+          fi
+          if [ -z "$PRODUCT_SYNC_SECRET" ]; then
+            echo "ERROR: GitHub Actions secret PRODUCT_SYNC_SECRET is not configured."
+            exit 1
+          fi
+
+      - name: Wake Backend and Trigger Product Sync
+        env:
+          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
+          PRODUCT_SYNC_SECRET: ${{ secrets.PRODUCT_SYNC_SECRET }}
+        run: |
+          BASE_URL="${BACKEND_API_URL%/}"
+          BASE_URL="${BASE_URL%/api}"
+
+          # Render free services may be asleep; warm up first.
+          curl --silent --show-error --retry 4 --retry-delay 15 --max-time 60 \
+            "${BASE_URL}/api/health" > /dev/null || true
+
+          RESPONSE_WITH_STATUS=$(curl --silent --show-error --retry 2 --retry-delay 15 --max-time 120 \
+            -w "\nHTTP_STATUS:%{http_code}" \
+            -X POST "${BASE_URL}/api/product-sync/run" \
+            -H "x-product-sync-secret: ${PRODUCT_SYNC_SECRET}" \
+            -H "x-sync-trigger: scheduled" \
+            -H "Content-Type: application/json")
+
+          HTTP_STATUS=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed -n 's/^HTTP_STATUS://p')
+          BODY=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed '/^HTTP_STATUS:/d')
+
+          echo "HTTP Status: ${HTTP_STATUS}"
+          echo "Sync Summary: ${BODY}"
+
+          # 409 = another run holds the lock; 429 = daily search limit already used. Both are expected, not failures.
+          if [ "$HTTP_STATUS" = "409" ] || [ "$HTTP_STATUS" = "429" ]; then
+            echo "Sync skipped (HTTP ${HTTP_STATUS}); no action needed."
+            exit 0
+          fi
+          if [ -z "$HTTP_STATUS" ] || [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "ERROR: Product sync failed with HTTP ${HTTP_STATUS}"
+            exit 1
+          fi

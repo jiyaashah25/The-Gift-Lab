@@ -8,6 +8,7 @@ import {
   isFirebaseConfigured,
   isFlipkartConfigured,
   isGeminiConfigured,
+  isSerpApiConfigured,
 } from './config/env.js';
 import { getSanitizedFirebaseError, isFirebaseInitialized } from './config/firebaseAdmin.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
@@ -20,6 +21,7 @@ import occasionRoutes from './routes/occasionRoutes.js';
 import giftCardRoutes from './routes/giftCardRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 import emailRoutes from './routes/emailRoutes.js';
+import productSyncRoutes from './routes/productSyncRoutes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -35,7 +37,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-cron-secret'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-cron-secret', 'x-product-sync-secret', 'x-sync-trigger'],
   })
 );
 
@@ -61,6 +63,7 @@ app.get('/api/health', (_req, res) => {
       geminiConfigured: isGeminiConfigured(),
       brevoConfigured: isBrevoConfigured(),
       flipkartApiConfigured: isFlipkartConfigured(),
+      serpApiConfigured: isSerpApiConfigured(),
       shopifyStorefrontFeedsEnabled: true,
     },
   });
@@ -74,6 +77,7 @@ app.use('/api/occasions', occasionRoutes);
 app.use('/api/gift-cards', giftCardRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/emails', emailRoutes);
+app.use('/api/product-sync', productSyncRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

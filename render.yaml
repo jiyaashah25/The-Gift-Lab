@@ -25,10 +25,17 @@ services:
         sync: false
       - key: REMINDER_CRON_SECRET
         sync: false
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: SERPAPI_DAILY_SEARCH_LIMIT
+        value: "4"
+      - key: SERPAPI_MAX_SEARCHES_PER_RUN
+        value: "4"
+      - key: PRODUCT_SYNC_SECRET
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_SENDER_EMAIL
         value: thegiftlab35@gmail.com
       - key: BREVO_SENDER_NAME
         value: TheGiftLab
-
