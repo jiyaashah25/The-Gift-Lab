@@ -4,10 +4,12 @@ import {
   getUserUpcomingReminders,
 } from '../services/reminders/reminderService.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
+import { secretsMatch } from '../utils/secretCompare.js';
 
 export async function runScheduledReminders(req, res) {
-  const providedSecret = req.headers['x-cron-secret'] || req.query.secret || '';
-  if (!env.reminderCronSecret || providedSecret !== env.reminderCronSecret) {
+  // Header only: a secret in the query string would be written to request and proxy logs.
+  const providedSecret = req.headers['x-cron-secret'];
+  if (!secretsMatch(providedSecret, env.reminderCronSecret)) {
     throw new AppError(401, 'UNAUTHORIZED', 'Invalid or missing reminder scheduler secret.');
   }
 
@@ -19,4 +21,3 @@ export async function getUpcomingReminders(req, res) {
   const reminders = await getUserUpcomingReminders(req.user.uid);
   return sendSuccess(res, reminders);
 }
-

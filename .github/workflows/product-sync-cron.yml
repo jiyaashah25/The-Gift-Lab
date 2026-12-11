@@ -63,3 +63,8 @@ jobs:
             echo "ERROR: Product sync failed with HTTP ${HTTP_STATUS}"
             exit 1
           fi
+          # A 2xx with status "partial" means some searches or lookups failed. Flag it in the run summary.
+          SYNC_STATUS=$(printf '%s' "$BODY" | jq -r '.data.status // empty' 2>/dev/null || true)
+          if [ "$SYNC_STATUS" = "partial" ]; then
+            echo "::warning::Product sync finished as partial: some searches or lookups failed. See the Sync Summary above."
+          fi
