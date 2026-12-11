@@ -103,9 +103,13 @@ export function sanitizeAiIntelligence(validated, preferences) {
     : selectedInterests;
 
   const keywordsByInterest = {};
+  const rawKbiEntries = Object.entries(validated.keywordsByInterest || {});
 
   for (const interest of selectedInterests) {
-    const rawTerms = validated.keywordsByInterest?.[interest];
+    const matchedEntry = rawKbiEntries.find(
+      ([k]) => k.trim().toLowerCase() === interest.trim().toLowerCase()
+    );
+    const rawTerms = matchedEntry?.[1];
     const cleanTerms = cleanStrategyTerms(
       Array.isArray(rawTerms) ? rawTerms : []
     );
@@ -114,13 +118,14 @@ export function sanitizeAiIntelligence(validated, preferences) {
       cleanTerms.length > 0 ? cleanTerms : [interest.toLowerCase()];
   }
 
+  const productTypes = cleanStrategyTerms(validated.productTypes);
   const extraKeywords = preferences.allowBroaderSuggestions
     ? cleanStrategyTerms(validated.keywords)
     : Object.values(keywordsByInterest).flat();
 
   return {
     categories,
-    productTypes: cleanStrategyTerms(validated.productTypes),
+    productTypes,
     keywords: Array.from(new Set(extraKeywords)),
     keywordsByInterest,
     considerations: cleanStrategyTerms(validated.considerations),
@@ -269,7 +274,7 @@ Analyze the recipient profile below and generate ONLY search intelligence (gift 
 STRICT RULES:
 - DO NOT invent specific fictional products, brand listings, prices, availability, or URLs, and do not claim any product exists.
 ${scopeRule}
-- Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
+- Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest" using the exact interest names as keys (e.g. { "${preferences.interests[0]}": ["specific item 1", "specific item 2"] }).
 - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
 - Match product types and search keywords appropriately for a ${preferences.gender} recipient. Respect the interest scope defined above. For romantic gifts, still follow recipient gender and relationship compatibility (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
 
