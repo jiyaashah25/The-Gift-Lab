@@ -39,13 +39,29 @@ export async function searchGoogleShopping(query, options = {}) {
  * Documented product-detail lookup. Returns the seller list for one Google product ID.
  * Seller links are untrusted until a caller validates them against the approved merchant rules.
  */
-export async function searchGoogleProductOffers(productId, options = {}) {
-    if (typeof productId !== 'string' || !/^[0-9]{6,30}$/.test(productId)) {
-        throw new SerpApiError('bad_request', 'Invalid Google product ID.', { retryable: false });
+export const PAGE_TOKEN_PATTERN = /^[A-Za-z0-9_\-=]{20,4000}$/;
+export const PRODUCT_ID_PATTERN = /^[0-9]{6,30}$/;
+
+/**
+ * Documented Google Product lookup. Accepts { pageToken } (preferred: the immersive_product_page_token of a
+ * shopping result) or { productId }. A bare string is treated as a product ID for backwards compatibility.
+ */
+export async function searchGoogleProductOffers(target, options = {}) {
+    const params = typeof target === 'string' ? { productId: target } : (target || {});
+    const identifier = {};
+    if (params.pageToken !== undefined) {
+        if (typeof params.pageToken !== 'string' || !PAGE_TOKEN_PATTERN.test(params.pageToken)) {
+            throw new SerpApiError('bad_request', 'Invalid Google page token.', { retryable: false });
+        }
+        identifier.page_token = params.pageToken;
+    } else if (typeof params.productId === 'string' && PRODUCT_ID_PATTERN.test(params.productId)) {
+        identifier.product_id = params.productId;
+    } else {
+        throw new SerpApiError('bad_request', 'A valid Google page token or product ID is required.', { retryable: false });
     }
     return callSerpApi({
         engine: 'google_product',
-        product_id: productId,
+        ...identifier,
         google_domain: 'google.co.in',
         gl: 'in',
         hl: 'en',

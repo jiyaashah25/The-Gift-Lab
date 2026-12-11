@@ -59,7 +59,7 @@ function createFakeDb() {
 const item = (overrides = {}) => ({
     title: 'Fujifilm Instax Mini 12 Instant Camera',
     link: 'https://www.amazon.in/dp/B0INSTAX12',
-    product_id: '11111',
+    product_id: '16914877625280977865',
     extracted_price: 6999,
     price: '₹6,999',
     ...overrides,
@@ -88,7 +88,7 @@ test('a Google-hosted product_link is never stored; the result becomes a lookup 
     assert.equal(out.record, undefined);
     assert.equal(out.rejected, 'no-direct-merchant-link');
     assert.equal(out.lookupCandidate, true);
-    assert.equal(out.productId, '11111');
+    assert.equal(out.productId, '16914877625280977865');
 });
 
 test('a direct approved merchant link is accepted without any lookup', () => {
@@ -103,7 +103,7 @@ test('lookup selects the first seller with an approved direct link and explicit 
         { name: 'Unknown shop', link: 'https://www.unknown-shop.example/p/1', total_price: '₹6,999' },
         { name: 'Flipkart', link: 'https://www.flipkart.com/instax/p/itm1?pid=ABC&affid=zzz', total_price: '₹6,499' },
     ];
-    const out = selectApprovedOffer(sellers, { title: 'Fujifilm Instax Mini 12 Instant Camera', productId: '11111', entry: CAMERA });
+    const out = selectApprovedOffer(sellers, { title: 'Fujifilm Instax Mini 12 Instant Camera', productId: '16914877625280977865', entry: CAMERA });
     assert.equal(out.record.merchant, 'Flipkart');
     assert.equal(out.record.productUrl, 'https://www.flipkart.com/instax/p/itm1?pid=ABC');
     assert.equal(out.record.price, 6499);
@@ -116,12 +116,12 @@ test('lookup rejects sellers without an explicit INR price and reports why', () 
     );
     assert.equal(out.record, undefined);
     assert.equal(out.rejected, 'no-approved-offer');
-    assert.equal(out.sellerReasons['lookup-invalid-or-unverified-inr-price'], 1);
+    assert.equal(out.sellerReasons['lookup-price-foreign-currency'], 1);
 });
 
-test('empty seller lists are reported as having no sellers', () => {
-    assert.equal(selectApprovedOffer([], { title: 'x', productId: '1', entry: CAMERA }).rejected, 'lookup-no-sellers');
-    assert.deepEqual(extractSellers({ product_results: { sellers_results: { online_sellers: [{ link: 'x' }] } } }).length, 1);
+test('empty store lists are reported as having no stores', () => {
+    assert.equal(selectApprovedOffer([], { title: 'x', productId: '16914877625280977865', entry: CAMERA }).rejected, 'lookup-no-stores');
+    assert.deepEqual(extractSellers({ product_results: { stores: [{ link: 'x' }] } }).length, 1);
 });
 
 test('product-detail lookup rejects malformed product IDs before any request is made', async () => {
@@ -133,11 +133,11 @@ test('product-detail lookup rejects malformed product IDs before any request is 
 
 test('lookups consume the same per-run and daily quota as searches', async () => {
     const db = createFakeDb();
-    const searchFn = async () => ({ shopping_results: [item({ link: undefined, product_link: 'https://www.google.com/shopping/product/11111' })] });
+    const searchFn = async () => ({ shopping_results: [item({ link: undefined, product_link: 'https://www.google.com/shopping/product/16914877625280977865' })] });
     let lookups = 0;
     const searchOffersFn = async () => {
         lookups += 1;
-        return { sellers_results: { online_sellers: [{ name: 'Amazon', link: 'https://www.amazon.in/dp/B0UNIQUE0001', total_price: '₹6,999' }] } };
+        return { product_results: { stores: [{ name: 'Amazon', link: 'https://www.amazon.in/dp/B0UNIQUE0001', price: '₹6,999', extracted_price: 6999 }] } };
     };
     const summary = await sync(db, { searchFn, searchOffersFn, maxSearchesPerRun: 2, maxLookupsPerRun: 1, dailySearchLimit: 10 });
     assert.equal(lookups, 1);

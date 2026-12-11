@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { inferMerchantFromUrl, isValidMerchantUrl } from './productNormalizer.js';
 import { evaluateRelevance, normalizeTitle } from './productRelevance.js';
 import { enrichDiscoveredMetadata } from './productMetadataEnrichment.js';
+import { PAGE_TOKEN_PATTERN, PRODUCT_ID_PATTERN } from './serpApiClient.js';
 
 export const DISCOVERED_SOURCE = 'serpapi-google-shopping';
 
@@ -55,14 +56,71 @@ export function buildDiscoveredProductId({ sourceProductId, merchant, productUrl
 }
 
 /** Parses an INR price. Only a positive finite number with an explicit INR marker is accepted. */
+// Currency markers that make a price foreign, even when an INR marker also appears in the same label.
+const FOREIGN_CURRENCY_PATTERN = /(\$|€|£|¥|₩|₽|₺|\b(?:USD|EUR|GBP|AED|SGD|CAD|AUD|NZD|JPY|CNY|CHF|SEK|NOK|DKK|TRY|MYR|THB|PHP|IDR|VND|ZAR|SAR|QAR|KWD|OMR|BHD|HKD|MXN|BRL|RM)\b)/i;
+const INR_MARKER_PATTERN = /(₹|\bINR\b|\bRs\.?)/i;
+const AMOUNT_PATTERN = /[0-9][0-9,]*(?:\.[0-9]+)?/g;
+
+/**
+ * Resolves an INR price from { extracted_price, price (label), currency }.
+ * - A label is required whenever a numeric extracted price is used as evidence of currency.
+ * - Foreign-currency markers reject the price even if an INR marker is also present.
+ * - Ranges or several amounts in one label are ambiguous and rejected.
+ * - A numeric extracted price must agree with the label amount.
+ * - Without a label, only an explicit currency field of INR is accepted.
+ * Returns { amount } or { rejected } with a reason. Never invents a price.
+ */
+export function resolveInrPrice({ extracted_price: extracted, price: label, currency } = {}) {
+    const hasExtracted = typeof extracted === 'number' && Number.isFinite(extracted) && extracted > 0;
+    const hasLabel = typeof label === 'string' && label.trim() !== '';
+
+    if (hasLabel) {
+        if (FOREIGN_CURRENCY_PATTERN.test(label)) return { rejected: 'price-foreign-currency' };
+        if (!INR_MARKER_PATTERN.test(label)) return { rejected: 'price-missing-inr-marker' };
+        const amounts = label.match(AMOUNT_PATTERN) || [];
+        if (amounts.length !== 1) return { rejected: 'price-ambiguous-label' };
+        const labelAmount = parseInrLabel(label);
+        if (labelAmount === null) return { rejected: 'price-unparseable-label' };
+        if (extracted !== undefined && extracted !== null && !hasExtracted) return { rejected: 'price-invalid-extracted' };
+        if (hasExtracted && Math.abs(extracted - labelAmount) > 0.005) return { rejected: 'price-label-mismatch' };
+        return { amount: labelAmount };
+    }
+
+    // No label: the only acceptable evidence is an explicit INR currency with a valid numeric price.
+    if (currency === undefined || currency === null || currency === '') return { rejected: 'price-currency-unverified' };
+    if (String(currency).trim().toUpperCase() !== 'INR') return { rejected: 'price-foreign-currency' };
+    if (!hasExtracted) return { rejected: 'price-invalid-extracted' };
+    return { amount: extracted };
+}
+
+/** Returns the INR amount, or null when the price is not reliably INR. */
 export function parseInrPrice(item) {
-    const amount = item?.extracted_price;
-    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) return null;
-    const label = typeof item?.price === 'string' ? item.price : '';
-    if (label && !/(₹|\bINR\b|\bRs\.?)/i.test(label)) return null;
-    if (!label && item?.currency && String(item.currency).toUpperCase() !== 'INR') return null;
-    if (!label && !item?.currency) return null;
-    return amount;
+    // Search results must carry a numeric extracted price; a label alone is not enough for a search result.
+    if (typeof item?.extracted_price !== 'number') return null;
+    const resolved = resolveInrPrice({
+        extracted_price: item?.extracted_price,
+        price: typeof item?.price === 'string' ? item.price : undefined,
+        currency: item?.currency,
+    });
+    return resolved.amount ?? null;
+}
+
+/**
+ * Judges a store offer's condition. The API documents the condition field as present only for second-hand offers,
+ * so an absent or blank value is "not reported" and accepted. Explicitly new wording is accepted.
+ * Any non-new wording is rejected. Any other value is unrecognised and rejected conservatively.
+ */
+const NON_NEW_CONDITION_PATTERN = /\b(used|pre[- ]?owned|preowned|second[- ]?hand|refurbished|renewed|reconditioned|open[- ]?box|like[- ]?new|certified|display model|damaged|ex[- ]?display|seller refurbished)\b/i;
+const NEW_CONDITION_PATTERN = /^(new|brand new|new with box|new in box|new condition|new item)$/i;
+
+export function evaluateOfferCondition(condition) {
+    if (condition === undefined || condition === null) return { ok: true, status: 'not-reported' };
+    if (typeof condition !== 'string') return { ok: false, reason: 'lookup-condition-unrecognised' };
+    const text = condition.trim();
+    if (!text) return { ok: true, status: 'not-reported' };
+    if (NON_NEW_CONDITION_PATTERN.test(text)) return { ok: false, reason: 'lookup-second-hand-offer' };
+    if (NEW_CONDITION_PATTERN.test(text)) return { ok: true, status: 'new' };
+    return { ok: false, reason: 'lookup-condition-unrecognised' };
 }
 
 /**
@@ -146,13 +204,20 @@ export function buildDiscoveredCandidate(item, entry) {
     const rating = typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : null;
     const reviewCount = Number.isInteger(item.reviews) && item.reviews >= 0 ? item.reviews : null;
 
+    // Shopping results document product_link (a Google item page, never a merchant URL) and no merchant link field.
+    // A direct approved link is accepted only if one is present; otherwise the result is a lookup candidate.
     const directLink = [item.link].find((candidate) => typeof candidate === 'string' && isValidMerchantUrl(candidate));
     if (!directLink) {
-        // Google-hosted links are never stored. A lookup may resolve a real merchant offer later.
+        const pageToken = typeof item.immersive_product_page_token === 'string'
+            && PAGE_TOKEN_PATTERN.test(item.immersive_product_page_token)
+            ? item.immersive_product_page_token
+            : null;
+        const lookupable = Boolean(pageToken || (sourceProductId && PRODUCT_ID_PATTERN.test(sourceProductId)));
         return {
             rejected: 'no-direct-merchant-link',
-            lookupCandidate: Boolean(sourceProductId),
+            lookupCandidate: lookupable,
             productId: sourceProductId,
+            pageToken,
             title,
             entry,
         };
@@ -188,16 +253,21 @@ export function buildDiscoveredCandidate(item, entry) {
  */
 export function buildRecordFromSellerOffer(seller, { title, productId, entry, rating = null, reviewCount = null }) {
     if (!seller || typeof seller !== 'object') return { rejected: 'lookup-malformed-offer' };
+    const condition = evaluateOfferCondition(seller.condition);
+    if (!condition.ok) return { rejected: condition.reason };
     if (!isValidMerchantUrl(seller.link)) return { rejected: 'lookup-no-approved-merchant-link' };
     const productUrl = canonicalizeMerchantUrl(seller.link);
     if (!productUrl) return { rejected: 'lookup-no-approved-merchant-link' };
 
-    const priceLabel = seller.total_price ?? seller.price ?? seller.base_price;
-    const sellerPrice = parseInrPrice({
-        extracted_price: seller.extracted_price ?? parseInrLabel(priceLabel),
-        price: priceLabel,
+    // Documented store fields: price / extracted_price (the offer price). Other currencies are rejected.
+    const priceLabel = seller.price ?? seller.total_price;
+    const priced = resolveInrPrice({
+        extracted_price: seller.extracted_price,
+        price: typeof priceLabel === 'string' ? priceLabel : undefined,
+        currency: seller.currency,
     });
-    if (sellerPrice === null) return { rejected: 'lookup-invalid-or-unverified-inr-price' };
+    if (priced.rejected) return { rejected: `lookup-${priced.rejected}` };
+    const sellerPrice = priced.amount;
 
     const merchant = inferMerchantFromUrl(productUrl);
     if (merchant === 'Curated') return { rejected: 'unsupported-merchant' };

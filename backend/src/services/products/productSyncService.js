@@ -6,7 +6,7 @@ import { FIRESTORE_WRITE_BATCH_SIZE, chunkCatalogueRecords, readStoredGiftRecord
 import { getProductDeduplicationKeys } from './productNormalizer.js';
 import { DISCOVERY_CATEGORIES, DISCOVERY_QUERY_PLAN } from './productDiscoveryQueries.js';
 import { DISCOVERED_SOURCE, buildDiscoveredCandidate, canonicalProductUrl } from './productDiscoveryRecords.js';
-import { extractSellers, selectApprovedOffer } from './productDetailLookup.js';
+import { extractStores, selectApprovedOffer } from './productDetailLookup.js';
 import { SerpApiError, scrubSecrets, searchGoogleProductOffers, searchGoogleShopping } from './serpApiClient.js';
 
 export const SYNC_STATE_COLLECTION = 'productSyncState';
@@ -110,8 +110,19 @@ function emptySummary(trigger, runId, startedAt) {
         updated: 0,
         unchanged: 0,
         skipped: 0,
+        persistenceFailures: 0,
+        lookupsAttempted: 0,
+        lookupsResolved: 0,
         rejected: {},
         errors: [],
+        diagnostics: {
+            searchResultsReceived: 0,
+            directMerchantLinks: 0,
+            lookupCandidates: 0,
+            storesSeen: 0,
+            storeRejections: {},
+            persistenceFailures: 0,
+        },
     };
 }
 
@@ -217,20 +228,28 @@ export async function runProductDiscoverySync({
 
             if (shoppingResults) {
                 summary.rawResultsSeen += shoppingResults.length;
+                summary.diagnostics.searchResultsReceived += shoppingResults.length;
                 for (const item of shoppingResults) {
                     const outcome = buildDiscoveredCandidate(item, entry);
                     if (outcome.record) {
+                        summary.diagnostics.directMerchantLinks += 1;
                         candidates.push(outcome.record);
                     } else {
                         bump(summary.rejected, outcome.rejected);
                         if (outcome.lookupCandidate) {
-                            lookupQueue.push({ productId: outcome.productId, title: outcome.title, entry: outcome.entry });
+                            lookupQueue.push({
+                                productId: outcome.productId,
+                                pageToken: outcome.pageToken,
+                                title: outcome.title,
+                                entry: outcome.entry,
+                            });
                         }
                     }
                 }
             }
         }
 
+        summary.diagnostics.lookupCandidates = lookupQueue.length;
         // Strict lookup budget: only the first promising candidates, each one counted against the same quota.
         for (const candidate of lookupQueue) {
             if (summary.lookupsAttempted >= lookupReserve) break;
@@ -239,8 +258,14 @@ export async function runProductDiscoverySync({
             summary.lookupsAttempted += 1;
             summary.searchesAttempted += 1;
             try {
-                const json = await searchOffersFn(candidate.productId);
-                const outcome = selectApprovedOffer(extractSellers(json), candidate);
+                const identifier = candidate.pageToken ? { pageToken: candidate.pageToken } : { productId: candidate.productId };
+                const json = await searchOffersFn(identifier);
+                const stores = extractStores(json);
+                summary.diagnostics.storesSeen += stores.length;
+                const outcome = selectApprovedOffer(stores, candidate);
+                for (const [reason, count] of Object.entries(outcome.sellerReasons || {})) {
+                    summary.diagnostics.storeRejections[reason] = (summary.diagnostics.storeRejections[reason] || 0) + count;
+                }
                 if (outcome.record) {
                     candidates.push(outcome.record);
                     summary.lookupsResolved += 1;
@@ -304,8 +329,7 @@ export async function runProductDiscoverySync({
 
             summary.accepted += 1;
             if (!existing) {
-                writes.push({ id: record.id, data: { ...record, discoveredAt: nowIso, lastFetchedAt: nowIso } });
-                summary.created += 1;
+                writes.push({ id: record.id, kind: 'created', data: { ...record, discoveredAt: nowIso, lastFetchedAt: nowIso } });
                 continue;
             }
 
@@ -313,23 +337,31 @@ export async function runProductDiscoverySync({
             const { lastFetchedAt: _a, ...oldComparable } = existing;
             const { lastFetchedAt: _b, ...newComparable } = merged;
             if (JSON.stringify(oldComparable) === JSON.stringify(newComparable)) {
-                summary.unchanged += 1;
-                writes.push({ id: record.id, data: { lastFetchedAt: nowIso }, merge: true });
+                writes.push({ id: record.id, kind: 'unchanged', data: { lastFetchedAt: nowIso }, merge: true });
             } else {
-                summary.updated += 1;
-                writes.push({ id: record.id, data: merged });
+                writes.push({ id: record.id, kind: 'updated', data: merged });
             }
         }
 
+        // Counts are recorded only for writes whose batch actually committed. A failed batch is a persistence failure.
         for (const chunk of chunkCatalogueRecords(writes, FIRESTORE_WRITE_BATCH_SIZE)) {
-            const batch = database.batch();
-            for (const write of chunk) {
-                batch.set(database.collection('gifts').doc(write.id), write.data, { merge: true });
+            try {
+                const batch = database.batch();
+                for (const write of chunk) {
+                    batch.set(database.collection('gifts').doc(write.id), write.data, { merge: true });
+                }
+                await batch.commit();
+                for (const write of chunk) summary[write.kind] += 1;
+            } catch (err) {
+                summary.persistenceFailures += chunk.length;
+                summary.errors.push({ query: 'firestore-batch', kind: 'persistence', message: scrubSecrets(err?.message || 'batch commit failed') });
+                console.error(JSON.stringify({ event: 'product_sync_persistence_failed', runId, writes: chunk.length }));
             }
-            await batch.commit();
         }
+        summary.diagnostics.persistenceFailures = summary.persistenceFailures;
 
         summary.finishedAt = new Date().toISOString();
+        // Any API failure or persistence failure makes the run partial, never a silent success.
         if (summary.status === 'completed' && summary.errors.length > 0) summary.status = 'partial';
         console.info(JSON.stringify({ event: 'product_sync_completed', ...summaryForLog(summary) }));
         await database.collection(SYNC_STATE_COLLECTION).doc('last-run').set(summary, { merge: false });
