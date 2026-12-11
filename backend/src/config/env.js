@@ -49,6 +49,12 @@ export const env = {
     maxSearchesPerRun: parsePositiveInt(process.env.SERPAPI_MAX_SEARCHES_PER_RUN, 4),
     maxLookupsPerRun: parsePositiveInt(process.env.SERPAPI_MAX_LOOKUPS_PER_RUN, 1),
   },
+  // Serper is a fallback only. Its limits are deliberately small and separate from SerpApi's.
+  serper: {
+    apiKey: (process.env.SERPER_API_KEY || '').trim(),
+    dailySearchLimit: parsePositiveInt(process.env.SERPER_DAILY_SEARCH_LIMIT, 2),
+    maxSearchesPerRun: parsePositiveInt(process.env.SERPER_MAX_SEARCHES_PER_RUN, 1),
+  },
   productSyncSecret: (process.env.PRODUCT_SYNC_SECRET || '').trim(),
 };
 
@@ -84,6 +90,10 @@ export function isBrevoConfigured() {
     env.brevo.senderEmail &&
     env.brevo.senderName
   );
+}
+
+export function isSerperConfigured() {
+  return Boolean(env.serper.apiKey && !env.serper.apiKey.includes('your_serper_api_key'));
 }
 
 export function isSerpApiConfigured() {

@@ -13,6 +13,25 @@ export class SerpApiError extends Error {
     }
 }
 
+const AUTH_ERROR_PATTERN = /\b(api[ _-]?key|unauthori[sz]ed|invalid key|authentication|forbidden)\b/i;
+const QUOTA_ERROR_PATTERN = /\b(run out of|out of|exhausted|exceeded|quota|credits?|rate limit|limit (?:reached|exceeded))\b/i;
+
+/**
+ * Classifies a provider error message. Authentication problems are never treated as quota exhaustion,
+ * because they must not trigger a fallback provider.
+ */
+export function classifyProviderError(message) {
+    const text = String(message || '');
+    if (AUTH_ERROR_PATTERN.test(text)) return 'auth';
+    if (QUOTA_ERROR_PATTERN.test(text)) return 'quota_exhausted';
+    return 'api_error';
+}
+
+/** True only for a genuine quota or rate-limit response, which is the sole trigger for the Serper fallback. */
+export function isProviderQuotaError(err) {
+    return Boolean(err) && (err.kind === 'rate_limited' || err.kind === 'quota_exhausted');
+}
+
 /** Removes any occurrence of the API key from text before it can reach logs or responses. */
 export function scrubSecrets(text, apiKey = env.serpApi.apiKey) {
     const value = String(text ?? '');
@@ -99,6 +118,12 @@ async function callSerpApi(fixedParams, {
     if (response.status === 429) {
         throw new SerpApiError('rate_limited', 'SerpApi rate limit reached.', { status: 429, retryable: true });
     }
+    if (response.status === 401 || response.status === 403) {
+        throw new SerpApiError('auth', `SerpApi rejected the API key (HTTP ${response.status}).`, {
+            status: response.status,
+            retryable: false,
+        });
+    }
     if (!response.ok) {
         const retryable = response.status >= 500;
         throw new SerpApiError('http', `SerpApi responded with HTTP ${response.status}.`, {
@@ -115,7 +140,8 @@ async function callSerpApi(fixedParams, {
     }
 
     if (json && typeof json.error === 'string' && json.error) {
-        throw new SerpApiError('api_error', scrubSecrets(`SerpApi error: ${json.error}`, apiKey), {
+        const kind = classifyProviderError(json.error);
+        throw new SerpApiError(kind, scrubSecrets(`SerpApi error: ${json.error}`, apiKey), {
             retryable: false,
         });
     }

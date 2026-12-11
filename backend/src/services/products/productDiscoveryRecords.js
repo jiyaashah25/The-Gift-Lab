@@ -188,7 +188,7 @@ function buildRecord({ title, productUrl, merchant, price, sourceProductId, imag
  * { rejected, lookupCandidate: true } when the result is relevant but needs a product-detail lookup,
  * or { rejected } with a clear reason otherwise.
  */
-export function buildDiscoveredCandidate(item, entry) {
+export function buildDiscoveredCandidate(item, entry, { allowLookup = true } = {}) {
     if (!item || typeof item !== 'object') return { rejected: 'malformed-result' };
 
     const title = normalizeTitle(item.title);
@@ -212,7 +212,7 @@ export function buildDiscoveredCandidate(item, entry) {
             && PAGE_TOKEN_PATTERN.test(item.immersive_product_page_token)
             ? item.immersive_product_page_token
             : null;
-        const lookupable = Boolean(pageToken || (sourceProductId && PRODUCT_ID_PATTERN.test(sourceProductId)));
+        const lookupable = allowLookup && Boolean(pageToken || (sourceProductId && PRODUCT_ID_PATTERN.test(sourceProductId)));
         return {
             rejected: 'no-direct-merchant-link',
             lookupCandidate: lookupable,

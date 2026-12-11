@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { env, isSerpApiConfigured } from '../../config/env.js';
+import { env, isSerpApiConfigured, isSerperConfigured } from '../../config/env.js';
 import { getDb } from '../../config/firebaseAdmin.js';
 import { CURATED_CATALOGUE } from './curatedCatalogueData.js';
 import { FIRESTORE_WRITE_BATCH_SIZE, chunkCatalogueRecords, readStoredGiftRecords } from './firestoreCatalogueService.js';
@@ -7,11 +7,13 @@ import { getProductDeduplicationKeys } from './productNormalizer.js';
 import { DISCOVERY_CATEGORIES, DISCOVERY_QUERY_PLAN } from './productDiscoveryQueries.js';
 import { DISCOVERED_SOURCE, buildDiscoveredCandidate, canonicalProductUrl } from './productDiscoveryRecords.js';
 import { extractStores, selectApprovedOffer } from './productDetailLookup.js';
-import { SerpApiError, scrubSecrets, searchGoogleProductOffers, searchGoogleShopping } from './serpApiClient.js';
+import { SerpApiError, isProviderQuotaError, scrubSecrets, searchGoogleProductOffers, searchGoogleShopping } from './serpApiClient.js';
+import { normalizeSerperShoppingItem, searchSerperShopping } from './serperClient.js';
 
 export const SYNC_STATE_COLLECTION = 'productSyncState';
 export const QUOTA_DOC = 'serpapi-quota';
 export const LOCK_DOC = 'sync-lock';
+export const SERPER_QUOTA_DOC = 'serper-quota';
 const LOCK_TTL_MS = 20 * 60 * 1000;
 const MAX_ATTEMPTS_PER_QUERY = 2;
 
@@ -73,6 +75,27 @@ async function reserveSearchUnit(db, { dailyLimit, now, advanceCursor, queryCoun
     });
 }
 
+/** Reserves one Serper unit. Separate document from SerpApi's quota, with its own rotation cursor. */
+async function reserveSerperUnit(db, { dailyLimit, now, queryCount }) {
+    const ref = db.collection(SYNC_STATE_COLLECTION).doc(SERPER_QUOTA_DOC);
+    const today = istDateKey(now);
+    return db.runTransaction(async (tx) => {
+        const snapshot = await tx.get(ref);
+        const data = snapshot.exists ? snapshot.data() : {};
+        const used = data.date === today ? Number(data.searchesUsed || 0) : 0;
+        const cursor = Number(data.cursor || 0);
+        if (used >= dailyLimit) return { ok: false, used, date: today };
+        tx.set(ref, {
+            ...data,
+            date: today,
+            searchesUsed: used + 1,
+            cursor: (cursor + 1) % queryCount,
+            updatedAt: now.toISOString(),
+        }, { merge: true });
+        return { ok: true, queryIndex: cursor % queryCount, used: used + 1, date: today };
+    });
+}
+
 async function acquireLease(db, runId, now) {
     const ref = db.collection(SYNC_STATE_COLLECTION).doc(LOCK_DOC);
     return db.runTransaction(async (tx) => {
@@ -116,6 +139,8 @@ function emptySummary(trigger, runId, startedAt) {
         rejected: {},
         errors: [],
         diagnostics: {
+            providerFallbacks: 0,
+            serperSkips: {},
             searchResultsReceived: 0,
             directMerchantLinks: 0,
             lookupCandidates: 0,
@@ -149,6 +174,10 @@ export async function runProductDiscoverySync({
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     retryDelayMs = 1500,
     apiKeyConfigured = isSerpApiConfigured(),
+    serperEnabled = isSerperConfigured(),
+    serperSearchFn = searchSerperShopping,
+    serperDailySearchLimit = env.serper.dailySearchLimit,
+    serperMaxSearchesPerRun = env.serper.maxSearchesPerRun,
 } = {}) {
     const runId = randomUUID();
     const summary = emptySummary(trigger, runId, now.toISOString());
@@ -180,6 +209,8 @@ export async function runProductDiscoverySync({
         const lookupQueue = [];
         summary.lookupsAttempted = 0;
         summary.lookupsResolved = 0;
+        summary.serperSearchesAttempted = 0;
+        summary.serperSearchesSucceeded = 0;
         const reserve = async (advanceCursor, cap = searchCap) => {
             if (unitsThisRun >= cap) return { ok: false, runCapReached: true };
             const reservation = await reserveSearchUnit(database, {
@@ -192,60 +223,140 @@ export async function runProductDiscoverySync({
             return reservation;
         };
 
-        while (unitsThisRun < searchCap) {
-            const reservation = await reserve(true);
+        // Serper fallback. Separate quota document, separate rotation cursor and separate per-run cap.
+        // SerpApi's quota is never charged for a Serper call, and a Serper call never uses a SerpApi lookup.
+        const serperAvailable = Boolean(serperEnabled);
+        let serperUnitsThisRun = 0;
+        let serpApiBlocked = false;
+
+        const runSerperFallback = async () => {
+            if (!serperAvailable) return null;
+            if (serperUnitsThisRun >= serperMaxSearchesPerRun) {
+                bump(summary.diagnostics.serperSkips, 'run-cap');
+                return null;
+            }
+            const reservation = await reserveSerperUnit(database, {
+                dailyLimit: serperDailySearchLimit,
+                now,
+                queryCount,
+            });
             if (!reservation.ok) {
-                if (!reservation.runCapReached) {
-                    summary.status = 'quota-exhausted';
-                    summary.quota = { date: reservation.date, used: reservation.used, dailyLimit: dailySearchLimit };
-                }
-                break;
+                bump(summary.diagnostics.serperSkips, 'daily-limit');
+                return null;
             }
-
+            serperUnitsThisRun += 1;
             const entry = queryPlan[reservation.queryIndex];
-            summary.queriesRun.push(entry.query);
-            summary.searchesAttempted += 1;
-
-            let shoppingResults = null;
-            for (let tryNumber = 1; tryNumber <= MAX_ATTEMPTS_PER_QUERY && shoppingResults === null; tryNumber += 1) {
-                if (tryNumber > 1) {
-                    const retryReservation = await reserve(false);
-                    if (!retryReservation.ok) break;
-                    summary.searchesAttempted += 1;
-                    await sleep(retryDelayMs);
-                }
-                try {
-                    const json = await searchFn(entry.query);
-                    shoppingResults = Array.isArray(json?.shopping_results) ? json.shopping_results : [];
-                    summary.searchesSucceeded += 1;
-                } catch (err) {
-                    const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
-                    summary.errors.push({ query: entry.query, kind, message: scrubSecrets(err.message) });
-                    console.warn(JSON.stringify({ event: 'product_sync_search_failed', runId, query: entry.query, kind }));
-                    if (!(err instanceof SerpApiError && err.retryable)) break;
-                }
+            summary.serperSearchesAttempted += 1;
+            summary.diagnostics.providerFallbacks += 1;
+            summary.queriesRun.push(`serper:${entry.query}`);
+            try {
+                const json = await serperSearchFn(entry.query);
+                summary.serperSearchesSucceeded += 1;
+                return { entry, items: Array.isArray(json?.shopping) ? json.shopping : [] };
+            } catch (err) {
+                const kind = err?.kind || 'unexpected';
+                summary.errors.push({ query: entry.query, kind: `serper-${kind}`, message: scrubSecrets(err?.message) });
+                console.warn(JSON.stringify({ event: 'product_sync_serper_failed', runId, kind }));
+                return null;
             }
+        };
 
-            if (shoppingResults) {
-                summary.rawResultsSeen += shoppingResults.length;
-                summary.diagnostics.searchResultsReceived += shoppingResults.length;
-                for (const item of shoppingResults) {
-                    const outcome = buildDiscoveredCandidate(item, entry);
-                    if (outcome.record) {
-                        summary.diagnostics.directMerchantLinks += 1;
-                        candidates.push(outcome.record);
-                    } else {
-                        bump(summary.rejected, outcome.rejected);
-                        if (outcome.lookupCandidate) {
-                            lookupQueue.push({
-                                productId: outcome.productId,
-                                pageToken: outcome.pageToken,
-                                title: outcome.title,
-                                entry: outcome.entry,
-                            });
-                        }
+        const processItems = (items, entry, provider) => {
+            summary.rawResultsSeen += items.length;
+            summary.diagnostics.searchResultsReceived += items.length;
+            for (const rawItem of items) {
+                const item = provider === 'serper' ? normalizeSerperShoppingItem(rawItem) : rawItem;
+                const outcome = buildDiscoveredCandidate(item, entry, { allowLookup: provider !== 'serper' });
+                if (outcome.record) {
+                    summary.diagnostics.directMerchantLinks += 1;
+                    if (provider === 'serper') outcome.record.discoveryProvider = 'serper';
+                    candidates.push(outcome.record);
+                } else {
+                    bump(summary.rejected, outcome.rejected);
+                    if (outcome.lookupCandidate) {
+                        lookupQueue.push({
+                            productId: outcome.productId,
+                            pageToken: outcome.pageToken,
+                            title: outcome.title,
+                            entry: outcome.entry,
+                        });
                     }
                 }
+            }
+        };
+
+        // Each iteration spends one SerpApi unit, or one Serper fallback unit once SerpApi is blocked.
+        // The guard guarantees termination even if a provider keeps failing.
+        const maxIterations = searchCap + serperMaxSearchesPerRun + 1;
+        for (let guard = 0; guard < maxIterations; guard += 1) {
+            if (!serpApiBlocked) {
+                if (unitsThisRun >= searchCap) break;
+
+                const reservation = await reserve(true);
+                if (!reservation.ok) {
+                    // SerpApi's daily quota is spent. Stop using SerpApi for the rest of this run.
+                    serpApiBlocked = true;
+                    summary.status = 'quota-exhausted';
+                    summary.quota = { date: reservation.date, used: reservation.used, dailyLimit: dailySearchLimit };
+                } else {
+                    const entry = queryPlan[reservation.queryIndex];
+                    summary.queriesRun.push(entry.query);
+                    summary.searchesAttempted += 1;
+
+                    let shoppingResults = null;
+                    let lastKind = null;
+                    for (let tryNumber = 1; tryNumber <= MAX_ATTEMPTS_PER_QUERY && shoppingResults === null; tryNumber += 1) {
+                        if (tryNumber > 1) {
+                            const retryReservation = await reserve(false);
+                            if (!retryReservation.ok) break;
+                            summary.searchesAttempted += 1;
+                            await sleep(retryDelayMs);
+                        }
+                        try {
+                            const json = await searchFn(entry.query);
+                            shoppingResults = Array.isArray(json?.shopping_results) ? json.shopping_results : [];
+                            summary.searchesSucceeded += 1;
+                        } catch (err) {
+                            const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
+                            lastKind = kind;
+                            summary.errors.push({ query: entry.query, kind, message: scrubSecrets(err.message) });
+                            console.warn(JSON.stringify({ event: 'product_sync_search_failed', runId, query: entry.query, kind }));
+                            if (!(err instanceof SerpApiError && err.retryable)) break;
+                        }
+                    }
+
+                    if (shoppingResults) {
+                        processItems(shoppingResults, entry, 'serpapi');
+                        continue;
+                    }
+                    // Only a genuine quota or rate-limit response (after retries) moves the run to Serper.
+                    // Authentication errors and malformed responses never do.
+                    if (isProviderQuotaError({ kind: lastKind })) {
+                        serpApiBlocked = true;
+                        summary.quota = summary.quota || { date: istDateKey(now), reason: 'rate-limited', dailyLimit: dailySearchLimit };
+                    } else {
+                        continue;
+                    }
+                }
+            }
+
+            const fallback = await runSerperFallback();
+            if (!fallback) break;
+            processItems(fallback.items, fallback.entry, 'serper');
+        }
+
+        // SerpApi is blocked for this run (daily quota or rate limit). The run is covered only when a Serper
+        // search succeeded; otherwise it must not look completed. Other errors still make it partial below.
+        if (serpApiBlocked) {
+            if (summary.serperSearchesSucceeded > 0) {
+                // The SerpApi quota or rate-limit responses that caused the fallback are covered by Serper:
+                // count them in diagnostics instead of treating them as run errors.
+                const covered = summary.errors.filter((e) => e.kind === 'rate_limited' || e.kind === 'quota_exhausted');
+                summary.errors = summary.errors.filter((e) => !covered.includes(e));
+                summary.diagnostics.coveredQuotaErrors = covered.length;
+                if (summary.status === 'quota-exhausted') summary.status = 'completed';
+            } else {
+                summary.status = 'quota-exhausted';
             }
         }
 
@@ -397,10 +508,14 @@ function summaryForLog(summary) {
 
 export async function getSyncStatus(db = getDb()) {
     const quota = await db.collection(SYNC_STATE_COLLECTION).doc(QUOTA_DOC).get();
+    const serperQuota = await db.collection(SYNC_STATE_COLLECTION).doc(SERPER_QUOTA_DOC).get();
     const last = await db.collection(SYNC_STATE_COLLECTION).doc('last-run').get();
     const today = istDateKey(new Date());
     const data = quota.exists ? quota.data() : {};
+    const serperData = serperQuota.exists ? serperQuota.data() : {};
+    // Usage from an earlier India day is reported as zero; the rotation cursor carries over.
     const used = data.date === today ? Number(data.searchesUsed || 0) : 0;
+    const serperUsed = serperData.date === today ? Number(serperData.searchesUsed || 0) : 0;
     return {
         serpApiConfigured: isSerpApiConfigured(),
         date: today,
@@ -409,6 +524,11 @@ export async function getSyncStatus(db = getDb()) {
         remainingToday: Math.max(0, env.serpApi.dailySearchLimit - used),
         nextRotationIndex: Number(data.cursor || 0),
         planSize: DISCOVERY_QUERY_PLAN.length,
+        serperConfigured: isSerperConfigured(),
+        serperSearchesUsedToday: serperUsed,
+        serperDailySearchLimit: env.serper.dailySearchLimit,
+        serperRemainingToday: Math.max(0, env.serper.dailySearchLimit - serperUsed),
+        serperNextRotationIndex: Number(serperData.cursor || 0),
         lastRun: last.exists ? last.data() : null,
     };
 }
