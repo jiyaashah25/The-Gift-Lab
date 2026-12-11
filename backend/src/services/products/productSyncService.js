@@ -14,7 +14,9 @@ export const SYNC_STATE_COLLECTION = 'productSyncState';
 export const QUOTA_DOC = 'serpapi-quota';
 export const LOCK_DOC = 'sync-lock';
 export const SERPER_QUOTA_DOC = 'serper-quota';
-const LOCK_TTL_MS = 20 * 60 * 1000;
+export const LOCK_TTL_MS = 20 * 60 * 1000;
+// The lease is renewed well inside its TTL, so several renewals could fail before the lease would lapse.
+export const LEASE_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS_PER_QUERY = 2;
 
 // Process-level guard so overlapping calls inside one instance never start a second run.
@@ -116,6 +118,109 @@ async function releaseLease(db, runId) {
     });
 }
 
+/**
+ * Extends the lock lease by LOCK_TTL_MS, but only when this run still owns a live lease.
+ * Everything happens inside one transaction, so a lease that another run has replaced is never extended.
+ * `nowMs` is the lease clock (epoch milliseconds), deliberately separate from the sync's quota `now`.
+ * Resolves to { ok: true, expiresAt, expiresAtMs } or { ok: false, reason } where reason is one of
+ * 'missing', 'owner-mismatch', 'invalid-expiry' or 'expired'. Firestore errors are not swallowed: they reject.
+ */
+export async function renewLease(db, runId, nowMs = Date.now()) {
+    const ref = db.collection(SYNC_STATE_COLLECTION).doc(LOCK_DOC);
+    return db.runTransaction(async (tx) => {
+        const snapshot = await tx.get(ref);
+        if (!snapshot.exists) return { ok: false, reason: 'missing' };
+        const current = snapshot.data();
+        if (!current || current.runId !== runId) return { ok: false, reason: 'owner-mismatch' };
+        const currentExpiryMs = Date.parse(current.expiresAt);
+        if (!Number.isFinite(currentExpiryMs)) return { ok: false, reason: 'invalid-expiry' };
+        // Same rule as acquireLease: a lease is live only while expiresAt is strictly in the future.
+        if (currentExpiryMs <= nowMs) return { ok: false, reason: 'expired' };
+        const expiresAtMs = nowMs + LOCK_TTL_MS;
+        const expiresAt = new Date(expiresAtMs).toISOString();
+        tx.set(ref, { ...current, expiresAt, renewedAt: new Date(nowMs).toISOString() });
+        return { ok: true, expiresAt, expiresAtMs };
+    });
+}
+
+/** Thrown at a checkpoint when this run can no longer prove it owns the Firestore lease. */
+export class LeaseLostError extends Error {
+    constructor(reason, detail) {
+        super(`Product sync lease lost (${reason})${detail ? `: ${detail}` : ''}.`);
+        this.name = 'LeaseLostError';
+        this.reason = reason;
+    }
+}
+
+/**
+ * Keeps the lease alive while a run is working and answers "do I still own it?" without a Firestore read.
+ * - One renewal transaction at a time: a tick that fires while one is in flight is skipped.
+ * - Any failed renewal (lost ownership, expiry, or a Firestore error) marks the lease lost for good.
+ * - The run is also treated as lost when the last confirmed expiry has passed, because ownership
+ *   can no longer be confirmed (for example the event loop was blocked and ticks were missed).
+ * - stop() clears the timer and waits for any in-flight renewal, so release never races a renewal.
+ */
+function startLeaseHeartbeat({ database, runId, leaseClock, intervalMs, timers, initialExpiresAtMs }) {
+    const state = {
+        lost: false,
+        lostReason: null,
+        lostDetail: null,
+        stopped: false,
+        inFlight: null,
+        expiresAtMs: initialExpiresAtMs,
+        renewals: 0,
+    };
+
+    const markLost = (reason, detail) => {
+        if (state.lost) return;
+        state.lost = true;
+        state.lostReason = reason;
+        state.lostDetail = detail || null;
+        console.error(JSON.stringify({ event: 'product_sync_lease_lost', runId, reason }));
+    };
+
+    const renewOnce = async () => {
+        const startedMs = leaseClock();
+        try {
+            const result = await renewLease(database, runId, startedMs);
+            if (result.ok) {
+                state.expiresAtMs = result.expiresAtMs;
+                state.renewals += 1;
+            } else {
+                markLost(result.reason);
+            }
+        } catch (err) {
+            markLost('renewal-error', scrubSecrets(err?.message || 'lease renewal failed'));
+        }
+    };
+
+    const tick = () => {
+        if (state.stopped || state.lost || state.inFlight) return;
+        // renewOnce never rejects, so the stored promise is always safe to await.
+        state.inFlight = renewOnce().finally(() => { state.inFlight = null; });
+    };
+
+    const handle = timers.setInterval(tick, intervalMs);
+    // A pending heartbeat must never keep the Node process alive by itself.
+    if (handle && typeof handle.unref === 'function') handle.unref();
+
+    return {
+        state,
+        /** Throws LeaseLostError unless this run can still prove it owns a live lease. */
+        assertOwned() {
+            if (!state.lost && leaseClock() >= state.expiresAtMs) {
+                markLost('expired', 'the last confirmed lease expiry has passed');
+            }
+            if (state.lost) throw new LeaseLostError(state.lostReason, state.lostDetail);
+        },
+        async stop() {
+            state.stopped = true;
+            timers.clearInterval(handle);
+            if (state.inFlight) await state.inFlight;
+        },
+    };
+}
+
 function emptySummary(trigger, runId, startedAt) {
     return {
         runId,
@@ -178,6 +283,10 @@ export async function runProductDiscoverySync({
     serperSearchFn = searchSerperShopping,
     serperDailySearchLimit = env.serper.dailySearchLimit,
     serperMaxSearchesPerRun = env.serper.maxSearchesPerRun,
+    // Lease timing is separate from `now` (which only drives quota dates). Injectable so tests never wait.
+    leaseClock = () => Date.now(),
+    heartbeatIntervalMs = LEASE_HEARTBEAT_INTERVAL_MS,
+    heartbeatTimers = { setInterval: (...args) => setInterval(...args), clearInterval: (...args) => clearInterval(...args) },
 } = {}) {
     const runId = randomUUID();
     const summary = emptySummary(trigger, runId, now.toISOString());
@@ -192,12 +301,30 @@ export async function runProductDiscoverySync({
     activeRunInProcess = true;
     let database = null;
     let leaseHeld = false;
+    let heartbeat = null;
+    // Safe no-op until the lease is held, so every checkpoint below can call it unconditionally.
+    let assertLeaseOwned = () => { };
     try {
         database = db || getDb();
-        leaseHeld = await acquireLease(database, runId, now);
+        // Read the lease clock before acquiring and persist that same instant, so Firestore's acquiredAt/expiresAt
+        // and the heartbeat's local expiry share one clock. `now` is only the quota date and is not used for the lease.
+        const acquireStartedMs = leaseClock();
+        leaseHeld = await acquireLease(database, runId, new Date(acquireStartedMs));
         if (!leaseHeld) {
             return { ...summary, status: 'busy', reason: 'Another product sync holds the lock.', finishedAt: new Date().toISOString() };
         }
+        const safeInterval = Number.isFinite(heartbeatIntervalMs) && heartbeatIntervalMs > 0 && heartbeatIntervalMs < LOCK_TTL_MS
+            ? heartbeatIntervalMs
+            : LEASE_HEARTBEAT_INTERVAL_MS;
+        heartbeat = startLeaseHeartbeat({
+            database,
+            runId,
+            leaseClock,
+            intervalMs: safeInterval,
+            timers: heartbeatTimers,
+            initialExpiresAtMs: acquireStartedMs + LOCK_TTL_MS,
+        });
+        assertLeaseOwned = () => heartbeat.assertOwned();
 
         const candidates = [];
         const queryCount = queryPlan.length;
@@ -213,6 +340,7 @@ export async function runProductDiscoverySync({
         summary.serperSearchesSucceeded = 0;
         const reserve = async (advanceCursor, cap = searchCap) => {
             if (unitsThisRun >= cap) return { ok: false, runCapReached: true };
+            assertLeaseOwned(); // never spend SerpApi quota after the lease is lost
             const reservation = await reserveSearchUnit(database, {
                 dailyLimit: dailySearchLimit,
                 now,
@@ -235,6 +363,7 @@ export async function runProductDiscoverySync({
                 bump(summary.diagnostics.serperSkips, 'run-cap');
                 return null;
             }
+            assertLeaseOwned(); // never spend Serper quota after the lease is lost
             const reservation = await reserveSerperUnit(database, {
                 dailyLimit: serperDailySearchLimit,
                 now,
@@ -249,11 +378,15 @@ export async function runProductDiscoverySync({
             summary.serperSearchesAttempted += 1;
             summary.diagnostics.providerFallbacks += 1;
             summary.queriesRun.push(`serper:${entry.query}`);
+            assertLeaseOwned(); // before the Serper request (the reservation above was async)
             try {
                 const json = await serperSearchFn(entry.query);
+                assertLeaseOwned(); // right after the request, before any result is used
                 summary.serperSearchesSucceeded += 1;
                 return { entry, items: Array.isArray(json?.shopping) ? json.shopping : [] };
             } catch (err) {
+                if (err instanceof LeaseLostError) throw err;
+                assertLeaseOwned(); // a failed request still must not lead to further work after a lost lease
                 const kind = err?.kind || 'unexpected';
                 summary.errors.push({ query: entry.query, kind: `serper-${kind}`, message: scrubSecrets(err?.message) });
                 console.warn(JSON.stringify({ event: 'product_sync_serper_failed', runId, kind }));
@@ -312,11 +445,15 @@ export async function runProductDiscoverySync({
                             summary.searchesAttempted += 1;
                             await sleep(retryDelayMs);
                         }
+                        assertLeaseOwned(); // before the SerpApi request (reservation and retry delay are async)
                         try {
                             const json = await searchFn(entry.query);
+                            assertLeaseOwned(); // right after the request, before any result is used
                             shoppingResults = Array.isArray(json?.shopping_results) ? json.shopping_results : [];
                             summary.searchesSucceeded += 1;
                         } catch (err) {
+                            if (err instanceof LeaseLostError) throw err;
+                            assertLeaseOwned(); // a failed request still must not lead to further work after a lost lease
                             const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
                             lastKind = kind;
                             summary.errors.push({ query: entry.query, kind, message: scrubSecrets(err.message) });
@@ -368,9 +505,11 @@ export async function runProductDiscoverySync({
             if (!reservation.ok) break;
             summary.lookupsAttempted += 1;
             summary.searchesAttempted += 1;
+            assertLeaseOwned(); // before the product-detail lookup (the reservation above was async)
             try {
                 const identifier = candidate.pageToken ? { pageToken: candidate.pageToken } : { productId: candidate.productId };
                 const json = await searchOffersFn(identifier);
+                assertLeaseOwned(); // right after the lookup, before its result is used
                 const stores = extractStores(json);
                 summary.diagnostics.storesSeen += stores.length;
                 const outcome = selectApprovedOffer(stores, candidate);
@@ -384,12 +523,15 @@ export async function runProductDiscoverySync({
                     bump(summary.rejected, `lookup-${outcome.rejected}`);
                 }
             } catch (err) {
+                if (err instanceof LeaseLostError) throw err;
+                assertLeaseOwned(); // a failed lookup still must not lead to further work after a lost lease
                 const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
                 summary.errors.push({ query: candidate.entry.query, kind: `lookup-${kind}`, message: scrubSecrets(err.message) });
                 console.warn(JSON.stringify({ event: 'product_sync_lookup_failed', runId, kind }));
             }
         }
 
+        assertLeaseOwned(); // searching and lookups are done: confirm ownership before any processing
         const existingRecords = readExistingRecords
             ? await readExistingRecords()
             : await readStoredGiftRecords(database);
@@ -456,6 +598,8 @@ export async function runProductDiscoverySync({
 
         // Counts are recorded only for writes whose batch actually committed. A failed batch is a persistence failure.
         for (const chunk of chunkCatalogueRecords(writes, FIRESTORE_WRITE_BATCH_SIZE)) {
+            // Outside the try on purpose: a lost lease must abort the run, not be counted as a persistence failure.
+            assertLeaseOwned();
             try {
                 const batch = database.batch();
                 for (const write of chunk) {
@@ -474,18 +618,32 @@ export async function runProductDiscoverySync({
         summary.finishedAt = new Date().toISOString();
         // Any API failure or persistence failure makes the run partial, never a silent success.
         if (summary.status === 'completed' && summary.errors.length > 0) summary.status = 'partial';
+        assertLeaseOwned(); // a run that lost its lease must not write the shared last-run status
         console.info(JSON.stringify({ event: 'product_sync_completed', ...summaryForLog(summary) }));
         await database.collection(SYNC_STATE_COLLECTION).doc('last-run').set(summary, { merge: false });
         return summary;
     } catch (err) {
         const message = scrubSecrets(err?.message || 'Product sync failed.');
         console.error(JSON.stringify({ event: 'product_sync_failed', runId, message }));
+        if (err instanceof LeaseLostError) {
+            // Reported as 'failed' so the existing controller and scheduler treat it as a non-success.
+            summary.errors.push({ query: 'lease-heartbeat', kind: 'lease-lost', message });
+            return { ...summary, status: 'failed', leaseLost: true, reason: message, finishedAt: new Date().toISOString() };
+        }
         return { ...summary, status: 'failed', reason: message, finishedAt: new Date().toISOString() };
     } finally {
-        if (leaseHeld && database) {
-            await releaseLease(database, runId).catch(() => { });
+        try {
+            // Stop renewing and wait for any in-flight renewal first, so it can never land after the release.
+            if (heartbeat) await heartbeat.stop();
+        } finally {
+            try {
+                if (leaseHeld && database) {
+                    await releaseLease(database, runId).catch(() => { });
+                }
+            } finally {
+                activeRunInProcess = false;
+            }
         }
-        activeRunInProcess = false;
     }
 }
 
