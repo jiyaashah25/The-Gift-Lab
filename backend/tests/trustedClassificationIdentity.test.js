@@ -242,6 +242,9 @@ test('Only reviewed products carry romantic classification in the trusted map', 
     RING_ID,
     SILVER_ID,
     'curated-june-shop-couples-anniversary-photo-book',
+    'curated-durex-turn-on-couples-card-game',
+    'curated-durex-lights-off-eye-mask',
+    'curated-durex-positions-of-play-card-game',
   ].sort());
 });
 

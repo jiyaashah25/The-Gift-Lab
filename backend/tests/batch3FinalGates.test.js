@@ -409,11 +409,22 @@ test('intimate: a trusted intimate product still passes when identity and source
   });
 });
 
-test('intimate: the catalogue contains no intimate classification', () => {
+test('intimate: only the reviewed adult couples products carry an intimate classification', () => {
+  const reviewedIntimateIds = [
+    'curated-durex-lights-off-eye-mask',
+    'curated-durex-positions-of-play-card-game',
+    'curated-durex-turn-on-couples-card-game',
+  ];
   for (const p of CURATED_CATALOGUE) {
-    assert.equal(isTrustedIntimate(p), false, p.id);
+    assert.equal(isTrustedIntimate(p), reviewedIntimateIds.includes(p.id), p.id);
   }
-  assert.equal([...TRUSTED_GIFT_CLASSIFICATIONS.values()].some((e) => e.isIntimate === true), false);
+  assert.deepEqual(
+    [...TRUSTED_GIFT_CLASSIFICATIONS.values()]
+      .filter((e) => e.isIntimate === true)
+      .map((e) => e.id)
+      .sort(),
+    reviewedIntimateIds
+  );
 });
 
 test('regression: every catalogue product with reviewed romantic evidence is romantic and not intimate', () => {

@@ -211,6 +211,11 @@ interface SavedQuizProgress {
                                 Enter a whole age between 1 and 120, or leave blank.
                               </p>
                             }
+                            @if (showAdultPicksHint()) {
+                              <p class="mt-1 text-xs text-[#795747]">
+                                Add an exact age of 21 or over to include adult couples' gifts. They are never shown without it.
+                              </p>
+                            }
                           </div>
                         </div>
 
@@ -916,12 +921,12 @@ export class GiftQuizComponent implements OnInit {
     min: number;
     max: number;
   }> = [
-    { value: 'kids', label: 'Kids', range: '3–12 yrs', min: 1, max: 12 },
-    { value: 'teens', label: 'Teens', range: '13–19 yrs', min: 13, max: 19 },
-    { value: 'young_adults', label: 'Young Adult', range: '20–30 yrs', min: 20, max: 30 },
-    { value: 'adults', label: 'Adult', range: '31–59 yrs', min: 31, max: 59 },
-    { value: 'seniors', label: 'Senior', range: '60+ yrs', min: 60, max: 120 },
-  ];
+      { value: 'kids', label: 'Kids', range: '3–12 yrs', min: 1, max: 12 },
+      { value: 'teens', label: 'Teens', range: '13–19 yrs', min: 13, max: 19 },
+      { value: 'young_adults', label: 'Young Adult', range: '20–30 yrs', min: 20, max: 30 },
+      { value: 'adults', label: 'Adult', range: '31–59 yrs', min: 31, max: 59 },
+      { value: 'seniors', label: 'Senior', range: '60+ yrs', min: 60, max: 120 },
+    ];
 
   readonly genderOptions: RecipientGender[] = ['Male', 'Female', 'Other'];
 
@@ -1277,6 +1282,18 @@ export class GiftQuizComponent implements OnInit {
   });
 
   readonly briefGender = computed(() => this.formValues().gender || 'Not specified');
+
+  // Adult couples' gifts need an exact age of 21+ and one of these four relationships.
+  // The backend enforces this; the hint only explains why the optional age matters.
+  readonly showAdultPicksHint = computed(() => {
+    const relationship = this.formValues().relationship;
+    return (
+      relationship === 'Boyfriend' ||
+      relationship === 'Girlfriend' ||
+      relationship === 'Husband' ||
+      relationship === 'Wife'
+    );
+  });
 
   readonly briefInterests = computed(() => this.formatBriefList(this.selectedInterests()));
 

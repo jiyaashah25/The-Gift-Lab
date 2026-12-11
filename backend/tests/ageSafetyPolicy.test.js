@@ -225,6 +225,9 @@ test('curated catalogue: only evidenced minimum ages remain', () => {
     assert.deepEqual(
         withMin.map((p) => [p.id, p.minAge]).sort(),
         [
+            ['curated-durex-lights-off-eye-mask', 21],
+            ['curated-durex-positions-of-play-card-game', 21],
+            ['curated-durex-turn-on-couples-card-game', 21],
             ['curated-lego-orchid', 18],
             ['curated-monopoly-india', 8],
             ['shopify-crossword-9728794427609', 14],

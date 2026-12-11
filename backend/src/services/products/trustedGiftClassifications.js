@@ -111,6 +111,24 @@ const REVIEWED_COUPLE_PHOTO_BOOK = {
   productUrl: 'https://thejuneshop.com/products/couples-anniversary-photo-book',
 };
 
+const REVIEWED_TURN_ON_GAME = {
+  id: 'curated-durex-turn-on-couples-card-game',
+  merchant: 'Durex India',
+  productUrl: 'https://www.durexindia.com/products/durex-turn-on-card-game',
+};
+
+const REVIEWED_LIGHTS_OFF_MASK = {
+  id: 'curated-durex-lights-off-eye-mask',
+  merchant: 'Durex India',
+  productUrl: 'https://www.durexindia.com/products/durex-lights-off-eye-mask',
+};
+
+const REVIEWED_POSITIONS_OF_PLAY = {
+  id: 'curated-durex-positions-of-play-card-game',
+  merchant: 'Durex India',
+  productUrl: 'https://www.durexindia.com/products/durex-positions-of-play-card-game',
+};
+
 export const TRUSTED_GIFT_CLASSIFICATIONS = new Map([
   [
     REVIEWED_RING.id,
@@ -144,6 +162,39 @@ export const TRUSTED_GIFT_CLASSIFICATIONS = new Map([
       basis:
         'GIVA official product page describes matching couple bands as representing how partners fit together; classified as romantic couple jewellery, not intimate.',
       reviewedAt: '2026-12-10',
+    }),
+  ],
+  [
+    REVIEWED_TURN_ON_GAME.id,
+    classificationForProduct(REVIEWED_TURN_ON_GAME, {
+      isRomantic: true,
+      isIntimate: true,
+      expectedSources: CURATED_ONLY,
+      basis:
+        'Durex India official storefront describes a 60-card couples game with Fun, Flirty and Risqué intensity levels for exploring desires with a partner; adult couples product, restricted to exact age 21+ and Boyfriend, Girlfriend, Husband or Wife.',
+      reviewedAt: '2026-12-11',
+    }),
+  ],
+  [
+    REVIEWED_LIGHTS_OFF_MASK.id,
+    classificationForProduct(REVIEWED_LIGHTS_OFF_MASK, {
+      isRomantic: true,
+      isIntimate: true,
+      expectedSources: CURATED_ONLY,
+      basis:
+        'Durex India official storefront positions this eye mask for partners exploring sensory play in the bedroom; adult couples product, restricted to exact age 21+ and Boyfriend, Girlfriend, Husband or Wife.',
+      reviewedAt: '2026-12-11',
+    }),
+  ],
+  [
+    REVIEWED_POSITIONS_OF_PLAY.id,
+    classificationForProduct(REVIEWED_POSITIONS_OF_PLAY, {
+      isRomantic: true,
+      isIntimate: true,
+      expectedSources: CURATED_ONLY,
+      basis:
+        'Durex India official storefront states the 52-position card game is intended for adults aged 21 and over; adult couples product, restricted to exact age 21+ and Boyfriend, Girlfriend, Husband or Wife.',
+      reviewedAt: '2026-12-11',
     }),
   ],
 ]);

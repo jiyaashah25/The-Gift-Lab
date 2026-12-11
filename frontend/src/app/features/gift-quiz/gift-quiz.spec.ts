@@ -290,8 +290,34 @@ describe('GiftQuizComponent', () => {
     expect(component.briefAgeGroup()).toBe('Teens');
   });
 
+  it('shows the exact-age hint only for Boyfriend, Girlfriend, Husband or Wife', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const hintText = "adult couples' gifts";
+    const rendered = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(component.showAdultPicksHint()).toBe(false);
+    expect(rendered()).not.toContain(hintText);
+
+    for (const relationship of ['Boyfriend', 'Girlfriend', 'Husband', 'Wife']) {
+      component.form.controls.relationship.setValue(relationship);
+      fixture.detectChanges();
+      expect(component.showAdultPicksHint()).toBe(true);
+      expect(rendered()).toContain(hintText);
+    }
+
+    for (const relationship of ['Partner', 'Fiancé / Fiancée', 'Friend', 'Mother', 'Other']) {
+      component.form.controls.relationship.setValue(relationship);
+      fixture.detectChanges();
+      expect(component.showAdultPicksHint()).toBe(false);
+      expect(rendered()).not.toContain(hintText);
+    }
+  });
+
   it('scrolls to the top after rendering on forward, backward, and completed-step navigation while preserving selections', () => {
-    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => { });
     const fixture = TestBed.createComponent(GiftQuizComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();

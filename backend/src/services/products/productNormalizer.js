@@ -74,6 +74,8 @@ const MERCHANT_HOST_MAP = new Map([
   ['www.gonoise.com', 'Noise'],
   ['antesports.com', 'Ant Esports'],
   ['www.antesports.com', 'Ant Esports'],
+  ['durexindia.com', 'Durex India'],
+  ['www.durexindia.com', 'Durex India'],
 ]);
 
 export const SUPPORTED_MERCHANTS = [...new Set(MERCHANT_HOST_MAP.values()), 'Curated'];
@@ -248,11 +250,11 @@ export function getProductDeduplicationKeys(product) {
 
   const gtin = optionalIdentityValue(
     product?.gtin ||
-      product?.ean ||
-      product?.upc ||
-      productIdentity.gtin ||
-      productIdentity.ean ||
-      productIdentity.upc
+    product?.ean ||
+    product?.upc ||
+    productIdentity.gtin ||
+    productIdentity.ean ||
+    productIdentity.upc
   );
   const normalizedGtin = gtin?.replace(/\D/g, '');
   if (normalizedGtin && [8, 12, 13, 14].includes(normalizedGtin.length)) {

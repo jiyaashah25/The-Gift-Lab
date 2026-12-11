@@ -1,3 +1,5 @@
+import { INTIMATE_CATALOGUE } from './intimateCatalogueData.js';
+
 /**
  * Verified Manually Curated Product Catalogue (Fallback & Firestore Seed Source)
  *
@@ -4400,5 +4402,8 @@ export const CURATED_CATALOGUE = [
     source: 'curated-catalogue',
     brand: 'FORCLAZ',
   },
+
+  // --- ADULT COUPLES (21+): shown only through the intimate eligibility gate in matchingEngine.js ---
+  ...INTIMATE_CATALOGUE,
 
 ];
