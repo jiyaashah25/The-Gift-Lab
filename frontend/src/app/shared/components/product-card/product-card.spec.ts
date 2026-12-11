@@ -128,4 +128,37 @@ describe('ProductCardComponent multi-image carousel', () => {
 
     expect(fixture.nativeElement.textContent).not.toContain('Budget-friendly alternative');
   });
+
+  it('shows a "% Match" badge for interest matches', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', buildProduct({ matchScore: 92 }));
+    fixture.detectChanges();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('92% Match');
+    expect(text).not.toContain('Closest fit');
+  });
+
+  it('labels fallback products "Closest fit" and never shows a percentage match for them', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput(
+      'product',
+      buildProduct({
+        matchScore: 47,
+        matchedInterests: [],
+        fallbackMatch: {
+          kind: 'adjacent-interest',
+          relatedInterest: 'Books and Literature',
+          adjacentCategory: 'Stationery',
+        },
+        matchExplanation: 'Not a direct Books and Literature match, but a related Stationery pick.',
+      })
+    );
+    fixture.detectChanges();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Closest fit');
+    expect(text).not.toContain('47% Match');
+    expect(text).toContain('Not a direct Books and Literature match');
+  });
 });

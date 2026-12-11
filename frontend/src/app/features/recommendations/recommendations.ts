@@ -324,6 +324,18 @@ type ViewMode = 'grouped' | 'all';
             </div>
           </div>
 
+          <!-- Transparent notice when no selected interest matched and closest alternatives are shown -->
+          @if (fallbackNote(); as note) {
+            <div
+              role="status"
+              data-testid="fallback-notice"
+              class="mt-8 border border-[#B99B83]/60 bg-[#E9DCCE]/45 p-4 text-sm leading-relaxed text-[#35251F]"
+            >
+              <span class="font-medium">No exact interest matches.</span>
+              {{ note }}
+            </div>
+          }
+
           <!-- Product Results -->
           @if (result()!.recommendations.length === 0) {
             <div class="mt-8 border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
@@ -441,6 +453,12 @@ export class RecommendationsComponent implements OnInit {
       return 'Live Merchant & Storefront APIs';
     }
     return 'Verified Multi-Store Curated Catalogue';
+  });
+
+  readonly fallbackNote = computed<string | null>(() => {
+    const groups = this.result()?.groupedRecommendations || [];
+    const fallbackGroup = groups.find((group) => group.kind === 'fallback' && group.items.length > 0);
+    return fallbackGroup?.note ?? null;
   });
 
   readonly availableMerchants = computed(() => {

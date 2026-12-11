@@ -148,6 +148,16 @@ export interface RecommendedProduct {
   matchExplanation: string;
   matchedInterests?: string[];
   primaryInterest?: string;
+  /** Present only on fallback products, which do not match any selected interest. */
+  fallbackMatch?: FallbackMatch;
+}
+
+export interface FallbackMatch {
+  kind: 'adjacent-interest' | 'occasion-relationship';
+  /** The selected interest this product is related to (adjacent-interest only). */
+  relatedInterest?: string;
+  /** The related category the product genuinely belongs to (adjacent-interest only). */
+  adjacentCategory?: string;
 }
 
 export interface InterestRecommendationGroup {
@@ -155,6 +165,10 @@ export interface InterestRecommendationGroup {
   items: RecommendedProduct[];
   count: number;
   emptyReason: string | null;
+  /** 'fallback' marks closest-alternative products shown when no selected interest matched. */
+  kind?: 'fallback';
+  /** Plain-language explanation shown to the user for a fallback group. */
+  note?: string | null;
 }
 
 export interface RecommendationMeta {
@@ -318,4 +332,3 @@ export interface DigitalGiftCard {
   disclaimer: string;
   createdAt: string;
 }
-

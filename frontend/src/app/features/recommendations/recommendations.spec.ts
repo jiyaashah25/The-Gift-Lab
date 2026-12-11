@@ -393,4 +393,152 @@ describe('RecommendationsComponent', () => {
     fixture.detectChanges();
     expect(component.filteredProducts().map((p) => p.id)).toEqual(['p2', 'p1']);
   });
+
+  describe('interest fallback', () => {
+    function fallbackProduct(): RecommendedProduct {
+      return {
+        id: 'fb-1',
+        title: 'Anniversary Journal',
+        description: 'A hardbound journal.',
+        imageUrl: '/assets/gifts/books.svg',
+        imageType: 'category-illustration',
+        price: 899,
+        priceStatus: 'verified',
+        currency: 'INR',
+        merchant: 'Amazon',
+        productUrl: 'https://www.amazon.in/dp/B000GAYQJ0',
+        category: 'Stationery',
+        interests: ['Stationery'],
+        personalityTags: ['Romantic'],
+        occasionTags: ['Anniversary'],
+        availability: 'in_stock',
+        lastVerifiedAt: null,
+        matchedInterests: [],
+        primaryInterest: 'Stationery',
+        matchScore: 47,
+        scoreBreakdown: { interest: 0, personality: 80, context: 90, budget: 85 },
+        matchExplanation: 'Not a direct Books and Literature match, but a related Stationery pick.',
+        source: 'curated',
+        fallbackMatch: {
+          kind: 'adjacent-interest',
+          relatedInterest: 'Books and Literature',
+          adjacentCategory: 'Stationery',
+        },
+      };
+    }
+
+    function resultWith(
+      groups: RecommendationResult['groupedRecommendations'],
+      recommendations: RecommendedProduct[]
+    ): RecommendationResult {
+      return {
+        searchId: 'fb-search',
+        preferences: {
+          age: 19,
+          ageGroup: 'teens',
+          relationship: 'Boyfriend',
+          interests: ['Books and Literature'],
+          personality: ['Romantic'],
+          occasion: 'Anniversary',
+          minBudget: 100,
+          maxBudget: 8000,
+        },
+        intelligence: {
+          categories: ['Books and Literature'],
+          productTypes: [],
+          keywords: [],
+          considerations: [],
+          reasoning: 'Test reasoning.',
+        },
+        recommendations,
+        groupedRecommendations: groups,
+        meta: {
+          aiStatus: { provider: 'rules-fallback', model: null, usedFallback: true, reason: null },
+          discoveryMeta: {
+            providers: [],
+            curatedFallbackUsed: true,
+            curatedSource: 'curated-local-verified',
+            totalCandidateCount: 1,
+          },
+          totalMatches: recommendations.length,
+        },
+      };
+    }
+
+    it('explains plainly that nothing matched the selected interests when closest alternatives are shown', () => {
+      const state = TestBed.inject(GiftStateService);
+      const product = fallbackProduct();
+      state.setResult(
+        resultWith(
+          [
+            {
+              interest: 'Closest verified alternatives',
+              kind: 'fallback',
+              count: 1,
+              emptyReason: null,
+              note: 'No verified products matched "Books and Literature" within ₹100–₹8,000 for this recipient. They are not direct matches for your selected interests.',
+              items: [product],
+            },
+          ],
+          [product]
+        )
+      );
+
+      const fixture = TestBed.createComponent(RecommendationsComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const notice = el.querySelector('[data-testid="fallback-notice"]');
+
+      expect(notice).not.toBeNull();
+      expect(notice!.textContent).toContain('No exact interest matches');
+      expect(notice!.textContent).toContain('not direct matches for your selected interests');
+      expect(el.textContent).toContain('Closest verified alternatives');
+      expect(el.textContent).toContain('Anniversary Journal');
+      expect(el.textContent).toContain('Closest fit');
+      expect(el.textContent).not.toContain('47% Match');
+      expect(el.textContent).not.toContain('No verified products matched those strict interest');
+    });
+
+    it('shows no fallback notice for ordinary interest matches', () => {
+      const state = TestBed.inject(GiftStateService);
+      const product = { ...fallbackProduct(), fallbackMatch: undefined, matchedInterests: ['Books and Literature'] };
+      state.setResult(
+        resultWith(
+          [{ interest: 'Books and Literature', count: 1, emptyReason: null, items: [product] }],
+          [product]
+        )
+      );
+
+      const fixture = TestBed.createComponent(RecommendationsComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect(el.querySelector('[data-testid="fallback-notice"]')).toBeNull();
+      expect(el.textContent).toContain('Anniversary Journal');
+    });
+
+    it('keeps the existing empty state when there are no products at all', () => {
+      const state = TestBed.inject(GiftStateService);
+      state.setResult(
+        resultWith(
+          [
+            {
+              interest: 'Books and Literature',
+              count: 0,
+              emptyReason: 'No verified products matched "Books and Literature" within ₹100–₹8,000.',
+              items: [],
+            },
+          ],
+          []
+        )
+      );
+
+      const fixture = TestBed.createComponent(RecommendationsComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect(el.querySelector('[data-testid="fallback-notice"]')).toBeNull();
+      expect(el.textContent).toContain('No verified products matched those strict interest');
+    });
+  });
 });

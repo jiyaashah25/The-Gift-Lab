@@ -115,7 +115,7 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
         <div
           class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#35251F]"
         >
-          {{ product().matchScore }}% Match
+          {{ product().fallbackMatch ? 'Closest fit' : product().matchScore + '% Match' }}
         </div>
 
         @if (imageBadge()) {

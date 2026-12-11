@@ -589,10 +589,30 @@ function computeBudgetScore(price, priceStatus, minBudget, maxBudget) {
   return Math.round(Math.max(45, Math.min(80, 45 + ratio * 35)));
 }
 
+// The quiz's "Teens" bucket spans 13-19, so it contains exact ages 18 and 19. Those recipients are adults.
+const ADULT_AGE = 18;
+
+/**
+ * Whether products with unknown age suitability must be withheld for this recipient.
+ * - Kids and Teens groups: yes, unknown suitability is never treated as verified.
+ * - Exception: the Teens bucket with an exact integer age of 18 or older. That recipient is an adult,
+ *   so the minors-only rule no longer applies. A group alone, a missing, decimal or malformed age,
+ *   and every exact age below 18 keep the strict behaviour.
+ * - Products with a verified minAge are still compared against the exact age either way.
+ */
+function requiresVerifiedProductAge(preferences) {
+  if (!GROUPS_REQUIRING_VERIFIED_AGE.has(preferences.ageGroup)) return false;
+  const isExactAdult =
+    preferences.ageGroup === 'teens' &&
+    Number.isInteger(preferences.age) &&
+    preferences.age >= ADULT_AGE;
+  return !isExactAdult;
+}
+
 /**
  * Age-safety gate.
  * - Verified minAge must be <= the exact age when one is given, otherwise <= the youngest age in the group.
- * - Unknown minAge is excluded for Kids and Teens and allowed for other groups.
+ * - Unknown minAge is excluded for minors (Kids, and Teens unless an exact age of 18+ is given) and allowed otherwise.
  * - No maximum age is ever applied.
  */
 export function evaluateAgeSuitability(product, preferences) {
@@ -600,7 +620,7 @@ export function evaluateAgeSuitability(product, preferences) {
   const productMin = Number.isFinite(product.minAge) ? product.minAge : null;
 
   if (productMin === null) {
-    return { eligible: !GROUPS_REQUIRING_VERIFIED_AGE.has(group) };
+    return { eligible: !requiresVerifiedProductAge(preferences) };
   }
 
   const threshold = Number.isFinite(preferences.age)
@@ -814,6 +834,9 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
   const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
   const ageExcludedByInterest = {};
+  // Products that passed every hard gate but match none of the selected interests. Never shown unless
+  // strict matching returns nothing at all (see buildInterestFallback).
+  const fallbackCandidates = [];
 
   for (const product of products) {
     // Hard link, availability, and maximum-budget gates (never bypassed by score bonuses)
@@ -868,15 +891,18 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     // In romantic mode, trusted romantic products may be recommended even when they do not
     // match a secondary interest. Interest matches still improve their score when present.
     // Ordinary products retain the existing strict-interest behaviour.
+    // A product with no interest match is not returned by this function. It is kept as a fallback
+    // candidate, and only if it also passes every remaining gate below.
+    let interestFallbackOnly = false;
     if (matchedInterests.length === 0) {
       if (romanticMode && isTrustedRomantic(product)) {
         interestScore = 35;
       } else if (!allowBroader) {
-        continue;
+        interestFallbackOnly = true;
       } else if (aiHits > 0) {
         interestScore = Math.min(80, 50 + aiHits * 10);
       } else if (aiHasTerms) {
-        continue;
+        interestFallbackOnly = true;
       }
     }
 
@@ -899,6 +925,15 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       preferences.minBudget,
       preferences.maxBudget
     );
+
+    if (interestFallbackOnly) {
+      // Intimate products are never fallback candidates: without an interest match, the adult
+      // eligibility conditions (romantic intent, Valentine's Day or Experiences and Activities) are unmet.
+      if (intimateStatus === 'not-intimate') {
+        fallbackCandidates.push({ product, context, personalityScore, budgetScore });
+      }
+      continue;
+    }
 
     const rawFinal =
       0.35 * interestScore +
@@ -944,6 +979,10 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
   // Non-enumerable so array equality checks and JSON output are unchanged.
   Object.defineProperty(ranked, 'ageExcludedByInterest', {
     value: ageExcludedByInterest,
+    enumerable: false,
+  });
+  Object.defineProperty(ranked, 'fallbackCandidates', {
+    value: fallbackCandidates,
     enumerable: false,
   });
   return ranked;
@@ -1012,4 +1051,204 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
   });
 
   return groups;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Transparent fallback for the case where strict interest matching returns nothing at all.
+// ---------------------------------------------------------------------------------------------
+
+export const FALLBACK_GROUP_LABEL = 'Closest verified alternatives';
+export const FALLBACK_MAX_ITEMS = 6;
+
+/**
+ * Reviewed adjacency between the quiz's interest categories. Keys are lowercase quiz labels; values are the
+ * display labels of related categories. A product is "adjacent" only when it genuinely matches one of these
+ * related categories under the same strict rules used for selected interests.
+ */
+const ADJACENT_INTERESTS = {
+  'technology and gadgets': ['Gaming', 'Music and Instruments', 'Photography', 'Movies and Entertainment'],
+  gaming: ['Technology and Gadgets', 'Movies and Entertainment', 'Anime and Pop Culture', 'Experiences and Activities'],
+  'movies and entertainment': ['Anime and Pop Culture', 'Gaming', 'Experiences and Activities', 'Music and Instruments'],
+  'anime and pop culture': ['Movies and Entertainment', 'Gaming', 'Books and Literature', 'Art and Creativity'],
+  'cars and automobiles': ['Technology and Gadgets', 'Travel and Adventure'],
+  'fashion and accessories': ['Jewellery', 'Luxury and Lifestyle', 'Beauty and Skincare', 'Personalised Gifts'],
+  'beauty and skincare': ['Makeup', 'Luxury and Lifestyle', 'Fashion and Accessories'],
+  makeup: ['Beauty and Skincare', 'Fashion and Accessories', 'Jewellery'],
+  jewellery: ['Fashion and Accessories', 'Luxury and Lifestyle', 'Personalised Gifts'],
+  'luxury and lifestyle': ['Jewellery', 'Fashion and Accessories', 'Beauty and Skincare', 'Personalised Gifts', 'Coffee and Tea'],
+  'books and literature': ['Stationery', 'Art and Creativity', 'Coffee and Tea', 'Personalised Gifts'],
+  'art and creativity': ['Stationery', 'DIY and Crafts', 'Photography', 'Books and Literature'],
+  'music and instruments': ['Technology and Gadgets', 'Movies and Entertainment'],
+  photography: ['Personalised Gifts', 'Travel and Adventure', 'Art and Creativity', 'Technology and Gadgets'],
+  stationery: ['Books and Literature', 'Art and Creativity', 'Personalised Gifts'],
+  'diy and crafts': ['Art and Creativity', 'Stationery', 'Home Decor'],
+  'personalised gifts': ['Jewellery', 'Photography', 'Stationery', 'Luxury and Lifestyle'],
+  'fitness and sports': ['Travel and Adventure', 'Technology and Gadgets', 'Experiences and Activities'],
+  'travel and adventure': ['Photography', 'Fitness and Sports', 'Experiences and Activities'],
+  'food and cooking': ['Coffee and Tea', 'Luxury and Lifestyle', 'Home Decor'],
+  'coffee and tea': ['Food and Cooking', 'Luxury and Lifestyle', 'Home Decor'],
+  'home decor': ['Gardening and Nature', 'DIY and Crafts', 'Luxury and Lifestyle', 'Personalised Gifts'],
+  'gardening and nature': ['Home Decor', 'Food and Cooking'],
+  pets: ['Gardening and Nature', 'Personalised Gifts'],
+  'experiences and activities': ['Gaming', 'Travel and Adventure', 'Photography', 'Movies and Entertainment'],
+};
+
+function formatInrRange(preferences) {
+  const min = Number(preferences.minBudget ?? 0).toLocaleString('en-IN');
+  const max = Number(preferences.maxBudget ?? 0).toLocaleString('en-IN');
+  return `₹${min}–₹${max}`;
+}
+
+function findAdjacentMatch(product, preferences) {
+  const selected = new Set((preferences.interests || []).map((i) => String(i).trim().toLowerCase()));
+  for (const interest of preferences.interests || []) {
+    const related = ADJACENT_INTERESTS[String(interest).trim().toLowerCase()] || [];
+    for (const adjacent of related) {
+      // A category the user already selected would have matched strictly; never relabel it as "adjacent".
+      if (selected.has(adjacent.toLowerCase())) continue;
+      if (matchProductToSingleInterest(product, adjacent, preferences.subInterests) > 0) {
+        return { relatedInterest: interest, adjacentCategory: adjacent };
+      }
+    }
+  }
+  return null;
+}
+
+function buildFallbackExplanation(product, preferences, context, adjacent) {
+  const reasons = [];
+  if (adjacent) {
+    reasons.push(
+      `Not a direct ${adjacent.relatedInterest} match, but a related ${adjacent.adjacentCategory} pick`
+    );
+  } else {
+    reasons.push('Not matched to your selected interests');
+  }
+  if (context.matchedIntents.length > 0) {
+    reasons.push(
+      `fits your ${preferences.relationship} + ${preferences.occasion} context (matched product intent: ${context.matchedIntents.join(', ')})`
+    );
+  } else if (
+    (product.occasionTags || []).some(
+      (tag) => String(tag).toLowerCase() === String(preferences.occasion || '').toLowerCase()
+    )
+  ) {
+    reasons.push(`tagged for ${preferences.occasion}`);
+  }
+  if (typeof product.price === 'number' && product.price <= preferences.maxBudget) {
+    reasons.push(
+      product.price >= preferences.minBudget
+        ? `fits ${formatInrRange(preferences)}`
+        : `under your ₹${preferences.maxBudget.toLocaleString('en-IN')} budget`
+    );
+  }
+  const [first, ...rest] = reasons;
+  return rest.length > 0 ? `${first}, ${rest.join(', ')}.` : `${first}.`;
+}
+
+/**
+ * Builds a clearly labelled fallback when strict interest matching returned no products.
+ *
+ * Only candidates that already passed every hard gate in scoreAndRankProducts are considered: merchant URL,
+ * availability, maximum budget, gender, age suitability, relationship compatibility, intimate and romantic
+ * gates, and the relationship and occasion relevance thresholds. Intimate products are never candidates.
+ *
+ * On top of that, a fallback product must be either in a category adjacent to a selected interest, or show a
+ * real occasion tag or personality match. Nothing is ever claimed to match an interest it does not match.
+ *
+ * Returns null when strict results exist or no candidate qualifies, so callers keep the existing empty state.
+ */
+export function buildInterestFallback(ranked, preferences, maxItems = FALLBACK_MAX_ITEMS) {
+  if (!Array.isArray(ranked) || ranked.length > 0) return null;
+  const candidates = ranked.fallbackCandidates || [];
+  if (candidates.length === 0) return null;
+
+  const built = [];
+  for (const { product, context, personalityScore, budgetScore } of candidates) {
+    const adjacent = findAdjacentMatch(product, preferences);
+    const hasOccasionTag = context.occasionScore >= 75;
+    if (!adjacent && !hasOccasionTag && personalityScore <= 0) continue;
+
+    // The interest component is 0: a fallback product is never scored as an interest match.
+    const rawFinal = 0.15 * personalityScore + 0.4 * context.contextScore + 0.1 * budgetScore;
+    const matchScore = Math.round(Math.max(0, Math.min(100, rawFinal)));
+
+    built.push({
+      tier: adjacent ? 0 : 1,
+      contextScore: context.contextScore,
+      item: {
+        ...product,
+        matchedInterests: [],
+        primaryInterest: product.category,
+        matchScore,
+        scoreBreakdown: {
+          interest: 0,
+          personality: personalityScore,
+          context: context.contextScore,
+          budget: budgetScore,
+        },
+        giftingIntentTags: context.productIntents,
+        matchedGiftingIntents: context.matchedIntents,
+        fallbackMatch: adjacent
+          ? {
+            kind: 'adjacent-interest',
+            relatedInterest: adjacent.relatedInterest,
+            adjacentCategory: adjacent.adjacentCategory,
+          }
+          : { kind: 'occasion-relationship' },
+        matchExplanation: buildFallbackExplanation(product, preferences, context, adjacent),
+      },
+    });
+  }
+
+  if (built.length === 0) return null;
+
+  built.sort(
+    (a, b) =>
+      a.tier - b.tier ||
+      b.item.matchScore - a.item.matchScore ||
+      b.contextScore - a.contextScore ||
+      String(a.item.id).localeCompare(String(b.item.id))
+  );
+
+  const recommendations = built.slice(0, maxItems).map(({ item }) => item);
+  const interestList = (preferences.interests || []).map((i) => `"${i}"`).join(', ');
+  const note =
+    `No verified products matched ${interestList} within ${formatInrRange(preferences)} for this recipient. ` +
+    `These are the closest verified, age-appropriate alternatives that fit your ${preferences.relationship} + ${preferences.occasion} context. ` +
+    'They are not direct matches for your selected interests.';
+
+  return {
+    recommendations,
+    groupedRecommendations: [
+      {
+        interest: FALLBACK_GROUP_LABEL,
+        kind: 'fallback',
+        items: recommendations,
+        count: recommendations.length,
+        emptyReason: null,
+        note,
+      },
+    ],
+  };
+}
+
+/**
+ * Production ranking path: strict interest matching first, and only when that returns nothing at all,
+ * the labelled fallback. Strict results are never mixed with fallback products.
+ */
+export function rankRecommendationsWithFallback(
+  products,
+  preferences,
+  aiIntelligence = { keywords: [] },
+  maxPerInterest = 6
+) {
+  const strict = scoreAndRankProducts(products, preferences, aiIntelligence);
+  const fallback = buildInterestFallback(strict, preferences);
+  return {
+    recommendations: fallback ? fallback.recommendations : strict,
+    groupedRecommendations: fallback
+      ? fallback.groupedRecommendations
+      : groupRecommendationsByInterest(strict, preferences, maxPerInterest),
+    fallbackUsed: Boolean(fallback),
+  };
 }

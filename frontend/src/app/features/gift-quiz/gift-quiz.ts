@@ -1623,7 +1623,12 @@ export class GiftQuizComponent implements OnInit {
       const result = await firstValueFrom(this.api.recommendGifts(payload));
       this.clearSavedProgress();
       this.giftState.setResult(result);
-      this.toast.success(`Found ${result.recommendations.length} personalized gift matches!`);
+      const usedFallback = (result.groupedRecommendations || []).some((g) => g.kind === 'fallback');
+      this.toast.success(
+        usedFallback
+          ? `No exact interest matches, so we found ${result.recommendations.length} closest verified alternatives.`
+          : `Found ${result.recommendations.length} personalized gift matches!`
+      );
       await this.router.navigate(
         ['/recommendations'],
         result.searchId ? { queryParams: { searchId: result.searchId } } : undefined

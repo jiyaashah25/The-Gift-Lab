@@ -4,7 +4,7 @@ import { CURATED_CATALOGUE } from '../services/products/curatedCatalogueData.js'
 import { discoverProducts } from '../services/products/productDiscoveryService.js';
 import {
   groupRecommendationsByInterest,
-  scoreAndRankProducts,
+  rankRecommendationsWithFallback,
 } from '../services/matching/matchingEngine.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 
@@ -67,8 +67,8 @@ function hydrateLegacyPreviewProduct(preview) {
 function normalizeSavedRecommendation(recommendation) {
   const scoreBreakdown =
     recommendation?.scoreBreakdown &&
-    typeof recommendation.scoreBreakdown === 'object' &&
-    !Array.isArray(recommendation.scoreBreakdown)
+      typeof recommendation.scoreBreakdown === 'object' &&
+      !Array.isArray(recommendation.scoreBreakdown)
       ? recommendation.scoreBreakdown
       : {};
 
@@ -109,16 +109,16 @@ export function buildSavedRecommendationResult(searchId, data) {
   const recommendations = (Array.isArray(data?.recommendations)
     ? data.recommendations
     : (Array.isArray(data?.recommendationsPreview) ? data.recommendationsPreview : []).map((item) =>
-        hydrateLegacyPreviewProduct(item)
-      )
+      hydrateLegacyPreviewProduct(item)
+    )
   ).map(normalizeSavedRecommendation);
 
   const groupedRecommendations =
     Array.isArray(data?.groupedRecommendations) && data.groupedRecommendations.length > 0
       ? data.groupedRecommendations.map((group) => ({
-          ...group,
-          items: Array.isArray(group?.items) ? group.items.map(normalizeSavedRecommendation) : [],
-        }))
+        ...group,
+        items: Array.isArray(group?.items) ? group.items.map(normalizeSavedRecommendation) : [],
+      }))
       : groupRecommendationsByInterest(recommendations, preferences, 6);
 
   const discoveryMeta = data?.discoveryMeta || {
@@ -160,9 +160,15 @@ export async function recommendGifts(req, res) {
   // 2. Discover real verified products via per-interest adapters + verified Firestore fallback
   const { products, discoveryMeta } = await discoverProducts(intelligence, preferences);
 
-  // 3. Score, strictly filter by selected interests, and group up to 6 per selected interest
-  const recommendations = scoreAndRankProducts(products, preferences, intelligence);
-  const groupedRecommendations = groupRecommendationsByInterest(recommendations, preferences, 6);
+  // 3. Score, strictly filter by selected interests, and group up to 6 per selected interest.
+  //    Only when strict matching returns nothing at all, fall back to clearly labelled verified alternatives
+  //    that passed every other gate (age, relationship, occasion, budget, availability, merchant).
+  const { recommendations, groupedRecommendations } = rankRecommendationsWithFallback(
+    products,
+    preferences,
+    intelligence,
+    6
+  );
 
   // 4. Persist search history and full generated recommendations in Firestore for authenticated user
   let searchId = null;
