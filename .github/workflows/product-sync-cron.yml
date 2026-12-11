@@ -6,6 +6,13 @@ on:
     - cron: '0 4 * * *'
   workflow_dispatch:
 
+# The job only needs to read this repository (to fetch the trigger script).
+permissions:
+  contents: read
+
+# At most one product sync runs at a time, across scheduled and manual runs (and any branch).
+# cancel-in-progress is false so a run that is already syncing is never cancelled mid-sync. GitHub keeps
+# at most one waiting run per group: a newer waiting run replaces an older waiting one, so runs never pile up.
 concurrency:
   group: product-discovery-sync
   cancel-in-progress: false
@@ -13,58 +20,21 @@ concurrency:
 jobs:
   sync-products:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The script stops starting new work after 10 minutes (warm-up, request, retries all included) and
+    # prints a clear result; this limit is only the safety net around checkout and Node startup.
+    timeout-minutes: 15
     steps:
-      - name: Verify Required Secrets
+      - name: Check out trigger script only
+        # Pinned to the commit of actions/checkout v7.0.1.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      # Secrets are exposed to this single step only, as environment variables (never argv or URLs).
+      # The script verifies they are set, logs the outcome, and never prints their values.
+      - name: Wake backend and trigger product sync
         env:
           BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
           PRODUCT_SYNC_SECRET: ${{ secrets.PRODUCT_SYNC_SECRET }}
-        run: |
-          if [ -z "$BACKEND_API_URL" ]; then
-            echo "ERROR: GitHub Actions secret BACKEND_API_URL is not configured."
-            exit 1
-          fi
-          if [ -z "$PRODUCT_SYNC_SECRET" ]; then
-            echo "ERROR: GitHub Actions secret PRODUCT_SYNC_SECRET is not configured."
-            exit 1
-          fi
-
-      - name: Wake Backend and Trigger Product Sync
-        env:
-          BACKEND_API_URL: ${{ secrets.BACKEND_API_URL }}
-          PRODUCT_SYNC_SECRET: ${{ secrets.PRODUCT_SYNC_SECRET }}
-        run: |
-          BASE_URL="${BACKEND_API_URL%/}"
-          BASE_URL="${BASE_URL%/api}"
-
-          # Render free services may be asleep; warm up first.
-          curl --silent --show-error --retry 4 --retry-delay 15 --max-time 60 \
-            "${BASE_URL}/api/health" > /dev/null || true
-
-          RESPONSE_WITH_STATUS=$(curl --silent --show-error --retry 2 --retry-delay 15 --max-time 120 \
-            -w "\nHTTP_STATUS:%{http_code}" \
-            -X POST "${BASE_URL}/api/product-sync/run" \
-            -H "x-product-sync-secret: ${PRODUCT_SYNC_SECRET}" \
-            -H "x-sync-trigger: scheduled" \
-            -H "Content-Type: application/json")
-
-          HTTP_STATUS=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed -n 's/^HTTP_STATUS://p')
-          BODY=$(printf '%s\n' "$RESPONSE_WITH_STATUS" | sed '/^HTTP_STATUS:/d')
-
-          echo "HTTP Status: ${HTTP_STATUS}"
-          echo "Sync Summary: ${BODY}"
-
-          # 409 = another run holds the lock; 429 = daily search limit already used. Both are expected, not failures.
-          if [ "$HTTP_STATUS" = "409" ] || [ "$HTTP_STATUS" = "429" ]; then
-            echo "Sync skipped (HTTP ${HTTP_STATUS}); no action needed."
-            exit 0
-          fi
-          if [ -z "$HTTP_STATUS" ] || [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
-            echo "ERROR: Product sync failed with HTTP ${HTTP_STATUS}"
-            exit 1
-          fi
-          # A 2xx with status "partial" means some searches or lookups failed. Flag it in the run summary.
-          SYNC_STATUS=$(printf '%s' "$BODY" | jq -r '.data.status // empty' 2>/dev/null || true)
-          if [ "$SYNC_STATUS" = "partial" ]; then
-            echo "::warning::Product sync finished as partial: some searches or lookups failed. See the Sync Summary above."
-          fi
+        run: node .github/scripts/trigger-product-sync.mjs
