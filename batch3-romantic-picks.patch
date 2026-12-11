@@ -1,0 +1,110 @@
+diff --git a/backend/src/services/gemini/geminiService.js b/backend/src/services/gemini/geminiService.js
+index 3b7daed..34fdfc1 100644
+--- a/backend/src/services/gemini/geminiService.js
++++ b/backend/src/services/gemini/geminiService.js
+@@ -5,6 +5,7 @@ import {
+   getOccasionGiftingIntents,
+   getRelationshipGiftingIntents,
+ } from '../matching/giftingIntent.js';
++import { isRomanticMode } from '../matching/matchingEngine.js';
+ 
+ const geminiOutputSchema = z.object({
+   categories: z.array(z.string().min(1)).min(1),
+@@ -135,6 +136,7 @@ function isRomanticPartnerRelationship(relationship) {
+ }
+ 
+ function buildDeterministicFallback(preferences, reason) {
++  const romanticMode = isRomanticMode(preferences);
+   const keywordsByInterest = {};
+   const allKeywords = [];
+   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
+@@ -178,10 +180,14 @@ function buildDeterministicFallback(preferences, reason) {
+       keywords: Array.from(new Set(allKeywords)),
+       keywordsByInterest,
+       considerations: [
+-        `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
++        romanticMode
++          ? `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; trusted romantic gifts are also shown alongside them.`
++          : `Strictly prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}.`,
+         `Tailor tone for a ${preferences.gender || 'recipient'} ${preferences.relationship} with ${preferences.personality.join(', ')} traits celebrating ${preferences.occasion}.`,
+       ],
+-      reasoning: `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
++      reasoning: romanticMode
++        ? `Interest picks focus on ${preferences.interests.join(', ')}; trusted romantic gifts for your ${preferences.relationship} on ${preferences.occasion} are included alongside them.`
++        : `Focused strictly on ${preferences.interests.join(', ')} tailored for your ${preferences.relationship} on ${preferences.occasion}.`,
+     },
+     aiStatus: {
+       provider: 'deterministic-fallback',
+@@ -221,6 +227,10 @@ export async function interpretGiftPreferences(preferences, { bypassCache = fals
+     ? '- You may include complementary adjacent gift categories if helpful, while prioritizing the selected interests.'
+     : '- STRICT INTEREST RULE: Generate categories and search keywords ONLY for the selected interests below. Do NOT introduce unrelated categories (e.g. do not suggest kitchenware or skincare unless selected).';
+ 
++  const romanticInterestNote = isRomanticMode(preferences)
++    ? ' Exception for this romantic occasion: trusted romantic gifts may be shown alongside the selected interests even when they do not match them.'
++    : '';
++
+   const romanticGuidance = isRomanticPartnerRelationship(preferences.relationship)
+     ? `\n- ROMANTIC PARTNER GUIDANCE: Because the recipient is the giver's ${preferences.relationship}, keep suggestions romantic, thoughtful, style-forward, fragrance/keepsake, or shared-experience oriented even if "Romantic" is not listed in personality traits, avoiding mundane utilitarian accessories like plain power banks, cables, or basic neckband earphones.`
+     : '';
+@@ -234,7 +244,7 @@ STRICT RULES:
+ ${scopeRule}
+ - Keep keywords practical for searching real verified Indian retail marketplaces, and provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest".
+ - Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
+-- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
++- Match product types and search keywords appropriately for a ${preferences.gender} recipient while keeping all recommendations strictly within the selected interests (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticInterestNote}${romanticGuidance}
+ 
+ Recipient Profile:
+ - Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
+diff --git a/backend/src/services/matching/matchingEngine.js b/backend/src/services/matching/matchingEngine.js
+index 9400e98..f320d91 100644
+--- a/backend/src/services/matching/matchingEngine.js
++++ b/backend/src/services/matching/matchingEngine.js
+@@ -955,6 +955,13 @@ function ageEmptyReason(scoredProducts, interest) {
+   return `Some "${interest}" gifts were hidden because their age suitability is not verified for this age group. Try selecting an exact age, or a different age group.`;
+ }
+ 
++export const ROMANTIC_PICKS_LABEL = 'Romantic picks';
++
++/** Romantic mode: Valentine's Day, or romantic gifting intent explicitly selected. */
++export function isRomanticMode(preferences) {
++  return isValentinesDayOccasion(preferences?.occasion) || preferences?.romanticIntent === true;
++}
++
+ /**
+  * Groups scored recommendations by each selected interest (aiming for up to 6 per interest)
+  * while deduplicating products across interest sections so each card appears once.
+@@ -991,7 +998,7 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
+   }
+ 
+   // Return in user's original selected interest order
+-  return selectedInterests.map((interest) => {
++  const groups = selectedInterests.map((interest) => {
+     const items = groupedMap.get(interest) || [];
+     return {
+       interest,
+@@ -1003,4 +1010,25 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
+           : null,
+     };
+   });
++
++  // Romantic mode: trusted romantic products that fit no selected interest are scored in
++  // scoreAndRankProducts but would otherwise never reach a group. Surface them in their own
++  // section so they are shown alongside the interest-matched picks. Only trusted classifications qualify.
++  if (isRomanticMode(preferences)) {
++    const romanticPicks = scoredProducts
++      .filter((item) => !usedIds.has(item.id) && isTrustedRomantic(item))
++      .slice(0, maxPerInterest)
++      .map((item) => ({ ...item, primaryInterest: ROMANTIC_PICKS_LABEL }));
++    if (romanticPicks.length > 0) {
++      groups.push({
++        interest: ROMANTIC_PICKS_LABEL,
++        items: romanticPicks,
++        count: romanticPicks.length,
++        emptyReason: null,
++      });
++    }
++  }
++
++  return groups;
+ }
++

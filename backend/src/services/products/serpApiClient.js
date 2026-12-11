@@ -14,7 +14,8 @@ export class SerpApiError extends Error {
 }
 
 const AUTH_ERROR_PATTERN = /\b(api[ _-]?key|unauthori[sz]ed|invalid key|authentication|forbidden)\b/i;
-const QUOTA_ERROR_PATTERN = /\b(run out of|out of|exhausted|exceeded|quota|credits?|rate limit|limit (?:reached|exceeded))\b/i;
+// Only explicit quota phrasing counts. Generic words such as "out of stock" or "exceeded expectations" do not.
+const QUOTA_ERROR_PATTERN = /\b(?:runs? out of (?:searches?|credits?)|out of (?:searches|credits)|credits? (?:are |is )?exhausted|(?:daily |monthly )?(?:search )?limit (?:has been |have been )?(?:reached|exceeded)|rate limit (?:exceeded|reached))\b/i;
 
 /**
  * Classifies a provider error message. Authentication problems are never treated as quota exhaustion,
