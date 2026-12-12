@@ -15,6 +15,15 @@ import { RecommendedProduct } from '../../../core/models/gift.models';
 
 const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
 
+export type ProductFeedbackAction = 'opened' | 'saved' | 'dismissed';
+
+export interface ProductFeedbackEvent {
+  action: ProductFeedbackAction;
+  product: RecommendedProduct;
+  searchId: string | null;
+  rank: number;
+}
+
 @Component({
   selector: 'app-product-card',
   standalone: true,
@@ -34,6 +43,14 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
     `,
   ],
   template: `
+    @if (dismissed()) {
+      <article
+        class="flex h-full flex-col items-start justify-center gap-2 border border-dashed border-[#B99B83]/60 bg-[#F8F3EC] p-5 text-sm text-[#795747]"
+        role="status"
+      >
+        <p>Removed from your results. We'll show fewer picks like this.</p>
+      </article>
+    } @else {
     <article
       class="group flex h-full flex-col overflow-hidden border border-[#B99B83]/45 bg-[#FFFFFF] transition duration-200 hover:border-[#35251F]"
     >
@@ -217,13 +234,14 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
             [href]="product().productUrl"
             target="_blank"
             rel="noopener noreferrer"
+            (click)="onOpen()"
             class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[2px] bg-[#35251F] px-4 py-2.5 text-center text-xs font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
           >
             View on {{ product().merchant }} ↗
           </a>
           <button
             type="button"
-            (click)="saveRequested.emit(product())"
+            (click)="onSave()"
             [disabled]="saved() || saving()"
             class="min-h-[44px] rounded-[2px] border px-4 py-2.5 text-xs font-medium transition active:scale-[0.98]"
             [class]="
@@ -240,9 +258,17 @@ const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
               Save
             }
           </button>
+          <button
+            type="button"
+            (click)="onDismiss()"
+            class="min-h-[44px] rounded-[2px] border border-transparent px-3 py-2.5 text-xs font-medium text-[#795747] underline-offset-2 transition hover:text-[#35251F] hover:underline"
+          >
+            Not for me
+          </button>
         </div>
       </div>
     </article>
+    }
   `,
 })
 export class ProductCardComponent {
@@ -253,11 +279,17 @@ export class ProductCardComponent {
   readonly saved = input(false);
   readonly saving = input(false);
   readonly hoverIntervalMs = input(1500);
+  // The parent passes the search this card came from and its position in the results.
+  readonly searchId = input<string | null>(null);
+  readonly rank = input(0);
+
   readonly saveRequested = output<RecommendedProduct>();
+  readonly feedbackRequested = output<ProductFeedbackEvent>();
 
   readonly carouselTrack = viewChild<ElementRef<HTMLDivElement>>('carouselTrack');
 
   readonly showBreakdown = signal(false);
+  readonly dismissed = signal(false);
   readonly failedImageUrls = signal<Set<string>>(new Set());
   readonly activeIndex = signal(0);
   readonly isHovered = signal(false);
@@ -327,6 +359,29 @@ export class ProductCardComponent {
     }
     return null;
   });
+
+  onOpen(): void {
+    this.emitFeedback('opened');
+  }
+
+  onSave(): void {
+    this.saveRequested.emit(this.product());
+    this.emitFeedback('saved');
+  }
+
+  onDismiss(): void {
+    this.dismissed.set(true);
+    this.emitFeedback('dismissed');
+  }
+
+  private emitFeedback(action: ProductFeedbackAction): void {
+    this.feedbackRequested.emit({
+      action,
+      product: this.product(),
+      searchId: this.searchId(),
+      rank: this.rank(),
+    });
+  }
 
   onMouseEnter(): void {
     this.isHovered.set(true);
