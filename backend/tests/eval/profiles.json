@@ -199,7 +199,7 @@
             "ageGroup": "kids",
             "gender": "Female",
             "interests": [
-                "Toys and Games"
+                "Experiences and Activities"
             ],
             "subInterests": [],
             "personality": [
@@ -366,7 +366,7 @@
             "ageGroup": "adults",
             "gender": "Male",
             "interests": [
-                "Watches"
+                "Fashion and Accessories"
             ],
             "subInterests": [],
             "personality": [
@@ -559,7 +559,7 @@
             "ageGroup": "adults",
             "gender": "Other",
             "interests": [
-                "Fashion"
+                "Fashion and Accessories"
             ],
             "subInterests": [],
             "personality": [
@@ -630,7 +630,7 @@
             "ageGroup": "teens",
             "gender": "Male",
             "interests": [
-                "Sports"
+                "Fitness and Sports"
             ],
             "subInterests": [],
             "personality": [
