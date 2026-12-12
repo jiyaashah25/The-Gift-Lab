@@ -1,0 +1,720 @@
+[
+    {
+        "id": "P01-sister-travel-birthday",
+        "description": "Adult sister who loves travel, mid budget, birthday",
+        "prefs": {
+            "recipientName": "Ananya",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Travel and Adventure"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Adventurous"
+            ],
+            "relationship": "Sister",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 2000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P02-father-gardening-fathers-day",
+        "description": "Father into gardening, Father's Day, modest budget",
+        "prefs": {
+            "recipientName": "Ramesh",
+            "ageGroup": "seniors",
+            "gender": "Male",
+            "interests": [
+                "Gardening and Nature"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Nature lover",
+                "Calm"
+            ],
+            "relationship": "Father",
+            "occasion": "Father's Day",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 1500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P03-teen-gamer-birthday-tight",
+        "description": "Teenage son, gamer, very tight budget",
+        "prefs": {
+            "recipientName": "Arjun",
+            "ageGroup": "teens",
+            "gender": "Male",
+            "interests": [
+                "Gaming"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Gamer",
+                "Competitive"
+            ],
+            "relationship": "Son",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 200,
+            "maxBudget": 800,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P04-girlfriend-valentines-romantic",
+        "description": "Girlfriend, Valentine's Day, romantic, mid-high budget",
+        "prefs": {
+            "recipientName": "Meera",
+            "ageGroup": "young_adults",
+            "gender": "Female",
+            "interests": [
+                "Jewellery",
+                "Luxury and Lifestyle"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Romantic",
+                "Sentimental"
+            ],
+            "relationship": "Girlfriend",
+            "occasion": "Valentine's Day",
+            "romanticIntent": true,
+            "minBudget": 1000,
+            "maxBudget": 5000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P05-husband-anniversary-coffee",
+        "description": "Husband who loves coffee, wedding anniversary",
+        "prefs": {
+            "recipientName": "Vikram",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Coffee and Tea"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Homebody"
+            ],
+            "relationship": "Husband",
+            "occasion": "Anniversary",
+            "romanticIntent": true,
+            "minBudget": 500,
+            "maxBudget": 2500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P06-boss-stationery-retirement",
+        "description": "Boss, retirement, professional tone, stationery",
+        "prefs": {
+            "recipientName": "Mr. Iyer",
+            "ageGroup": "seniors",
+            "gender": "Male",
+            "interests": [
+                "Stationery"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Organised",
+                "Traditional"
+            ],
+            "relationship": "Boss",
+            "occasion": "Retirement",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 3000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P07-colleague-foodie-festival",
+        "description": "Colleague who loves food, Diwali-style festival gift",
+        "prefs": {
+            "recipientName": "Priya",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Food and Cooking"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Foodie",
+                "Social butterfly"
+            ],
+            "relationship": "Colleague",
+            "occasion": "Festivals",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 1500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P08-kid-books-birthday",
+        "description": "Young child (kids group) who loves books",
+        "prefs": {
+            "recipientName": "Aarav",
+            "age": 8,
+            "ageGroup": "kids",
+            "gender": "Male",
+            "interests": [
+                "Books and Literature"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Curious"
+            ],
+            "relationship": "Nephew",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 200,
+            "maxBudget": 900,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P09-kid-toys-under-budget",
+        "description": "Small child, toys, very small budget",
+        "prefs": {
+            "recipientName": "Ira",
+            "age": 5,
+            "ageGroup": "kids",
+            "gender": "Female",
+            "interests": [
+                "Toys and Games"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Playful"
+            ],
+            "relationship": "Niece",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 100,
+            "maxBudget": 600,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P10-mother-jewellery-mothers-day",
+        "description": "Mother who likes jewellery, Mother's Day",
+        "prefs": {
+            "recipientName": "Lakshmi",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Jewellery"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Traditional",
+                "Caring"
+            ],
+            "relationship": "Mother",
+            "occasion": "Mother's Day",
+            "romanticIntent": false,
+            "minBudget": 1000,
+            "maxBudget": 4000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P11-friend-anime-friendship-day",
+        "description": "Best friend, anime fan, Friendship Day",
+        "prefs": {
+            "recipientName": "Rohan",
+            "ageGroup": "young_adults",
+            "gender": "Male",
+            "interests": [
+                "Anime and Pop Culture"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Pop-culture fan",
+                "Funny"
+            ],
+            "relationship": "Best Friend",
+            "occasion": "Friendship Day",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 1500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P12-partner-photography-anniversary",
+        "description": "Partner into photography, anniversary, romantic",
+        "prefs": {
+            "recipientName": "Kabir",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Photography"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Creative",
+                "Romantic"
+            ],
+            "relationship": "Partner",
+            "occasion": "Anniversary",
+            "romanticIntent": true,
+            "minBudget": 1000,
+            "maxBudget": 6000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P13-brother-fitness-graduation",
+        "description": "Brother who trains, graduation gift",
+        "prefs": {
+            "recipientName": "Dev",
+            "ageGroup": "young_adults",
+            "gender": "Male",
+            "interests": [
+                "Fitness and Sports"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Sporty",
+                "Ambitious"
+            ],
+            "relationship": "Brother",
+            "occasion": "Graduation",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 2500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P14-grandmother-books-wedding-gift",
+        "description": "Grandmother, reads a lot, wedding-related gift",
+        "prefs": {
+            "recipientName": "Savitri",
+            "ageGroup": "seniors",
+            "gender": "Female",
+            "interests": [
+                "Books and Literature"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Bookworm",
+                "Traditional"
+            ],
+            "relationship": "Grandmother",
+            "occasion": "Wedding",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 2500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P15-friend-pets-housewarming",
+        "description": "Friend who has pets, housewarming",
+        "prefs": {
+            "recipientName": "Tara",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Pets"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Caring",
+                "Homebody"
+            ],
+            "relationship": "Close Friend",
+            "occasion": "Housewarming",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 2000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P16-uncle-watches-christmas",
+        "description": "Uncle, watches, Christmas",
+        "prefs": {
+            "recipientName": "Suresh",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Watches"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Stylish",
+                "Traditional"
+            ],
+            "relationship": "Uncle",
+            "occasion": "Christmas",
+            "romanticIntent": false,
+            "minBudget": 1000,
+            "maxBudget": 5000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P17-wife-beauty-valentines-romantic",
+        "description": "Wife who likes skincare, Valentine's, romantic",
+        "prefs": {
+            "recipientName": "Neha",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Beauty and Skincare"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Self-care",
+                "Romantic"
+            ],
+            "relationship": "Wife",
+            "occasion": "Valentine's Day",
+            "romanticIntent": true,
+            "minBudget": 500,
+            "maxBudget": 3000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P18-tech-friend-technology-birthday",
+        "description": "Tech-savvy friend, technology gadgets, birthday",
+        "prefs": {
+            "recipientName": "Aditya",
+            "ageGroup": "young_adults",
+            "gender": "Male",
+            "interests": [
+                "Technology and Gadgets"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Tech-savvy",
+                "Techie"
+            ],
+            "relationship": "Friend",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 800,
+            "maxBudget": 4000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P19-roommate-coffee-small-budget",
+        "description": "Roommate, coffee, small budget, other occasion",
+        "prefs": {
+            "recipientName": "Kunal",
+            "ageGroup": "young_adults",
+            "gender": "Male",
+            "interests": [
+                "Coffee and Tea"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Minimalist"
+            ],
+            "relationship": "Roommate",
+            "occasion": "Other",
+            "romanticIntent": false,
+            "minBudget": 100,
+            "maxBudget": 800,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P20-mentor-books-teacher-day",
+        "description": "Teacher or mentor, books, graduation",
+        "prefs": {
+            "recipientName": "Prof. Nair",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Books and Literature"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Intellectual"
+            ],
+            "relationship": "Mentor",
+            "occasion": "Graduation",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 2500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P21-girlfriend-music-romantic-birthday",
+        "description": "Girlfriend, music lover, birthday, romantic tone",
+        "prefs": {
+            "recipientName": "Riya",
+            "ageGroup": "young_adults",
+            "gender": "Female",
+            "interests": [
+                "Music and Instruments"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Music lover",
+                "Romantic"
+            ],
+            "relationship": "Girlfriend",
+            "occasion": "Birthday",
+            "romanticIntent": true,
+            "minBudget": 500,
+            "maxBudget": 3000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P22-multi-interest-sister",
+        "description": "Two interests selected: photography and travel",
+        "prefs": {
+            "recipientName": "Pooja",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Photography",
+                "Travel and Adventure"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Adventurous",
+                "Creative"
+            ],
+            "relationship": "Sister",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 3000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P23-multi-interest-father",
+        "description": "Father with three interests",
+        "prefs": {
+            "recipientName": "Ganesh",
+            "ageGroup": "seniors",
+            "gender": "Male",
+            "interests": [
+                "Gardening and Nature",
+                "Coffee and Tea",
+                "Books and Literature"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Calm",
+                "Nature lover"
+            ],
+            "relationship": "Father",
+            "occasion": "Father's Day",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 3000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P24-gift-for-stranger-very-broad",
+        "description": "Very broad, vague profile: weak signal, still must not break",
+        "prefs": {
+            "recipientName": "",
+            "ageGroup": "adults",
+            "gender": "Other",
+            "interests": [
+                "Fashion"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Trendy"
+            ],
+            "relationship": "Friend",
+            "occasion": "Other",
+            "romanticIntent": false,
+            "minBudget": 0,
+            "maxBudget": 1000,
+            "notes": "",
+            "allowBroaderSuggestions": true
+        }
+    },
+    {
+        "id": "P25-luxury-high-budget-boss",
+        "description": "High budget luxury gift for a boss",
+        "prefs": {
+            "recipientName": "Mr. Shah",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Luxury and Lifestyle"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Luxury-loving"
+            ],
+            "relationship": "Boss",
+            "occasion": "Anniversary",
+            "romanticIntent": false,
+            "minBudget": 3000,
+            "maxBudget": 15000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P26-art-lover-colleague-small",
+        "description": "Colleague who draws, small budget",
+        "prefs": {
+            "recipientName": "Sana",
+            "ageGroup": "young_adults",
+            "gender": "Female",
+            "interests": [
+                "Art and Creativity"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Artistic",
+                "Creative"
+            ],
+            "relationship": "Colleague",
+            "occasion": "Other",
+            "romanticIntent": false,
+            "minBudget": 200,
+            "maxBudget": 1000,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P27-cousin-sports-kids-boundary",
+        "description": "Teen cousin, sports, moderate budget",
+        "prefs": {
+            "recipientName": "Kiran",
+            "age": 14,
+            "ageGroup": "teens",
+            "gender": "Male",
+            "interests": [
+                "Sports"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Sporty",
+                "Competitive"
+            ],
+            "relationship": "Cousin",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 1500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P28-home-decor-housewarming-mid",
+        "description": "Home decor for a housewarming",
+        "prefs": {
+            "recipientName": "Anjali",
+            "ageGroup": "adults",
+            "gender": "Female",
+            "interests": [
+                "Home Decor"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Homebody",
+                "Stylish"
+            ],
+            "relationship": "Aunt",
+            "occasion": "Housewarming",
+            "romanticIntent": false,
+            "minBudget": 500,
+            "maxBudget": 2500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P29-skincare-male-friend-birthday",
+        "description": "Male friend interested in grooming",
+        "prefs": {
+            "recipientName": "Harsh",
+            "ageGroup": "young_adults",
+            "gender": "Male",
+            "interests": [
+                "Beauty and Skincare"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Self-care",
+                "Trendy"
+            ],
+            "relationship": "Male Friend",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 300,
+            "maxBudget": 1500,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    },
+    {
+        "id": "P30-impossible-budget-stress",
+        "description": "Budget so low almost nothing qualifies: should degrade cleanly, not crash",
+        "prefs": {
+            "recipientName": "Ravi",
+            "ageGroup": "adults",
+            "gender": "Male",
+            "interests": [
+                "Luxury and Lifestyle"
+            ],
+            "subInterests": [],
+            "personality": [
+                "Luxury-loving"
+            ],
+            "relationship": "Friend",
+            "occasion": "Birthday",
+            "romanticIntent": false,
+            "minBudget": 0,
+            "maxBudget": 50,
+            "notes": "",
+            "allowBroaderSuggestions": false
+        }
+    }
+]
