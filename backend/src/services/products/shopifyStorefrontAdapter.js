@@ -91,6 +91,21 @@ export const SHOPIFY_STORES = [
     baseUrl: 'https://www.antesports.com',
     feedPath: '/products.json?limit=100',
   },
+  {
+    merchant: 'Genius Box',
+    baseUrl: 'https://www.geniusbox.in',
+    feedPath: '/products.json?limit=100',
+    // Furniture-sized lab tables are not gifts for the quiz budgets or recipients.
+    // Projectile and chemical kits are held back until a person has reviewed them for children.
+    excludeTitlePattern: /\b(lab bench|learning table|learning play table|ballista|trebuchet|slingshot|catapult|launcher|explosive|toothpaste|fizzy|foam bullets?)\b/i,
+    // Educational STEM and activity kits. The general classifier has no keyword for them,
+    // so this rule applies only to this store.
+    classifyAs: {
+      pattern: /\b(stem|steam|science|experiments?|activity kit|building kit|diy|educational|puzzles?|learning)\b/i,
+      interests: ['DIY and Crafts', 'Experiences and Activities'],
+      category: 'Toys & Games',
+    },
+  },
 ];
 
 const KEYWORD_RULES = [
@@ -201,6 +216,16 @@ function stripHtml(html) {
     .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// Store-specific classification, used only when the general classifier finds nothing.
+function classifyWithStoreRule(raw, storeConfig) {
+  const rule = storeConfig.classifyAs;
+  if (!rule) return null;
+  const tagsText = Array.isArray(raw?.tags) ? raw.tags.join(' ') : String(raw?.tags || '');
+  const signalText = `${raw?.title || ''} ${raw?.product_type || ''} ${tagsText}`;
+  if (!rule.pattern.test(signalText)) return null;
+  return { interests: [...rule.interests], category: rule.category };
 }
 
 function classifyProduct(raw) {
@@ -360,7 +385,7 @@ export function mapShopifyProductToGift(raw, storeConfig, nowIso = new Date().to
   const compareAtPrice = hasDiscount ? Math.round(compareAt) : null;
   const discountPercent = hasDiscount ? Math.round(((compareAt - price) / compareAt) * 100) : null;
 
-  const classification = classifyProduct(raw);
+  const classification = classifyProduct(raw) || classifyWithStoreRule(raw, storeConfig);
   if (!classification) return null;
 
   const cleanDesc = stripHtml(raw.body_html).slice(0, 180);
