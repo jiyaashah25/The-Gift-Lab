@@ -76,6 +76,8 @@ const MERCHANT_HOST_MAP = new Map([
   ['www.antesports.com', 'Ant Esports'],
   ['geniusbox.in', 'Genius Box'],
   ['www.geniusbox.in', 'Genius Box'],
+  ['omgs.in', 'OMGS'],
+  ['www.omgs.in', 'OMGS'],
   ['durexindia.com', 'Durex India'],
   ['www.durexindia.com', 'Durex India'],
 ]);

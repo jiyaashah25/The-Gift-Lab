@@ -4524,4 +4524,25 @@ export const CURATED_CATALOGUE = [
   // --- ADULT COUPLES (21+): shown only through the intimate eligibility gate in matchingEngine.js ---
   ...INTIMATE_CATALOGUE,
 
+  {
+    id: 'curated-omgs-jabalpur-travel-photobook',
+    title: 'Marble Rocks Jabalpur Travel Photo Album (A5)',
+    description:
+      'Personalised travel photobook for Jabalpur, with Narmada marble gorge layouts. Made to order: you upload your own trip photos. A5 size shown; A4 and A3 cost more.',
+    category: 'Personalised Gifts',
+    interests: ['Personalised Gifts', 'Travel and Adventure'],
+    giftingIntentTags: ['sentimental', 'keepsakes', 'personalized'],
+    personalityTags: ['Travel enthusiast', 'Adventurous'],
+    occasionTags: ['Anniversary', 'Birthday', 'Friendship Day'],
+    relationshipTags: ['Husband', 'Wife', 'Girlfriend', 'Boyfriend', 'Partner', 'Best Friend', 'Sister', 'Brother'],
+    price: 799,
+    priceStatus: 'verified',
+    currency: 'INR',
+    imageUrl: 'https://s.omgs.in/wp-content/uploads/2026/10/1.jpg',
+    imageType: 'marketplace',
+    productUrl: 'https://omgs.in/product/jabalpur-india-travel-photo-album/',
+    merchant: 'OMGS',
+    availability: 'check_merchant',
+    lastVerifiedAt: '2026-12-12',
+  },
 ];
