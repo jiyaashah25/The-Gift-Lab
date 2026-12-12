@@ -22,6 +22,7 @@ import giftCardRoutes from './routes/giftCardRoutes.js';
 import reminderRoutes from './routes/reminderRoutes.js';
 import emailRoutes from './routes/emailRoutes.js';
 import productSyncRoutes from './routes/productSyncRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -78,6 +79,7 @@ app.use('/api/gift-cards', giftCardRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/emails', emailRoutes);
 app.use('/api/product-sync', productSyncRoutes);
+app.use('/api/feedback', feedbackRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

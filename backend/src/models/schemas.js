@@ -170,3 +170,15 @@ export const giftCardCreateSchema = z.object({
   message: z.string().min(5).max(500),
   theme: z.enum(GIFT_CARD_THEMES).default('terracotta-warm'),
 });
+
+export const feedbackSchema = z.object({
+  searchId: z.string().trim().min(1).max(120),
+  productId: z.string().trim().min(1).max(200),
+  action: z.enum(['opened', 'saved', 'dismissed']),
+  rank: z.number().int().min(1).max(100),
+  matchScore: z.number().min(0).max(100).optional(),
+  scoreBreakdown: z
+    .record(z.string().max(40), z.number().min(0).max(100))
+    .refine((value) => Object.keys(value).length <= 12, 'Too many score components.')
+    .optional(),
+});
