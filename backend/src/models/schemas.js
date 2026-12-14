@@ -31,6 +31,15 @@ const normalizedOptionalTagArray = (itemMaxLen) =>
     .optional()
     .default([]);
 
+// Mirrors the quiz's age buckets (frontend gift-quiz.ts). An exact age must fall inside its group.
+export const AGE_GROUP_RANGES = {
+  kids: { min: 1, max: 12 },
+  teens: { min: 13, max: 19 },
+  young_adults: { min: 20, max: 30 },
+  adults: { min: 31, max: 59 },
+  seniors: { min: 60, max: 120 },
+};
+
 export const recommendRequestSchema = z
   .object({
     recipientName: z.string().max(80).optional().default(''),
@@ -54,6 +63,21 @@ export const recommendRequestSchema = z
   .refine((data) => data.maxBudget >= data.minBudget, {
     message: 'Maximum budget must be greater than or equal to minimum budget.',
     path: ['maxBudget'],
+  })
+  .refine(
+    (data) => {
+      if (data.age === undefined) return true;
+      const range = AGE_GROUP_RANGES[data.ageGroup];
+      return Boolean(range) && data.age >= range.min && data.age <= range.max;
+    },
+    {
+      message: 'Age does not match the selected age group.',
+      path: ['age'],
+    }
+  )
+  .refine((data) => !data.romanticIntent || data.age !== undefined, {
+    message: 'An exact age is required for romantic gift suggestions.',
+    path: ['age'],
   });
 
 // No zod defaults here on purpose: an omitted field must stay omitted so a partial PUT

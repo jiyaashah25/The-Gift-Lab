@@ -830,7 +830,14 @@ export function isIntimateRecipientEligible(preferences) {
 export function scoreAndRankProducts(products, preferences, aiIntelligence = { keywords: [] }) {
   const scored = [];
   const allowBroader = Boolean(preferences.allowBroaderSuggestions);
-  const romanticMode = isValentinesDayOccasion(preferences.occasion) || preferences.romanticIntent === true;
+  // Romantic mode applies only to partner relationships. Valentine's Day or romantic intent with a
+  // family member or friend falls back to normal results instead of demanding romantic-only products.
+  const isPartnerRelationship = ROMANTIC_PARTNER_RELATIONSHIPS.has(
+    String(preferences.relationship || '').trim().toLowerCase()
+  );
+  const romanticMode =
+    (isValentinesDayOccasion(preferences.occasion) || preferences.romanticIntent === true) &&
+    isPartnerRelationship;
   const relationshipIntents = getRelationshipGiftingIntents(preferences.relationship);
   const occasionIntents = getOccasionGiftingIntents(preferences.occasion);
   const ageExcludedByInterest = {};
