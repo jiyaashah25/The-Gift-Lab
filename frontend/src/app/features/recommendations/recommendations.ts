@@ -9,6 +9,25 @@ import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card';
 
+const ADULT_NOTICE_RELATIONSHIPS = new Set(['boyfriend', 'girlfriend', 'husband', 'wife']);
+
+/**
+ * Whether to explain that adult suggestions are off. Adult items can only ever apply to a permitted partner
+ * aged 21+, so the notice is limited to that case. It is not shown while consent is unknown (null).
+ */
+export function shouldShowAdultNotice(
+  preferences: { relationship: string; age?: number } | null | undefined,
+  consentConfirmed: boolean | null
+): boolean {
+  if (!preferences || consentConfirmed !== false) return false;
+  const relationship = String(preferences.relationship || '').trim().toLowerCase();
+  return (
+    ADULT_NOTICE_RELATIONSHIPS.has(relationship) &&
+    Number.isInteger(preferences.age) &&
+    (preferences.age as number) >= 21
+  );
+}
+
 type SortOption = 'match_desc' | 'price_asc' | 'price_desc';
 type ViewMode = 'grouped' | 'all';
 
@@ -336,6 +355,22 @@ type ViewMode = 'grouped' | 'all';
             </div>
           }
 
+          @if (adultNoticeVisible()) {
+            <div
+              role="status"
+              data-testid="adult-notice"
+              class="mt-8 border border-[#B99B83]/60 bg-[#E9DCCE]/45 p-4 text-sm leading-relaxed text-[#35251F]"
+            >
+              <span class="font-medium">Adult gift suggestions are off for your account.</span>
+              They appear only after you confirm you are 18 or older in Settings.
+              <a
+                routerLink="/settings"
+                class="ml-1 border-b border-[#35251F]/60 pb-0.5 font-medium text-[#35251F] transition hover:border-[#35251F]"
+                >Open Settings →</a
+              >
+            </div>
+          }
+
           <!-- Product Results -->
           @if (result()!.recommendations.length === 0) {
             <div class="mt-8 border border-[#B99B83]/50 bg-[#FFFFFF] p-8 text-center sm:p-12">
@@ -439,6 +474,11 @@ export class RecommendationsComponent implements OnInit {
   readonly categoryFilter = signal('ALL');
   readonly sortBy = signal<SortOption>('match_desc');
 
+  readonly adultConsentConfirmed = signal<boolean | null>(null);
+  readonly adultNoticeVisible = computed(() =>
+    shouldShowAdultNotice(this.result()?.preferences, this.adultConsentConfirmed())
+  );
+
   readonly savedIds = signal<Set<string>>(new Set());
   readonly savingId = signal<string | null>(null);
 
@@ -491,7 +531,18 @@ export class RecommendationsComponent implements OnInit {
     });
   });
 
+  private async loadAdultConsent(): Promise<void> {
+    try {
+      const profile = await firstValueFrom(this.api.getMyProfile());
+      this.adultConsentConfirmed.set(profile.adultConsent?.confirmed === true);
+    } catch {
+      // Unknown consent: the notice stays hidden rather than guessing.
+      this.adultConsentConfirmed.set(null);
+    }
+  }
+
   ngOnInit(): void {
+    void this.loadAdultConsent();
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
