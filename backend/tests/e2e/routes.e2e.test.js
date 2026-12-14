@@ -552,3 +552,23 @@ test('plans: adult items are refused as shared plan ideas', async () => {
     assert.equal(r.status, 400);
     assert.equal(r.body.error.code, 'ADULT_ITEM_NOT_ALLOWED');
 });
+
+test('plans: an adult item is refused by its merchant URL even without a productId', async () => {
+    resetState();
+    const created = await call('POST', '/api/plans', {
+        token: 'tok-alice',
+        body: { title: 'Adult URL guard', recipientName: 'X', occasion: 'Anniversary', budgetLimit: 100 },
+    });
+    const planId = created.body.data.id;
+    for (const productUrl of [
+        'https://www.durexindia.com/products/durex-lights-off-eye-mask',
+        'https://www.durexindia.com/products/durex-lights-off-eye-mask/?utm_source=share#top',
+    ]) {
+        const r = await call('PUT', `/api/plans/${planId}`, {
+            token: 'tok-alice',
+            body: { newIdea: { title: 'Adult item', productUrl } },
+        });
+        assert.equal(r.status, 400, productUrl);
+        assert.equal(r.body.error.code, 'ADULT_ITEM_NOT_ALLOWED');
+    }
+});

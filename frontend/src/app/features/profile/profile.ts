@@ -52,16 +52,6 @@ import { ToastService } from '../../core/services/toast.service';
             </select>
           </div>
 
-          <div>
-            <label for="profile-notify" class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">Reminder email</label>
-            <input id="profile-notify" type="email" formControlName="notificationEmail" autocomplete="email"
-              class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none focus:border-[#35251F]" />
-            <p class="mt-1.5 text-xs text-[#795747]">Leave blank to use your sign-in email.</p>
-            @if (form.controls.notificationEmail.touched && form.controls.notificationEmail.invalid) {
-              <p class="mt-1.5 text-xs text-[#795747]">Enter a valid email address or leave it blank.</p>
-            }
-          </div>
-
           <div class="flex justify-end">
             <button type="submit" [disabled]="saving()"
               class="min-h-[44px] rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60">
@@ -87,7 +77,6 @@ export class ProfileComponent implements OnInit {
         name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
         bio: ['', Validators.maxLength(300)],
         preferredCurrency: ['INR' as 'INR' | 'USD'],
-        notificationEmail: ['', Validators.email],
     });
 
     async ngOnInit(): Promise<void> {
@@ -97,7 +86,6 @@ export class ProfileComponent implements OnInit {
                 name: profile.name ?? '',
                 bio: profile.bio ?? '',
                 preferredCurrency: profile.preferredCurrency ?? 'INR',
-                notificationEmail: profile.notificationEmail ?? '',
             });
         } catch (err) {
             this.errorMsg.set(err instanceof Error ? err.message : 'Could not load your profile.');
@@ -119,7 +107,6 @@ export class ProfileComponent implements OnInit {
                     name: value.name.trim(),
                     bio: value.bio.trim(),
                     preferredCurrency: value.preferredCurrency,
-                    notificationEmail: value.notificationEmail.trim(),
                 })
             );
             this.toast.success('Profile saved.');
