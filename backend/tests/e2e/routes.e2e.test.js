@@ -310,7 +310,7 @@ test('plans: invite a registered user by email, accept, then they can see the pl
         token: 'tok-alice',
         body: { email: 'bob@example.com' },
     });
-    assert.equal(invite.status, 201, JSON.stringify(invite.body));
+    assert.equal(invite.status, 202, JSON.stringify(invite.body));
     assert.equal(sentInvitations.length, 1, 'an invitation email should be sent once');
     const token = sentInvitations[0].token ?? sentInvitations[0].inviteToken ?? sentInvitations[0].invitationToken;
     assert.ok(token, 'invitation email should carry a token');
@@ -338,18 +338,29 @@ test('plans: a non-owner cannot send invitations', async () => {
     assert.equal(r.status, 403);
 });
 
-test('plans: inviting an email with no account returns USER_NOT_FOUND', async () => {
+test('plans: an unknown email and a registered email get the same response, and only the registered one gets mail', async () => {
     resetState();
     const created = await call('POST', '/api/plans', {
         token: 'tok-alice',
         body: { title: 'Plan', recipientName: 'Sam', occasion: 'Farewell' },
     });
-    const r = await call('POST', `/api/plans/${created.body.data.id}/invitations`, {
+    const planId = created.body.data.id;
+
+    const unknown = await call('POST', `/api/plans/${planId}/invitations`, {
         token: 'tok-alice',
         body: { email: 'nobody@example.com' },
     });
-    assert.equal(r.status, 404);
-    assert.equal(r.body.error.code, 'USER_NOT_FOUND');
+    const mailBefore = sentInvitations.length;
+    const known = await call('POST', `/api/plans/${planId}/invitations`, {
+        token: 'tok-alice',
+        body: { email: 'bob@example.com' },
+    });
+
+    assert.equal(unknown.status, 202);
+    assert.equal(known.status, 202);
+    assert.deepEqual(unknown.body.data, known.body.data, 'the response must not reveal whether an account exists');
+    assert.equal(sentInvitations.length, mailBefore + 1, 'only the registered address receives mail');
+    assert.equal(sentInvitations.at(-1).toEmail, 'bob@example.com');
 });
 
 test('plans: an invitation token must be well formed', async () => {
@@ -511,7 +522,7 @@ test('plans: collaborators never receive a shareable invite code', async () => {
         token: 'tok-alice',
         body: { email: 'bob@example.com' },
     });
-    assert.equal(invite.status, 201);
+    assert.equal(invite.status, 202);
     const token = sentInvitations.at(-1).token;
     const accept = await call('POST', '/api/plans/invitations/accept', { token: 'tok-bob', body: { token } });
     assert.equal(accept.status, 200);

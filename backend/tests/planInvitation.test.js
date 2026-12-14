@@ -152,6 +152,11 @@ function createInvitationFixture({
   };
 }
 
+const GENERIC_RESPONSE = {
+  status: 'invitation_requested',
+  message: 'If an account exists for this email, an invitation has been sent.',
+};
+
 function createRequest(email = 'riya@example.com', uid = 'owner-1') {
   return {
     params: { id: 'plan-1' },
@@ -190,7 +195,7 @@ test('registered email creates a pending invitation and sends email without chan
 
   await createPlanInvitation(createRequest(), res, deps);
 
-  assert.equal(res.statusCode, 201);
+  assert.equal(res.statusCode, 202);
   assert.equal(invitations.size, 1);
   const invitation = [...invitations.values()][0];
   assert.deepEqual(
@@ -215,7 +220,7 @@ test('registered email creates a pending invitation and sends email without chan
   assert.ok(Number.isFinite(Date.parse(invitation.expiresAt)));
   assert.match(invitation.tokenHash, /^[a-f0-9]{64}$/);
   assert.equal('tokenHash' in res.payload.data, false);
-  assert.equal(res.payload.data.emailStatus, 'accepted_by_provider');
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(sentEmails.length, 1);
   assert.equal(sentEmails[0].toEmail, 'riya@example.com');
   assert.equal(sentEmails[0].toName, 'Riya');
@@ -232,35 +237,35 @@ test('registered email creates a pending invitation and sends email without chan
   assert.deepEqual(getPlan().collaborators, originalCollaborators);
 });
 
-test('unregistered email creates no invitation', async () => {
-  const { deps, invitations } = createDependencies({
+test('unregistered email gets the same response as a registered one, and no invitation is created', async () => {
+  const { deps, invitations, sentEmails } = createDependencies({
     authError: Object.assign(new Error('missing account'), { code: 'auth/user-not-found' }),
   });
+  const res = createResponse();
 
-  await assert.rejects(
-    () => createPlanInvitation(createRequest(), createResponse(), deps),
-    (err) =>
-      err instanceof AppError &&
-      err.statusCode === 404 &&
-      err.code === 'USER_NOT_FOUND' &&
-      err.message.includes('No registered user found with email riya@example.com')
-  );
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(invitations.size, 0);
+  assert.equal(sentEmails.length, 0);
 });
 
-test('existing accepted collaborator cannot be invited again', async () => {
-  const { deps, invitations } = createDependencies({
+test('existing accepted collaborator gets the generic response and is not invited again', async () => {
+  const { deps, invitations, sentEmails } = createDependencies({
     plan: { ...INITIAL_PLAN, collaboratorIds: ['user-2'] },
   });
+  const res = createResponse();
 
-  await assert.rejects(
-    () => createPlanInvitation(createRequest(), createResponse(), deps),
-    (err) => err instanceof AppError && err.statusCode === 409 && err.code === 'ALREADY_A_MEMBER'
-  );
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(invitations.size, 0);
+  assert.equal(sentEmails.length, 0);
 });
 
-test('duplicate pending invitation is rejected', async () => {
+test('duplicate pending invitation gets the generic response and sends no second email', async () => {
   const { deps, invitations, sentEmails } = createDependencies({
     existingInvitation: {
       planId: 'plan-1',
@@ -271,19 +276,17 @@ test('duplicate pending invitation is rejected', async () => {
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     },
   });
+  const res = createResponse();
 
-  await assert.rejects(
-    () => createPlanInvitation(createRequest(), createResponse(), deps),
-    (err) =>
-      err instanceof AppError &&
-      err.statusCode === 409 &&
-      err.code === 'INVITATION_ALREADY_PENDING'
-  );
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(invitations.size, 0);
   assert.equal(sentEmails.length, 0);
 });
 
-test('Brevo failure returns an error and marks invitation failed without granting plan access', async () => {
+test('Brevo failure returns the generic response, marks the invitation failed, and grants no plan access', async () => {
   const { deps, invitations, getPlan, sentEmails } = createDependencies({
     sendEmailFn: async () => {
       throw new AppError(502, 'EMAIL_DELIVERY_FAILED', 'Brevo rejected the message.', {
@@ -294,21 +297,16 @@ test('Brevo failure returns an error and marks invitation failed without grantin
   });
   const failureResponse = createResponse();
   const originalError = console.error;
-  console.error = () => {};
+  console.error = () => { };
   try {
-    await assert.rejects(
-      () => createPlanInvitation(createRequest(), failureResponse, deps),
-      (err) =>
-        err instanceof AppError &&
-        err.statusCode === 502 &&
-        err.code === 'INVITATION_EMAIL_FAILED'
-    );
+    await createPlanInvitation(createRequest(), failureResponse, deps);
   } finally {
     console.error = originalError;
   }
 
+  assert.equal(failureResponse.statusCode, 202);
+  assert.deepEqual(failureResponse.payload.data, GENERIC_RESPONSE);
   assert.equal(sentEmails.length, 1);
-  assert.equal(failureResponse.payload, null);
   assert.equal(invitations.size, 1);
   const invitation = [...invitations.values()][0];
   assert.equal(invitation.status, 'failed');
@@ -332,9 +330,9 @@ test('retry after email failure reuses the same invitation document', async () =
     },
   });
   const originalError = console.error;
-  console.error = () => {};
+  console.error = () => { };
   try {
-    await assert.rejects(() => createPlanInvitation(createRequest(), createResponse(), deps));
+    await createPlanInvitation(createRequest(), createResponse(), deps);
   } finally {
     console.error = originalError;
   }
@@ -347,7 +345,8 @@ test('retry after email failure reuses the same invitation document', async () =
   assert.deepEqual([...invitations.keys()], initialDocumentIds);
   assert.equal(invitations.size, 1);
   assert.equal([...invitations.values()][0].status, 'pending');
-  assert.equal(retryResponse.payload.success, true);
+  assert.equal(retryResponse.statusCode, 202);
+  assert.deepEqual(retryResponse.payload.data, GENERIC_RESPONSE);
 });
 
 test('non-owner cannot invite', async () => {
@@ -372,16 +371,18 @@ test('Firebase service errors are not reported as unregistered emails', async ()
   assert.equal(invitations.size, 0);
 });
 
-test('the plan owner cannot be invited', async () => {
-  const { deps, invitations } = createDependencies({
+test('the plan owner gets the generic response and is not invited', async () => {
+  const { deps, invitations, sentEmails } = createDependencies({
     invitee: { uid: 'owner-1', email: 'jiya@example.com', displayName: 'Jiya' },
   });
+  const res = createResponse();
 
-  await assert.rejects(
-    () => createPlanInvitation(createRequest(), createResponse(), deps),
-    (err) => err instanceof AppError && err.statusCode === 400 && err.code === 'INVALID_INVITE'
-  );
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(invitations.size, 0);
+  assert.equal(sentEmails.length, 0);
 });
 
 test('legacy collaboratorEmail update cannot grant membership', async () => {

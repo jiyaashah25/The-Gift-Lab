@@ -22,6 +22,12 @@ import {
 
 export type UserProfilePatch = Partial<Omit<UserProfile, 'adultConsent'>> & { adultConsent?: boolean };
 
+
+export interface InvitationRequestResult {
+  status: 'invitation_requested';
+  message: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -132,9 +138,10 @@ export class ApiService {
     return this.request(this.http.put<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`, payload));
   }
 
-  createPlanInvitation(id: string, email: string): Observable<SharedPlanInvitation> {
+  // The same response whether or not the address has an account, so it reveals nothing about registration.
+  createPlanInvitation(id: string, email: string): Observable<InvitationRequestResult> {
     return this.request(
-      this.http.post<ApiSuccessResponse<SharedPlanInvitation>>(
+      this.http.post<ApiSuccessResponse<InvitationRequestResult>>(
         `${this.baseUrl}/plans/${encodeURIComponent(id)}/invitations`,
         { email }
       )

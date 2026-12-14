@@ -154,6 +154,19 @@ export async function updatePlan(req, res) {
   return sendSuccess(res, presentPlan(updatedSnap.id, updatedSnap.data()));
 }
 
+// One response for every outcome that depends on whether an account exists, so the API cannot be used
+// to learn which addresses are registered. Real failures are logged server-side only.
+function sendInvitationRequested(res) {
+  return sendSuccess(
+    res,
+    {
+      status: 'invitation_requested',
+      message: 'If an account exists for this email, an invitation has been sent.',
+    },
+    202
+  );
+}
+
 export async function createPlanInvitation(req, res, deps = {}) {
   const db = (deps.getDb || getDb)();
   const getAuth = deps.getAdminAuth || getAdminAuth;
@@ -175,11 +188,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     invitee = await getAuth().getUserByEmail(inviteeEmail);
   } catch (err) {
     if (err?.code === 'auth/user-not-found') {
-      throw new AppError(
-        404,
-        'USER_NOT_FOUND',
-        `No registered user found with email ${inviteeEmail}.`
-      );
+      return sendInvitationRequested(res);
     }
     throw new AppError(
       503,
@@ -189,7 +198,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
   }
 
   if (invitee.uid === plan.ownerId) {
-    throw new AppError(400, 'INVALID_INVITE', 'You are already the owner of this plan.');
+    return sendInvitationRequested(res);
   }
 
   const collaboratorIds = Array.isArray(plan.collaboratorIds) ? plan.collaboratorIds : [];
@@ -202,7 +211,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
         String(collaborator.email || '').trim().toLowerCase() === inviteeEmail
     )
   ) {
-    throw new AppError(409, 'ALREADY_A_MEMBER', 'This user is already a member of the plan.');
+    return sendInvitationRequested(res);
   }
 
   const invitationId = crypto
@@ -228,7 +237,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     expiresAt,
   };
 
-  await db.runTransaction(async (transaction) => {
+  const outcome = await db.runTransaction(async (transaction) => {
     const [currentPlanSnap, existingInvitationSnap] = await Promise.all([
       transaction.get(planRef),
       transaction.get(invitationRef),
@@ -256,7 +265,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
           String(collaborator.email || '').trim().toLowerCase() === inviteeEmail
       )
     ) {
-      throw new AppError(409, 'ALREADY_A_MEMBER', 'This user is already a member of the plan.');
+      return { created: false };
     }
 
     if (existingInvitationSnap.exists) {
@@ -270,12 +279,17 @@ export async function createPlanInvitation(req, res, deps = {}) {
       const emailIsBeingSent =
         existingInvitation.status === 'sending' && isUnexpired;
       if (emailAlreadyAccepted || emailIsBeingSent) {
-        throw new AppError(409, 'INVITATION_ALREADY_PENDING', 'An invitation is already pending for this user.');
+        return { created: false };
       }
     }
 
     transaction.set(invitationRef, invitation);
+    return { created: true };
   });
+
+  if (!outcome.created) {
+    return sendInvitationRequested(res);
+  }
 
   const sendInvitationEmail = deps.sendSharedPlanInvitationEmailFn || sendSharedPlanInvitationEmail;
   let emailResult;
@@ -338,11 +352,9 @@ export async function createPlanInvitation(req, res, deps = {}) {
       });
     }
 
-    throw new AppError(
-      502,
-      'INVITATION_EMAIL_FAILED',
-      'The invitation email could not be accepted for processing. Please try again later.'
-    );
+    // The failure is recorded on the invitation (status 'failed'), so resubmitting the same address
+    // retries it. The caller gets the generic response, as for every other outcome.
+    return sendInvitationRequested(res);
   }
 
   const emailAcceptedAt = new Date().toISOString();
@@ -380,23 +392,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     );
   }
 
-  return sendSuccess(
-    res,
-    {
-      id: invitationId,
-      planId: invitation.planId,
-      inviteeUid: invitation.inviteeUid,
-      inviteeEmail: invitation.inviteeEmail,
-      invitedByUid: invitation.invitedByUid,
-      invitedByName: invitation.invitedByName,
-      status: 'pending',
-      emailStatus: 'accepted_by_provider',
-      createdAt: invitation.createdAt,
-      expiresAt: invitation.expiresAt,
-      emailAcceptedAt,
-    },
-    201
-  );
+  return sendInvitationRequested(res);
 }
 
 function normalizeEmail(email) {

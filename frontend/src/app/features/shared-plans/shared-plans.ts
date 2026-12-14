@@ -944,23 +944,16 @@ export class SharedPlansComponent implements OnInit {
     }
     this.inviting.set(true);
     try {
-      const invitation = await firstValueFrom(this.api.createPlanInvitation(planId, email));
+      const result = await firstValueFrom(this.api.createPlanInvitation(planId, email));
       if (this.selectedPlan()?.id === planId) {
-        this.pendingInvitations.update((list) => [
-          ...list.filter((pending) => pending.id !== invitation.id),
-          invitation,
-        ]);
+        // The response is the same whether or not an account exists, so the list is reloaded from the server.
+        const pending = await firstValueFrom(this.api.getPlanInvitations(planId));
+        this.pendingInvitations.set(pending);
       }
       this.inviteForm.reset();
-      this.toast.success(`Invitation email sent to ${email}.`);
+      this.toast.success(result.message);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Invitation failed.';
-      const userMessage = message.includes('No registered user found')
-        ? 'No registered Gift Lab account found for this email.'
-        : message.includes('already pending')
-          ? 'An invitation is already pending for this user.'
-          : message;
-      this.toast.error(userMessage);
+      this.toast.error(err instanceof Error ? err.message : 'Invitation failed.');
     } finally {
       this.inviting.set(false);
     }
