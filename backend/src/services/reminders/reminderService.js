@@ -118,39 +118,39 @@ async function resolveUserContact(uid, db, auth, userCache) {
     return userCache.get(uid);
   }
 
-  let email = '';
+  let profileEmail = '';
   let name = '';
-  let emailVerified = false;
 
   try {
     const userSnap = await db.collection('users').doc(uid).get();
     if (userSnap.exists) {
       const data = userSnap.data() || {};
-      email = String(data.email || data.notificationEmail || '').trim();
+      profileEmail = String(data.email || '').trim();
       name = String(data.name || '').trim();
     }
   } catch {
-    // Fall back to Firebase Auth user lookup below.
+    // Fall back to the Firebase Auth record below.
   }
 
-  // Reminders are only sent to accounts whose Firebase Auth email is verified. Without this, someone
-  // could register another person's address and receive reminder mail for that person's occasions.
+  // Reminders are sent only when the Firebase Auth email is verified. The profile's notificationEmail
+  // is never used as a destination: it is not verified, so it could belong to someone else.
+  let emailVerified = false;
+  let email = '';
   if (auth) {
     try {
       const authRecord = await auth.getUser(uid);
       emailVerified = authRecord?.emailVerified === true;
-      if (!email && authRecord?.email) {
-        email = String(authRecord.email).trim();
-      }
+      email = String(authRecord?.email || profileEmail || '').trim();
       if (!name && authRecord?.displayName) {
         name = String(authRecord.displayName).trim();
       }
     } catch {
-      // Ignore auth lookup errors; caller handles missing email cleanly.
+      // Lookup failed: treat the account as unverified so nothing is sent.
+      emailVerified = false;
     }
   }
 
-  const resolved = { email, name, emailVerified };
+  const resolved = { email: emailVerified ? email : '', name, emailVerified };
   userCache.set(uid, resolved);
   return resolved;
 }
@@ -267,6 +267,7 @@ export async function dispatchDueOccasionReminders(options = {}) {
     activeLease: 0,
     maxAttemptsReached: 0,
     notDue: 0,
+    unverified: 0,
   };
 
   for (const doc of snapshot.docs) {
@@ -288,6 +289,12 @@ export async function dispatchDueOccasionReminders(options = {}) {
 
     if (!offsets.includes(daysLeft)) {
       skipped.notDue += 1;
+      continue;
+    }
+
+    const contactBeforeClaim = await resolveUserContact(occasion.userId, db, auth, userCache);
+    if (!contactBeforeClaim.emailVerified) {
+      skipped.unverified += 1;
       continue;
     }
 
@@ -314,21 +321,6 @@ export async function dispatchDueOccasionReminders(options = {}) {
 
     try {
       const contact = await resolveUserContact(occasion.userId, db, auth, userCache);
-      if (!contact.emailVerified) {
-        await claim.reminderRef.update({
-          status: 'failed',
-          attempts: maxAttempts,
-          leaseExpiresAt: 0,
-          lastError: 'Account email is not verified.',
-          updatedAt: new Date().toISOString(),
-        });
-        failed.push({
-          occasionId: doc.id,
-          trackingId,
-          reason: 'Email not verified',
-        });
-        continue;
-      }
       if (!contact.email) {
         await claim.reminderRef.update({
           status: 'failed',

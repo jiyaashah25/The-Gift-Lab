@@ -404,10 +404,10 @@ test('occasionController rejects non-owner update and delete with 403 FORBIDDEN'
   assert.equal(typeof deleteOccasion, 'function');
 });
 
-test('dispatchDueOccasionReminders never sends to an account whose email is not verified', async () => {
-  const db = createMockFirestore({
+function dueTodayFixture() {
+  return createMockFirestore({
     users: {
-      u1: { email: 'someone@example.com', name: 'Someone' },
+      u1: { email: 'someone@example.com', name: 'Someone', notificationEmail: 'other@example.com' },
     },
     occasions: {
       occ1: {
@@ -421,16 +421,25 @@ test('dispatchDueOccasionReminders never sends to an account whose email is not 
       },
     },
   });
-  const unverifiedAuth = {
+}
+
+const DUE_NOW = new Date('2026-12-07T03:00:00Z');
+
+function authWith({ emailVerified, email = 'someone@example.com' }) {
+  return {
     async getUser(uid) {
-      return { uid, emailVerified: false };
+      return { uid, email, emailVerified };
     },
   };
+}
+
+test('dispatchDueOccasionReminders skips an unverified account without marking the reminder failed', async () => {
+  const db = dueTodayFixture();
   const sent = [];
   const result = await dispatchDueOccasionReminders({
     db,
-    auth: unverifiedAuth,
-    now: new Date('2026-12-07T03:00:00Z'),
+    auth: authWith({ emailVerified: false }),
+    now: DUE_NOW,
     sendEmailFn: async (payload) => {
       sent.push(payload);
       return { messageId: 'x' };
@@ -438,6 +447,49 @@ test('dispatchDueOccasionReminders never sends to an account whose email is not 
   });
   assert.equal(sent.length, 0, 'no reminder mail may be sent to an unverified account');
   assert.equal(result.dispatchedCount, 0);
-  assert.equal(result.failedCount, 1);
-  assert.equal(result.failed[0].reason, 'Email not verified');
+  assert.equal(result.failedCount, 0, 'an unverified account is not a permanent failure');
+  assert.equal(result.skipped.unverified, 1);
+});
+
+test('a reminder skipped while unverified is sent once the account verifies', async () => {
+  const db = dueTodayFixture();
+  const sent = [];
+  const sendEmailFn = async (payload) => {
+    sent.push(payload);
+    return { messageId: 'x' };
+  };
+
+  await dispatchDueOccasionReminders({
+    db,
+    auth: authWith({ emailVerified: false }),
+    now: DUE_NOW,
+    sendEmailFn,
+  });
+  assert.equal(sent.length, 0);
+
+  const later = await dispatchDueOccasionReminders({
+    db,
+    auth: authWith({ emailVerified: true }),
+    now: DUE_NOW,
+    sendEmailFn,
+  });
+  assert.equal(sent.length, 1, 'the same reminder is sent after verification');
+  assert.equal(later.dispatchedCount, 1);
+});
+
+test('reminders go to the verified sign-in address, never to an unverified notificationEmail', async () => {
+  const db = dueTodayFixture();
+  const sent = [];
+  await dispatchDueOccasionReminders({
+    db,
+    auth: authWith({ emailVerified: true, email: 'someone@example.com' }),
+    now: DUE_NOW,
+    sendEmailFn: async (payload) => {
+      sent.push(payload);
+      return { messageId: 'x' };
+    },
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].toEmail, 'someone@example.com');
+  assert.notEqual(sent[0].toEmail, 'other@example.com');
 });
