@@ -16,6 +16,13 @@ import { occasionCreateSchema } from '../src/models/schemas.js';
 import { deleteOccasion, updateOccasion } from '../src/controllers/occasionController.js';
 import { AppError } from '../src/utils/apiResponse.js';
 
+// Auth fake for dispatch tests: every account in these fixtures has a verified email.
+const verifiedAuth = {
+  async getUser(uid) {
+    return { uid, emailVerified: true };
+  },
+};
+
 function createMockFirestore(initial = {}) {
   const store = {
     occasions: new Map(Object.entries(initial.occasions || {})),
@@ -225,7 +232,7 @@ test('dispatchDueOccasionReminders sends multi-offset recurring reminders and bl
   const nowDec7 = new Date('2026-12-07T03:00:00Z'); // 08:30 IST on 2026-12-07
 
   // First run: only occ1 (7d before) triggers
-  const firstRun = await dispatchDueOccasionReminders({ db, auth: null, now: nowDec7, sendEmailFn });
+  const firstRun = await dispatchDueOccasionReminders({ db, auth: verifiedAuth, now: nowDec7, sendEmailFn });
   assert.equal(firstRun.dispatchedCount, 1);
   assert.equal(firstRun.checkedOn, '2026-12-07');
   assert.equal(sentPayloads[0].toEmail, 'jiya@example.com');
@@ -233,14 +240,14 @@ test('dispatchDueOccasionReminders sends multi-offset recurring reminders and bl
   assert.equal(sentPayloads[0].daysLeft, 7);
 
   // Second run on same day: strict idempotency skips already_sent
-  const secondRun = await dispatchDueOccasionReminders({ db, auth: null, now: nowDec7, sendEmailFn });
+  const secondRun = await dispatchDueOccasionReminders({ db, auth: verifiedAuth, now: nowDec7, sendEmailFn });
   assert.equal(secondRun.dispatchedCount, 0);
   assert.equal(secondRun.skipped.alreadySent, 1);
   assert.equal(sentPayloads.length, 1);
 
   // Run on Dec 11 (3d before Dec 14): sends for offset 3!
   const nowDec11 = new Date('2026-12-11T03:00:00Z');
-  const dec11Run = await dispatchDueOccasionReminders({ db, auth: null, now: nowDec11, sendEmailFn });
+  const dec11Run = await dispatchDueOccasionReminders({ db, auth: verifiedAuth, now: nowDec11, sendEmailFn });
   assert.equal(dec11Run.dispatchedCount, 1);
   assert.equal(sentPayloads[1].daysLeft, 3);
 });
@@ -274,7 +281,7 @@ test('dispatchDueOccasionReminders enforces active lease and supports retry afte
   let callCount = 0;
   const leasedRun = await dispatchDueOccasionReminders({
     db,
-    auth: null,
+    auth: verifiedAuth,
     now,
     sendEmailFn: async () => {
       callCount += 1;
@@ -289,7 +296,7 @@ test('dispatchDueOccasionReminders enforces active lease and supports retry afte
   await db.collection('reminders').doc(trackingId).update({ leaseExpiresAt: now.getTime() - 1000 });
   const failRun = await dispatchDueOccasionReminders({
     db,
-    auth: null,
+    auth: verifiedAuth,
     now,
     sendEmailFn: async () => {
       callCount += 1;
@@ -307,7 +314,7 @@ test('dispatchDueOccasionReminders enforces active lease and supports retry afte
   // Next retry succeeds cleanly without hitting maxAttempts (3)
   const retrySuccessRun = await dispatchDueOccasionReminders({
     db,
-    auth: null,
+    auth: verifiedAuth,
     now,
     sendEmailFn: async () => {
       callCount += 1;
@@ -349,7 +356,7 @@ test('dispatchDueOccasionReminders stops retrying after MAX_RETRY_ATTEMPTS', asy
 
   const res = await dispatchDueOccasionReminders({
     db,
-    auth: null,
+    auth: verifiedAuth,
     now,
     sendEmailFn: async () => {
       throw new Error('Should not run');
@@ -395,4 +402,42 @@ test('occasionController rejects non-owner update and delete with 403 FORBIDDEN'
   assert.equal(err.statusCode, 403);
   assert.equal(typeof updateOccasion, 'function');
   assert.equal(typeof deleteOccasion, 'function');
+});
+
+test('dispatchDueOccasionReminders never sends to an account whose email is not verified', async () => {
+  const db = createMockFirestore({
+    users: {
+      u1: { email: 'someone@example.com', name: 'Someone' },
+    },
+    occasions: {
+      occ1: {
+        userId: 'u1',
+        recipientName: 'Friend',
+        occasionType: 'Birthday',
+        occasionDate: '2026-12-10',
+        reminderEnabled: true,
+        reminderOffsets: [3],
+        isRecurring: false,
+      },
+    },
+  });
+  const unverifiedAuth = {
+    async getUser(uid) {
+      return { uid, emailVerified: false };
+    },
+  };
+  const sent = [];
+  const result = await dispatchDueOccasionReminders({
+    db,
+    auth: unverifiedAuth,
+    now: new Date('2026-12-07T03:00:00Z'),
+    sendEmailFn: async (payload) => {
+      sent.push(payload);
+      return { messageId: 'x' };
+    },
+  });
+  assert.equal(sent.length, 0, 'no reminder mail may be sent to an unverified account');
+  assert.equal(result.dispatchedCount, 0);
+  assert.equal(result.failedCount, 1);
+  assert.equal(result.failed[0].reason, 'Email not verified');
 });

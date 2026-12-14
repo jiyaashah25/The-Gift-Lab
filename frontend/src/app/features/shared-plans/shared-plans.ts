@@ -75,13 +75,6 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                   <span class="sr-only">+{{ ' ' }}</span><span>Create Plan</span>
                 }
               </button>
-              <button
-                type="button"
-                (click)="toggleJoinForm()"
-                class="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-5 py-2.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/50 active:scale-[0.98] sm:w-auto"
-              >
-                {{ showJoinForm() ? 'Close Join' : 'Join with Code' }}
-              </button>
               <a
                 routerLink="/dashboard"
                 class="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
@@ -315,48 +308,6 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
           </form>
         }
 
-        <!-- Join Plan by Code / Link Form -->
-        @if (showJoinForm()) {
-          <form
-            [formGroup]="joinCodeForm"
-            (ngSubmit)="onJoinByCode()"
-            class="mt-6 border border-[#B99B83]/50 bg-[#E9DCCE]/60 p-6 sm:p-8"
-          >
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <p class="text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
-                  Join Existing Collaboration
-                </p>
-                <h2 class="plans-heading mt-1 font-['Fraunces'] text-2xl font-normal text-[#35251F]">
-                  Enter an invite code or paste a share link
-                </h2>
-              </div>
-              <button
-                type="button"
-                (click)="showJoinForm.set(false)"
-                class="text-xs font-medium text-[#795747] hover:text-[#35251F]"
-              >
-                Cancel
-              </button>
-            </div>
-            <div class="mt-4 flex flex-col gap-3 sm:flex-row">
-              <input
-                type="text"
-                formControlName="code"
-                placeholder="Paste invite code (e.g. GFT9X2) or /plans/join/... link"
-                class="min-h-[44px] min-w-0 flex-1 rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#795747] outline-none focus:border-[#35251F]"
-              />
-              <button
-                type="submit"
-                [disabled]="joining()"
-                class="min-h-[44px] shrink-0 rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
-              >
-                {{ joining() ? 'Joining...' : 'Join Plan' }}
-              </button>
-            </div>
-          </form>
-        }
-
         @if (loading()) {
           <div
             class="mt-8 grid gap-6 lg:grid-cols-12"
@@ -394,25 +345,18 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 </h2>
                 <p class="mt-3 text-sm leading-relaxed text-[#795747] sm:text-[15px]">
                   Create a shared gift plan to brainstorm present ideas with friends and family,
-                  track budgets together, or join an existing plan using an invitation code.
+                  track budgets together, or invite collaborators by email.
                 </p>
                 <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center md:justify-start">
                   <button
                     type="button"
-                    (click)="showCreateForm.set(true); showJoinForm.set(false)"
+                    (click)="showCreateForm.set(true)"
                     class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[2px] bg-[#35251F] px-7 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition hover:bg-[#795747] active:scale-[0.98]"
                   >
                     <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
                       <path d="M8 3.75v8.5M3.75 8h8.5" />
                     </svg>
                     <span class="sr-only">+{{ ' ' }}</span><span>Create Plan</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="showJoinForm.set(true); showCreateForm.set(false)"
-                    class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-6 py-3 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60"
-                  >
-                    Join with Invite Code
                   </button>
                 </div>
               </div>
@@ -528,9 +472,6 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                     <span class="bg-[#35251F] px-2.5 py-1 text-xs font-medium tracking-[0.16em] text-[#F8F3EC] uppercase">
                       {{ planStatusLabel(plan) }}
                     </span>
-                    <span class="border border-[#B99B83]/50 bg-[#F8F3EC] px-2.5 py-1 text-xs font-medium text-[#795747] uppercase">
-                      Invite Code: {{ plan.inviteCode }}
-                    </span>
                   </div>
                   <h2 class="plans-heading mt-3 font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
                     {{ plan.title }}
@@ -556,13 +497,6 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                 </div>
 
                 <div class="flex w-full shrink-0 flex-wrap gap-2.5 md:w-auto">
-                  <button
-                    type="button"
-                    (click)="copyInviteLink(plan)"
-                    class="min-h-[44px] flex-1 rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 md:flex-none"
-                  >
-                    Copy Share Invite Link
-                  </button>
                   @if (plan.ownerId === auth.user()?.uid) {
                     <button
                       type="button"
@@ -801,13 +735,11 @@ export class SharedPlansComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly joining = signal(false);
   readonly inviting = signal(false);
   readonly invitationPreviewLoading = signal(false);
   readonly acceptingInvitation = signal(false);
   readonly decliningInvitation = signal(false);
   readonly showCreateForm = signal(false);
-  readonly showJoinForm = signal(false);
   readonly inviteError = signal('');
   readonly invitationFlowError = signal('');
   readonly invitationToken = signal('');
@@ -834,10 +766,6 @@ export class SharedPlansComponent implements OnInit {
     targetDate: [''],
     budgetLimit: [0],
     description: [''],
-  });
-
-  readonly joinCodeForm = this.fb.nonNullable.group({
-    code: ['', Validators.required],
   });
 
   readonly ideaForm = this.fb.group({
@@ -867,24 +795,9 @@ export class SharedPlansComponent implements OnInit {
 
     this.route.paramMap.subscribe(async (params) => {
       this.inviteError.set('');
-      const inviteCode = params.get('inviteCode');
       const planIdParam = params.get('id');
 
-      if (inviteCode) {
-        try {
-          const joined = await firstValueFrom(this.api.joinPlanByInviteCode(inviteCode));
-          this.toast.success(`Opened shared plan: ${joined.title}`);
-          this.selectedPlan.set(joined);
-          await this.router.navigate(['/plans'], {
-            queryParams: { plan: joined.id },
-            replaceUrl: true,
-          });
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Unable to join shared plan.';
-          this.inviteError.set(msg);
-          this.toast.error(msg);
-        }
-      } else if (planIdParam) {
+      if (planIdParam) {
         try {
           const plan = await firstValueFrom(this.api.getPlanById(planIdParam));
           this.selectedPlan.set(plan);
@@ -901,16 +814,6 @@ export class SharedPlansComponent implements OnInit {
 
   toggleCreateForm(): void {
     this.showCreateForm.set(!this.showCreateForm());
-    if (this.showCreateForm()) {
-      this.showJoinForm.set(false);
-    }
-  }
-
-  toggleJoinForm(): void {
-    this.showJoinForm.set(!this.showJoinForm());
-    if (this.showJoinForm()) {
-      this.showCreateForm.set(false);
-    }
   }
 
   selectPlan(plan: SharedPlan): void {
@@ -984,39 +887,6 @@ export class SharedPlansComponent implements OnInit {
       this.toast.error(err instanceof Error ? err.message : 'Could not create plan.');
     } finally {
       this.saving.set(false);
-    }
-  }
-
-  async onJoinByCode(): Promise<void> {
-    if (this.joinCodeForm.invalid) {
-      this.joinCodeForm.markAllAsTouched();
-      return;
-    }
-    const rawInput = this.joinCodeForm.getRawValue().code.trim();
-    const extracted = rawInput.includes('/plans/join/')
-      ? rawInput.split('/plans/join/').pop()?.split(/[?#]/)[0]?.trim() || ''
-      : rawInput;
-
-    if (!extracted) {
-      this.toast.error('Enter a valid invite code.');
-      return;
-    }
-
-    this.joining.set(true);
-    try {
-      const joined = await firstValueFrom(this.api.joinPlanByInviteCode(extracted));
-      this.plans.update((list) => {
-        const exists = list.some((p) => p.id === joined.id);
-        return exists ? list.map((p) => (p.id === joined.id ? joined : p)) : [joined, ...list];
-      });
-      this.selectedPlan.set(joined);
-      this.joinCodeForm.reset();
-      this.showJoinForm.set(false);
-      this.toast.success(`Joined shared plan: ${joined.title}`);
-    } catch (err) {
-      this.toast.error(err instanceof Error ? err.message : 'Could not join shared plan.');
-    } finally {
-      this.joining.set(false);
     }
   }
 
@@ -1186,16 +1056,6 @@ export class SharedPlansComponent implements OnInit {
         }
       },
     });
-  }
-
-  async copyInviteLink(plan: SharedPlan): Promise<void> {
-    const link = `${window.location.origin}/plans/join/${plan.inviteCode}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      this.toast.success('Invite link copied to clipboard!');
-    } catch {
-      this.toast.info(`Share this link: ${link}`);
-    }
   }
 
   async onDeletePlan(): Promise<void> {

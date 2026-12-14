@@ -120,6 +120,7 @@ async function resolveUserContact(uid, db, auth, userCache) {
 
   let email = '';
   let name = '';
+  let emailVerified = false;
 
   try {
     const userSnap = await db.collection('users').doc(uid).get();
@@ -132,9 +133,12 @@ async function resolveUserContact(uid, db, auth, userCache) {
     // Fall back to Firebase Auth user lookup below.
   }
 
-  if ((!email || !name) && auth) {
+  // Reminders are only sent to accounts whose Firebase Auth email is verified. Without this, someone
+  // could register another person's address and receive reminder mail for that person's occasions.
+  if (auth) {
     try {
       const authRecord = await auth.getUser(uid);
+      emailVerified = authRecord?.emailVerified === true;
       if (!email && authRecord?.email) {
         email = String(authRecord.email).trim();
       }
@@ -146,7 +150,7 @@ async function resolveUserContact(uid, db, auth, userCache) {
     }
   }
 
-  const resolved = { email, name };
+  const resolved = { email, name, emailVerified };
   userCache.set(uid, resolved);
   return resolved;
 }
@@ -310,6 +314,21 @@ export async function dispatchDueOccasionReminders(options = {}) {
 
     try {
       const contact = await resolveUserContact(occasion.userId, db, auth, userCache);
+      if (!contact.emailVerified) {
+        await claim.reminderRef.update({
+          status: 'failed',
+          attempts: maxAttempts,
+          leaseExpiresAt: 0,
+          lastError: 'Account email is not verified.',
+          updatedAt: new Date().toISOString(),
+        });
+        failed.push({
+          occasionId: doc.id,
+          trackingId,
+          reason: 'Email not verified',
+        });
+        continue;
+      }
       if (!contact.email) {
         await claim.reminderRef.update({
           status: 'failed',

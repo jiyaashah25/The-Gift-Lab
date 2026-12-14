@@ -169,12 +169,6 @@ export class ApiService {
     );
   }
 
-  joinPlanByInviteCode(inviteCode: string): Observable<SharedPlan> {
-    return this.request(
-      this.http.post<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/join/${inviteCode}`, {})
-    );
-  }
-
   deletePlan(id: string): Observable<{ deletedId: string }> {
     return this.request(
       this.http.delete<ApiSuccessResponse<{ deletedId: string }>>(`${this.baseUrl}/plans/${id}`)
@@ -238,4 +232,3 @@ export class ApiService {
     );
   }
 }
-

@@ -267,7 +267,6 @@ export interface SharedPlan {
   ownerName: string;
   collaboratorIds: string[];
   collaborators: Array<{ uid: string; email: string; name: string; joinedAt: string }>;
-  inviteCode: string;
   ideas: PlanIdea[];
   createdAt: string;
   updatedAt: string;

@@ -51,12 +51,6 @@ export const routes: Routes = [
       import('./features/shared-plans/shared-plans').then((m) => m.SharedPlansComponent),
   },
   {
-    path: 'plans/join/:inviteCode',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/shared-plans/shared-plans').then((m) => m.SharedPlansComponent),
-  },
-  {
     path: 'plans/:id',
     canActivate: [authGuard],
     loadComponent: () =>
