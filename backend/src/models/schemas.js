@@ -83,10 +83,12 @@ export const recommendRequestSchema = z
 // No zod defaults here on purpose: an omitted field must stay omitted so a partial PUT
 // (for example, name only) does not overwrite the stored bio or currency.
 export const userProfileUpdateSchema = z.object({
-  name: z.string().min(2).max(80),
+  name: z.string().min(2).max(80).optional(),
   bio: z.string().max(300).optional(),
   preferredCurrency: z.enum(['INR', 'USD']).optional(),
   notificationEmail: z.string().email().optional().or(z.literal('')),
+  // true: the user confirms they are 18+ (stored with a timestamp). false: withdraws consent.
+  adultConsent: z.boolean().optional(),
 });
 
 export const wishlistItemSchema = z.object({

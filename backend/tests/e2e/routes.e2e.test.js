@@ -519,3 +519,25 @@ test('plans: collaborators never receive a shareable invite code', async () => {
     const bobGet = await call('GET', `/api/plans/${planId}`, { token: 'tok-bob' });
     assert.equal(bobGet.body.data.inviteCode, undefined);
 });
+
+
+test('plans: adult items are refused as shared plan ideas', async () => {
+    resetState();
+    const created = await call('POST', '/api/plans', {
+        token: 'tok-alice',
+        body: { title: 'Adult guard', recipientName: 'X', occasion: 'Anniversary', budgetLimit: 100 },
+    });
+    const planId = created.body.data.id;
+    const r = await call('PUT', `/api/plans/${planId}`, {
+        token: 'tok-alice',
+        body: {
+            newIdea: {
+                title: 'Adult item',
+                productId: 'curated-durex-lights-off-eye-mask',
+                productUrl: 'https://example.com/item',
+            },
+        },
+    });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.error.code, 'ADULT_ITEM_NOT_ALLOWED');
+});

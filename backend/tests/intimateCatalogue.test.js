@@ -20,6 +20,8 @@ const INTIMATE_IDS = INTIMATE_CATALOGUE.map((product) => product.id);
 const PERMITTED = ['Boyfriend', 'Girlfriend', 'Husband', 'Wife'];
 
 const baseGirlfriend = {
+    // The signed-in user has confirmed 18+ (server-side consent); eligibility rules are tested below.
+    adultOptIn: true,
     ageGroup: 'young_adults',
     gender: 'Female',
     relationship: 'Girlfriend',

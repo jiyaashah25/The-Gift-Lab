@@ -148,8 +148,20 @@ export function buildSavedRecommendationResult(searchId, data) {
   };
 }
 
+async function hasAdultConsent(uid) {
+  try {
+    const snap = await getDb().collection('users').doc(uid).get();
+    return snap.exists && snap.data()?.adultConsent?.confirmed === true;
+  } catch {
+    // Fail closed: if the profile cannot be read, adult items stay hidden.
+    return false;
+  }
+}
+
 export async function recommendGifts(req, res) {
   const preferences = { ...req.validatedBody };
+  delete preferences.adultOptIn;
+  preferences.adultOptIn = await hasAdultConsent(req.user.uid);
   if (preferences.gender === undefined) {
     delete preferences.gender;
   }

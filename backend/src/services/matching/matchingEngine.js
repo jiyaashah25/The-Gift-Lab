@@ -882,7 +882,12 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     if (intimateStatus === 'untrusted-intimate-id') {
       continue;
     }
-    if (intimateStatus === 'trusted-intimate' && !isIntimateRecipientEligible(preferences)) {
+    // Adult items need the signed-in user's confirmed 18+ consent (set server-side, never from the
+    // request body), plus an exact recipient age of 21+ and a permitted partner relationship.
+    if (
+      intimateStatus === 'trusted-intimate' &&
+      (preferences.adultOptIn !== true || !isIntimateRecipientEligible(preferences))
+    ) {
       continue;
     }
 

@@ -28,16 +28,25 @@ export async function updateMyProfile(req, res) {
   const db = getDb();
   const userRef = db.collection('users').doc(req.user.uid);
   const snap = await userRef.get();
+  const now = new Date().toISOString();
 
+  const { adultConsent, ...profileFields } = req.validatedBody;
   const updates = {
-    ...req.validatedBody,
+    ...profileFields,
     uid: req.user.uid,
     email: req.user.email,
-    updatedAt: new Date().toISOString(),
+    updatedAt: now,
   };
 
+  if (adultConsent !== undefined) {
+    updates.adultConsent = adultConsent
+      ? { confirmed: true, confirmedAt: now, attestation: '18+' }
+      : { confirmed: false, withdrawnAt: now };
+  }
+
   if (!snap.exists) {
-    updates.createdAt = new Date().toISOString();
+    updates.createdAt = now;
+    updates.name = updates.name || req.user.name || req.user.email.split('@')[0] || 'Gift Explorer';
     updates.bio = updates.bio ?? '';
     updates.preferredCurrency = updates.preferredCurrency ?? 'INR';
   }

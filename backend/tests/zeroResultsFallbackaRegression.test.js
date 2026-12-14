@@ -184,6 +184,7 @@ test('ordinary products stay available to under-21 recipients, and a 17-year-old
 // ---------- 3. adult catalogue isolation ----------
 
 const adultBase = {
+    adultOptIn: true,
     gender: 'Male',
     interests: ['Experiences and Activities'],
     subInterests: [],

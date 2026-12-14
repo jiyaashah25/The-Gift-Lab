@@ -314,7 +314,9 @@ const intimateProduct = (id = 'intimate-final-test') => product(id, {
 
 function intimateEligible(overrides, flags = { isIntimate: true }) {
   const p = intimateProduct();
-  return withRegistered(p, flags, () => eligible(p, { interests: ['Fashion and Accessories'], ...overrides }));
+  return withRegistered(p, flags, () =>
+    eligible(p, { interests: ['Fashion and Accessories'], adultOptIn: true, ...overrides })
+  );
 }
 
 test('intimate: permitted relationship and exact age 21 are allowed', () => {
@@ -405,7 +407,7 @@ test('intimate: a trusted intimate product still passes when identity and source
   const real = intimateProduct('intimate-match-test');
   withRegistered(real, { isIntimate: true }, () => {
     assert.equal(getIntimateClassificationStatus(real), 'trusted-intimate');
-    assert.equal(eligible(real, { relationship: 'Wife', age: 40, ageGroup: 'adults', interests: ['Fashion and Accessories'] }), true);
+    assert.equal(eligible(real, { relationship: 'Wife', age: 40, ageGroup: 'adults', interests: ['Fashion and Accessories'], adultOptIn: true }), true);
   });
 });
 

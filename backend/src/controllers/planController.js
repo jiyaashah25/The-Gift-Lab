@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { getAdminAuth, getDb } from '../config/firebaseAdmin.js';
 import { sendSharedPlanInvitationEmail } from '../services/email/emailService.js';
+import { getIntimateClassificationStatus } from '../services/products/trustedGiftClassifications.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 
 function normalizePlan(id, data) {
@@ -105,6 +106,13 @@ export async function updatePlan(req, res) {
   }
 
   const body = req.validatedBody;
+  // Adult items never go onto shared plans, which collaborators can see.
+  if (
+    body.newIdea?.productId &&
+    getIntimateClassificationStatus({ id: body.newIdea.productId }) !== 'not-intimate'
+  ) {
+    throw new AppError(400, 'ADULT_ITEM_NOT_ALLOWED', 'Adult items cannot be added to shared plans.');
+  }
   const now = new Date().toISOString();
   const updates = { updatedAt: now };
 
