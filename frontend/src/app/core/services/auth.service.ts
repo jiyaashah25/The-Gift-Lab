@@ -6,6 +6,7 @@ import {
   User,
   browserLocalPersistence,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   getAuth,
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -146,8 +147,15 @@ export class AuthService {
       const credential = await createUserWithEmailAndPassword(this.auth, email, password);
       if (name.trim()) {
         await updateProfile(credential.user, { displayName: name.trim() });
-        await credential.user.getIdToken(true);
       }
+      // Verification mail is best-effort: the account exists either way, and the backend
+      // keeps invitations and test mail locked until the address is verified.
+      try {
+        await sendEmailVerification(credential.user);
+      } catch (verificationErr) {
+        console.error('[AuthService] Could not send verification email', verificationErr);
+      }
+      await credential.user.getIdToken(true);
       this.user.set(this.auth.currentUser);
       return credential.user;
     } catch (err) {
@@ -200,4 +208,3 @@ export class AuthService {
     this.user.set(null);
   }
 }
-

@@ -38,10 +38,11 @@ export async function updateMyProfile(req, res) {
 
   if (!snap.exists) {
     updates.createdAt = new Date().toISOString();
+    updates.bio = updates.bio ?? '';
+    updates.preferredCurrency = updates.preferredCurrency ?? 'INR';
   }
 
   await userRef.set(updates, { merge: true });
   const updated = await userRef.get();
   return sendSuccess(res, { id: updated.id, ...updated.data() });
 }
-

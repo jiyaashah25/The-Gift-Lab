@@ -56,10 +56,12 @@ export const recommendRequestSchema = z
     path: ['maxBudget'],
   });
 
+// No zod defaults here on purpose: an omitted field must stay omitted so a partial PUT
+// (for example, name only) does not overwrite the stored bio or currency.
 export const userProfileUpdateSchema = z.object({
   name: z.string().min(2).max(80),
-  bio: z.string().max(300).optional().default(''),
-  preferredCurrency: z.enum(['INR', 'USD']).optional().default('INR'),
+  bio: z.string().max(300).optional(),
+  preferredCurrency: z.enum(['INR', 'USD']).optional(),
   notificationEmail: z.string().email().optional().or(z.literal('')),
 });
 

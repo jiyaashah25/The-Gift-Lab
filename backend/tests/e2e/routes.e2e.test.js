@@ -89,9 +89,11 @@ const fakeDb = {
 
 // ---------- Fake Auth: token -> user ----------
 const USERS = {
-    'tok-alice': { uid: 'alice', email: 'alice@example.com', name: 'Alice' },
-    'tok-bob': { uid: 'bob', email: 'bob@example.com', name: 'Bob' },
-    'tok-carol': { uid: 'carol', email: 'carol@example.com', name: 'Carol' },
+    'tok-alice': { uid: 'alice', email: 'alice@example.com', name: 'Alice', email_verified: true },
+    'tok-bob': { uid: 'bob', email: 'bob@example.com', name: 'Bob', email_verified: true },
+    'tok-carol': { uid: 'carol', email: 'carol@example.com', name: 'Carol', email_verified: true },
+    // Signed up with an address they have not verified yet.
+    'tok-dan': { uid: 'dan', email: 'dan@example.com', name: 'Dan', email_verified: false },
 };
 const REGISTERED_BY_EMAIL = {
     'bob@example.com': { uid: 'bob' },
@@ -286,7 +288,7 @@ test('plans: owner creates a plan; strangers are blocked from it', async () => {
     });
     assert.equal(created.status, 201);
     const planId = created.body.data.id;
-    assert.ok(created.body.data.inviteCode, 'plan should get an invite code');
+    assert.equal(created.body.data.inviteCode, undefined, 'legacy invite code must not be issued or returned');
 
     const bobGet = await call('GET', `/api/plans/${planId}`, { token: 'tok-bob' });
     assert.equal(bobGet.status, 403);
@@ -466,4 +468,54 @@ test('reminders: upcoming endpoint is scoped to the signed-in user', async () =>
     const r = await call('GET', '/api/reminders/upcoming', { token: 'tok-bob' });
     assert.equal(r.status, 200);
     assert.ok(Array.isArray(r.body.data));
+});
+
+// ---------- Hardening: legacy join removed, verified email required, no invite-code leak ----------
+test('plans: the legacy invite-code join endpoint no longer exists', async () => {
+    resetState();
+    const created = await call('POST', '/api/plans', {
+        token: 'tok-alice',
+        body: { title: 'Join test', recipientName: 'X', occasion: 'Birthday', budgetLimit: 100 },
+    });
+    const planId = created.body.data.id;
+    const r = await call('POST', `/api/plans/join/anything-goes-here`, { token: 'tok-bob', body: {} });
+    assert.equal(r.status, 404);
+    const after = await call('GET', `/api/plans/${planId}`, { token: 'tok-bob' });
+    assert.equal(after.status, 403, 'a non-member must not gain access through a join URL');
+});
+
+test('plans: unverified accounts cannot send invitations', async () => {
+    resetState();
+    const created = await call('POST', '/api/plans', {
+        token: 'tok-alice',
+        body: { title: 'Verify gate', recipientName: 'X', occasion: 'Birthday', budgetLimit: 100 },
+    });
+    const before = sentInvitations.length;
+    const r = await call('POST', `/api/plans/${created.body.data.id}/invitations`, {
+        token: 'tok-dan',
+        body: { email: 'bob@example.com' },
+    });
+    assert.equal(r.status, 403);
+    assert.equal(r.body.error.code, 'EMAIL_NOT_VERIFIED');
+    assert.equal(sentInvitations.length, before, 'no invitation mail may leave for an unverified sender');
+});
+
+test('plans: collaborators never receive a shareable invite code', async () => {
+    resetState();
+    const created = await call('POST', '/api/plans', {
+        token: 'tok-alice',
+        body: { title: 'No code leak', recipientName: 'X', occasion: 'Birthday', budgetLimit: 100 },
+    });
+    const planId = created.body.data.id;
+    const invite = await call('POST', `/api/plans/${planId}/invitations`, {
+        token: 'tok-alice',
+        body: { email: 'bob@example.com' },
+    });
+    assert.equal(invite.status, 201);
+    const token = sentInvitations.at(-1).token;
+    const accept = await call('POST', '/api/plans/invitations/accept', { token: 'tok-bob', body: { token } });
+    assert.equal(accept.status, 200);
+    assert.equal(accept.body.data.inviteCode, undefined);
+    const bobGet = await call('GET', `/api/plans/${planId}`, { token: 'tok-bob' });
+    assert.equal(bobGet.body.data.inviteCode, undefined);
 });

@@ -18,6 +18,16 @@ function isPlanMember(plan, uid) {
   return plan.ownerId === uid || (Array.isArray(plan.collaboratorIds) && plan.collaboratorIds.includes(uid));
 }
 
+/**
+ * Shapes a plan for API responses. The legacy inviteCode is never returned: it was a reusable
+ * join credential that bypassed owner approval. Collaboration goes through email invitations only.
+ */
+function presentPlan(id, data) {
+  const plan = normalizePlan(id, data);
+  const { inviteCode: _legacyInviteCode, ...publicPlan } = plan;
+  return publicPlan;
+}
+
 export async function getPlans(req, res) {
   const db = getDb();
   const [ownedSnap, collabSnap] = await Promise.all([
@@ -27,7 +37,7 @@ export async function getPlans(req, res) {
 
   const map = new Map();
   for (const doc of [...ownedSnap.docs, ...collabSnap.docs]) {
-    map.set(doc.id, normalizePlan(doc.id, doc.data()));
+    map.set(doc.id, presentPlan(doc.id, doc.data()));
   }
 
   const plans = Array.from(map.values()).sort((a, b) =>
@@ -40,7 +50,6 @@ export async function getPlans(req, res) {
 export async function createPlan(req, res) {
   const db = getDb();
   const now = new Date().toISOString();
-  const inviteCode = crypto.randomBytes(6).toString('hex');
 
   const payload = {
     ...req.validatedBody,
@@ -49,14 +58,13 @@ export async function createPlan(req, res) {
     ownerName: req.user.name || req.user.email,
     collaboratorIds: [],
     collaborators: [],
-    inviteCode,
     ideas: [],
     createdAt: now,
     updatedAt: now,
   };
 
   const ref = await db.collection('sharedPlans').add(payload);
-  return sendSuccess(res, { id: ref.id, ...payload }, 201);
+  return sendSuccess(res, presentPlan(ref.id, payload), 201);
 }
 
 export async function getPlanById(req, res) {
@@ -71,7 +79,7 @@ export async function getPlanById(req, res) {
     throw new AppError(403, 'FORBIDDEN', 'You are not authorized to view this gift plan.');
   }
 
-  return sendSuccess(res, { id: snap.id, ...plan });
+  return sendSuccess(res, presentPlan(snap.id, plan));
 }
 
 export async function updatePlan(req, res) {
@@ -135,7 +143,7 @@ export async function updatePlan(req, res) {
 
   await ref.update(updates);
   const updatedSnap = await ref.get();
-  return sendSuccess(res, { id: updatedSnap.id, ...updatedSnap.data() });
+  return sendSuccess(res, presentPlan(updatedSnap.id, updatedSnap.data()));
 }
 
 export async function createPlanInvitation(req, res, deps = {}) {
@@ -285,7 +293,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
       : undefined;
     const providerCode =
       typeof err?.details?.providerCode === 'string' &&
-      /^[A-Z0-9_.-]{1,80}$/i.test(err.details.providerCode)
+        /^[A-Z0-9_.-]{1,80}$/i.test(err.details.providerCode)
         ? err.details.providerCode
         : undefined;
     console.error('[PlanInvitation] Invitation email failed', {
@@ -491,7 +499,7 @@ export async function acceptPlanInvitation(req, res, deps = {}) {
       if (!alreadyMember) {
         throw new AppError(409, 'INVITATION_STATE_INVALID', 'The accepted invitation does not match the plan membership.');
       }
-      return normalizePlan(planSnap.id || invitation.planId, plan);
+      return presentPlan(planSnap.id || invitation.planId, plan);
     }
 
     assertPendingInvitation(invitation);
@@ -523,7 +531,7 @@ export async function acceptPlanInvitation(req, res, deps = {}) {
     transaction.update(currentPlanRef, planUpdates);
     transaction.update(invitationRef, { status: 'accepted', acceptedAt });
 
-    return normalizePlan(planSnap.id || invitation.planId, { ...plan, ...planUpdates });
+    return presentPlan(planSnap.id || invitation.planId, { ...plan, ...planUpdates });
   });
 
   return sendSuccess(res, acceptedPlan);
@@ -595,49 +603,6 @@ export async function getPlanInvitations(req, res, deps = {}) {
   return sendSuccess(res, invitations);
 }
 
-export async function joinPlanByInviteCode(req, res) {
-  const { inviteCode } = req.params;
-  if (!inviteCode || inviteCode.length < 6) {
-    throw new AppError(400, 'INVALID_INVITE', 'Invalid invitation code.');
-  }
-
-  const db = getDb();
-  const snap = await db
-    .collection('sharedPlans')
-    .where('inviteCode', '==', inviteCode)
-    .limit(1)
-    .get();
-
-  if (snap.empty) {
-    throw new AppError(404, 'NOT_FOUND', 'No gift plan matches this invitation link.');
-  }
-
-  const doc = snap.docs[0];
-  const plan = doc.data();
-
-  if (!isPlanMember(plan, req.user.uid)) {
-    const now = new Date().toISOString();
-    const updatedIds = [...(plan.collaboratorIds || []), req.user.uid];
-    const updatedCollaborators = [
-      ...(plan.collaborators || []),
-      {
-        uid: req.user.uid,
-        email: req.user.email,
-        name: req.user.name || req.user.email,
-        joinedAt: now,
-      },
-    ];
-    await doc.ref.update({
-      collaboratorIds: updatedIds,
-      collaborators: updatedCollaborators,
-      updatedAt: now,
-    });
-  }
-
-  const refreshed = await doc.ref.get();
-  return sendSuccess(res, normalizePlan(refreshed.id, refreshed.data()));
-}
-
 export async function deletePlan(req, res) {
   const db = getDb();
   const ref = db.collection('sharedPlans').doc(req.params.id);
@@ -653,4 +618,3 @@ export async function deletePlan(req, res) {
   await ref.delete();
   return sendSuccess(res, { deletedId: req.params.id });
 }
-
