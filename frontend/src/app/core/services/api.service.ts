@@ -19,6 +19,9 @@ import {
   WishlistItem,
 } from '../models/gift.models';
 
+
+export type UserProfilePatch = Partial<Omit<UserProfile, 'adultConsent'>> & { adultConsent?: boolean };
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -54,7 +57,8 @@ export class ApiService {
     return this.request(this.http.get<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`));
   }
 
-  updateMyProfile(payload: Partial<UserProfile>): Observable<UserProfile> {
+  // Clients send consent as a boolean; the server stores it as an object with a timestamp.
+  updateMyProfile(payload: UserProfilePatch): Observable<UserProfile> {
     return this.request(this.http.put<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`, payload));
   }
 

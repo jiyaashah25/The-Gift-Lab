@@ -83,6 +83,8 @@ export interface UserProfile {
   bio: string;
   preferredCurrency: 'INR' | 'USD';
   notificationEmail?: string;
+  // Set by the server when the user confirms (or withdraws) 18+ consent. Never sent by the client as proof.
+  adultConsent?: { confirmed: boolean; confirmedAt?: string; withdrawnAt?: string };
   createdAt: string;
   updatedAt: string;
 }

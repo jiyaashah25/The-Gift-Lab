@@ -155,6 +155,8 @@ export class NavbarComponent {
     { path: '/plans', label: 'Shared Plans' },
     { path: '/occasions', label: 'Occasions' },
     { path: '/gift-cards', label: 'Gift Cards' },
+    { path: '/profile', label: 'Profile' },
+    { path: '/settings', label: 'Settings' },
   ];
 
   readonly mobileNavLinks = [
@@ -165,6 +167,8 @@ export class NavbarComponent {
     { path: '/plans', label: 'Shared Plans' },
     { path: '/occasions', label: 'Occasions' },
     { path: '/gift-cards', label: 'Gift Cards' },
+    { path: '/profile', label: 'Profile' },
+    { path: '/settings', label: 'Settings' },
   ];
 
   readonly mobileOpen = signal(false);

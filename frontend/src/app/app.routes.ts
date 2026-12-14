@@ -63,6 +63,18 @@ export const routes: Routes = [
       import('./features/occasions/occasions').then((m) => m.OccasionsComponent),
   },
   {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile').then((m) => m.ProfileComponent),
+  },
+  {
+    path: 'settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/settings/settings').then((m) => m.SettingsComponent),
+  },
+  {
     path: 'gift-cards',
     canActivate: [authGuard],
     loadComponent: () =>
