@@ -12,6 +12,7 @@ import {
   updatePlan,
 } from '../controllers/planController.js';
 import { requireAuth, requireVerifiedEmail } from '../middleware/authMiddleware.js';
+import { invitationLimiter } from '../middleware/userRateLimit.js';
 import { validateBody } from '../middleware/validateMiddleware.js';
 import {
   planCreateSchema,
@@ -30,7 +31,7 @@ router.post('/invitations/preview', requireVerifiedEmail, validateBody(planInvit
 router.post('/invitations/accept', requireVerifiedEmail, validateBody(planInvitationTokenSchema), asyncHandler(acceptPlanInvitation));
 router.post('/invitations/decline', validateBody(planInvitationTokenSchema), asyncHandler(declinePlanInvitation));
 router.get('/:id/invitations', asyncHandler(getPlanInvitations));
-router.post('/:id/invitations', requireVerifiedEmail, validateBody(planInvitationSchema), asyncHandler(createPlanInvitation));
+router.post('/:id/invitations', requireVerifiedEmail, invitationLimiter, validateBody(planInvitationSchema), asyncHandler(createPlanInvitation));
 router.get('/:id', asyncHandler(getPlanById));
 router.put('/:id', validateBody(planUpdateSchema), asyncHandler(updatePlan));
 router.delete('/:id', asyncHandler(deletePlan));
