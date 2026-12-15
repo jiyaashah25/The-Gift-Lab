@@ -431,9 +431,11 @@ type ViewMode = 'grouped' | 'all';
                           [product]="product"
                           [minBudget]="result()!.preferences.minBudget"
                           [isTopPick]="i === 0"
+                          [inBundle]="bundleIds().has(product.id)"
                           [saved]="savedIds().has(product.id)"
                           [saving]="savingId() === product.id"
                           (saveRequested)="onSaveProduct($event)"
+                          (bundleToggled)="onToggleBundle($event)"
                         />
                       }
                     </div>
@@ -464,15 +466,54 @@ type ViewMode = 'grouped' | 'all';
                   [product]="product"
                   [minBudget]="result()!.preferences.minBudget"
                   [isTopPick]="i === 0"
+                  [inBundle]="bundleIds().has(product.id)"
                   [saved]="savedIds().has(product.id)"
                   [saving]="savingId() === product.id"
                   (saveRequested)="onSaveProduct($event)"
+                  (bundleToggled)="onToggleBundle($event)"
                 />
               }
             </div>
           }
         }
       </div>
+      @if (bundleItems().length > 0) {
+        <div
+          class="fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-[2px] border border-[#35251F] bg-[#35251F] px-5 py-3.5 text-[#F8F3EC] shadow-lg sm:right-6 sm:left-6"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold tracking-wider uppercase text-[#E9DCCE]">
+                Custom Gift Hamper · {{ bundleItems().length }} {{ bundleItems().length === 1 ? 'item' : 'items' }}
+              </p>
+              <p class="mt-0.5 text-sm">
+                Total: <strong>{{ currencyService.formatProductPrice(bundleTotal(), 'INR').displayText }}</strong>
+                @if (result()?.preferences?.maxBudget) {
+                  <span class="ml-2 text-xs" [class]="bundleOverBudget() ? 'text-amber-300' : 'text-[#E9DCCE]'">
+                    ({{ bundleOverBudget() ? 'Above' : 'Within' }} {{ currencyService.formatProductPrice(result()!.preferences.maxBudget, 'INR').displayText }} budget)
+                  </span>
+                }
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                (click)="onCopyBundle()"
+                class="min-h-[40px] rounded-[2px] bg-[#F8F3EC] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:bg-[#E9DCCE]"
+              >
+                Copy Hamper
+              </button>
+              <button
+                type="button"
+                (click)="clearBundle()"
+                class="min-h-[40px] rounded-[2px] border border-[#B99B83]/60 px-3 py-2 text-xs font-medium text-[#E9DCCE] transition hover:border-[#F8F3EC] hover:text-[#FFFFFF]"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        </div>
+      }
       @if (showBackToTop()) {
         <button
           type="button"
@@ -662,6 +703,56 @@ export class RecommendationsComponent implements OnInit {
   }
 
   readonly showBackToTop = signal(false);
+  readonly bundleIds = signal<Set<string>>(new Set());
+
+  readonly bundleItems = computed(() => {
+    const ids = this.bundleIds();
+    const all = this.result()?.recommendations || [];
+    return all.filter((item) => ids.has(item.id));
+  });
+
+  readonly bundleTotal = computed(() =>
+    this.bundleItems().reduce((sum, item) => sum + (typeof item.price === 'number' ? item.price : 0), 0)
+  );
+
+  readonly bundleOverBudget = computed(() => {
+    const max = this.result()?.preferences?.maxBudget;
+    return typeof max === 'number' && this.bundleTotal() > max;
+  });
+
+  onToggleBundle(product: RecommendedProduct): void {
+    this.bundleIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(product.id)) {
+        next.delete(product.id);
+      } else {
+        next.add(product.id);
+      }
+      return next;
+    });
+  }
+
+  clearBundle(): void {
+    this.bundleIds.set(new Set());
+  }
+
+  async onCopyBundle(): Promise<void> {
+    const res = this.result();
+    const items = this.bundleItems();
+    if (!res || items.length === 0) return;
+    const totalText = this.currencyService.formatProductPrice(this.bundleTotal(), 'INR').displayText;
+    const header = `Custom Gift Hamper for ${res.preferences.recipientName || res.preferences.relationship} (${res.preferences.occasion}) — Total: ${totalText}`;
+    const lines = items.map((p, idx) => {
+      const priceText = this.currencyService.formatProductPrice(p.price, p.currency || 'INR').displayText;
+      return `${idx + 1}. ${p.title} — ${priceText} (${p.merchant})\n${p.productUrl}`;
+    });
+    try {
+      await navigator.clipboard.writeText(`${header}\n\n${lines.join('\n\n')}`);
+      this.toast.success('Custom gift hamper copied to clipboard!');
+    } catch {
+      this.toast.error('Could not copy hamper.');
+    }
+  }
 
   onWindowScroll(): void {
     this.showBackToTop.set(typeof window !== 'undefined' && window.scrollY > 400);
