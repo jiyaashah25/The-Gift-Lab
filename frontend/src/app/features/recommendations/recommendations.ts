@@ -198,6 +198,13 @@ type ViewMode = 'grouped' | 'all';
               <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
                 <button
                   type="button"
+                  (click)="onShareGiftList()"
+                  class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] border border-[#35251F] bg-[#35251F] px-5 py-2.5 text-xs font-medium tracking-wide text-[#F8F3EC] transition hover:bg-[#795747] sm:w-auto"
+                >
+                  Share Gift List
+                </button>
+                <button
+                  type="button"
                   (click)="onSearchAgain()"
                   class="inline-flex min-h-[44px] w-full items-center justify-center rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-5 py-2.5 text-xs font-medium tracking-wide text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 sm:w-auto"
                 >
@@ -638,6 +645,27 @@ export class RecommendationsComponent implements OnInit {
       this.toast.error(err instanceof Error ? err.message : 'Failed to save product.');
     } finally {
       this.savingId.set(null);
+    }
+  }
+
+  async onShareGiftList(): Promise<void> {
+    const res = this.result();
+    const picks = this.filteredProducts().slice(0, 6);
+    if (!res || picks.length === 0) {
+      this.toast.info('No gifts to share yet.');
+      return;
+    }
+    const header = `Gift ideas for ${res.preferences.recipientName || res.preferences.relationship} (${res.preferences.occasion}):`;
+    const lines = picks.map((p, idx) => {
+      const priceText = this.currencyService.formatProductPrice(p.price, p.currency || 'INR').displayText;
+      return `${idx + 1}. ${p.title} — ${priceText} (${p.merchant})\n${p.productUrl}`;
+    });
+    const text = `${header}\n\n${lines.join('\n\n')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success('Gift list copied to clipboard!');
+    } catch {
+      this.toast.error('Could not copy to clipboard.');
     }
   }
 
