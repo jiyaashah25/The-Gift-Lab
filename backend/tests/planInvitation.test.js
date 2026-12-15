@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
+  INVITATION_SENDING_LEASE_MS,
   acceptPlanInvitation,
   createPlanInvitation,
   declinePlanInvitation,
@@ -284,6 +285,92 @@ test('duplicate pending invitation gets the generic response and sends no second
   assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
   assert.equal(invitations.size, 0);
   assert.equal(sentEmails.length, 0);
+});
+
+const MINUTE = 60_000;
+const SEVEN_DAYS = 7 * 24 * 60 * MINUTE;
+
+function sendingInvitation(overrides = {}) {
+  return {
+    planId: 'plan-1',
+    inviteeUid: 'user-2',
+    inviteeEmail: 'riya@example.com',
+    invitedByUid: 'owner-1',
+    status: 'sending',
+    emailStatus: 'sending',
+    tokenHash: 'a'.repeat(64),
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + SEVEN_DAYS).toISOString(),
+    ...overrides,
+  };
+}
+
+test('new invitations record a short sending lease', async () => {
+  const { deps, invitations } = createDependencies();
+  const before = Date.now();
+
+  await createPlanInvitation(createRequest(), createResponse(), deps);
+
+  const invitation = [...invitations.values()][0];
+  const leaseEnd = Date.parse(invitation.sendingLeaseExpiresAt);
+  assert.ok(leaseEnd >= before + INVITATION_SENDING_LEASE_MS);
+  assert.ok(leaseEnd <= Date.now() + INVITATION_SENDING_LEASE_MS);
+  assert.ok(leaseEnd < Date.parse(invitation.expiresAt), 'lease must be far shorter than the 7 day invitation');
+});
+
+test('an invitation that is still being sent is not sent a second time', async () => {
+  const { deps, invitations, sentEmails } = createDependencies({
+    existingInvitation: sendingInvitation({
+      sendingLeaseExpiresAt: new Date(Date.now() + MINUTE).toISOString(),
+    }),
+  });
+  const res = createResponse();
+
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.deepEqual(res.payload.data, GENERIC_RESPONSE);
+  assert.equal(sentEmails.length, 0);
+  assert.equal(invitations.size, 0);
+});
+
+test('an orphaned invitation stuck in sending can be re-invited once its lease has expired', async () => {
+  const stale = sendingInvitation({
+    createdAt: new Date(Date.now() - 10 * MINUTE).toISOString(),
+    sendingLeaseExpiresAt: new Date(Date.now() - 8 * MINUTE).toISOString(),
+  });
+  const { deps, invitations, sentEmails } = createDependencies({ existingInvitation: stale });
+  const res = createResponse();
+
+  await createPlanInvitation(createRequest(), res, deps);
+
+  assert.equal(res.statusCode, 202);
+  assert.equal(sentEmails.length, 1, 'a fresh email is sent');
+  const invitation = [...invitations.values()][0];
+  assert.equal(invitation.status, 'pending');
+  assert.equal(invitation.emailStatus, 'accepted_by_provider');
+  assert.notEqual(invitation.tokenHash, stale.tokenHash, 'the orphaned token is replaced');
+});
+
+test('legacy sending invitations without a lease field fall back to their creation time', async () => {
+  const legacyStale = sendingInvitation({ createdAt: new Date(Date.now() - 10 * MINUTE).toISOString() });
+  const stale = createDependencies({ existingInvitation: legacyStale });
+  await createPlanInvitation(createRequest(), createResponse(), stale.deps);
+  assert.equal(stale.sentEmails.length, 1);
+
+  const legacyFresh = sendingInvitation({ createdAt: new Date().toISOString() });
+  const fresh = createDependencies({ existingInvitation: legacyFresh });
+  await createPlanInvitation(createRequest(), createResponse(), fresh.deps);
+  assert.equal(fresh.sentEmails.length, 0);
+});
+
+test('an invitation with an unreadable timestamp does not block re-inviting forever', async () => {
+  const broken = sendingInvitation({ createdAt: undefined, sendingLeaseExpiresAt: undefined });
+  const { deps, sentEmails } = createDependencies({ existingInvitation: broken });
+
+  await createPlanInvitation(createRequest(), createResponse(), deps);
+
+  assert.equal(sentEmails.length, 1);
 });
 
 test('Brevo failure returns the generic response, marks the invitation failed, and grants no plan access', async () => {

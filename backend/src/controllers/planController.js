@@ -22,6 +22,22 @@ function isAdultPlanIdea(idea) {
 }
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
 
+// How long an invitation may stay in 'sending' before another invite attempt can take over.
+// The email call itself times out after 10 seconds, so a record still 'sending' after this is
+// orphaned (for example the server restarted mid-request on a free host). It must not block
+// re-inviting until the whole 7 day invitation window ends.
+export const INVITATION_SENDING_LEASE_MS = 2 * 60 * 1000;
+
+function isEmailSendInProgress(invitation, nowMs) {
+  if (invitation?.status !== 'sending') return false;
+  const leaseEnd = Date.parse(invitation.sendingLeaseExpiresAt);
+  // Records written before the lease field existed fall back to their creation time.
+  const effectiveEnd = Number.isFinite(leaseEnd)
+    ? leaseEnd
+    : Date.parse(invitation.createdAt) + INVITATION_SENDING_LEASE_MS;
+  return Number.isFinite(effectiveEnd) && effectiveEnd > nowMs;
+}
+
 function normalizePlan(id, data) {
   return {
     id,
@@ -250,6 +266,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     tokenHash,
     createdAt,
     expiresAt,
+    sendingLeaseExpiresAt: new Date(now.getTime() + INVITATION_SENDING_LEASE_MS).toISOString(),
   };
 
   const outcome = await db.runTransaction(async (transaction) => {
@@ -291,8 +308,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
         existingInvitation.status === 'pending' &&
         existingInvitation.emailStatus === 'accepted_by_provider' &&
         isUnexpired;
-      const emailIsBeingSent =
-        existingInvitation.status === 'sending' && isUnexpired;
+      const emailIsBeingSent = isEmailSendInProgress(existingInvitation, now.getTime());
       if (emailAlreadyAccepted || emailIsBeingSent) {
         return { created: false };
       }
@@ -403,7 +419,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     throw new AppError(
       503,
       'INVITATION_FINALIZATION_FAILED',
-      'The email provider accepted the invitation request, but the invitation could not be finalized. Please contact support before retrying.'
+      'The email provider accepted the invitation request, but the invitation could not be finalized. Please wait a couple of minutes and send the invitation again.'
     );
   }
 
