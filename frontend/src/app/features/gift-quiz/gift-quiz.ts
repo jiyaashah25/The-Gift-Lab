@@ -174,6 +174,49 @@ interface SavedQuizProgress {
                         Tell us their age group, gender, and your relationship so tone and picks fit naturally.
                       </p>
 
+                      <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-medium tracking-[0.14em] text-[#795747] uppercase">
+                          Quick Presets:
+                        </span>
+                        <button
+                          type="button"
+                          (click)="applyQuickPreset('birthday')"
+                          class="rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC] px-2.5 py-1 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                        >
+                          🎂 Last-Minute Birthday
+                        </button>
+                        <button
+                          type="button"
+                          (click)="applyQuickPreset('anniversary')"
+                          class="rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC] px-2.5 py-1 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                        >
+                          💝 Romantic Anniversary
+                        </button>
+                        <button
+                          type="button"
+                          (click)="applyQuickPreset('secret_santa')"
+                          class="rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC] px-2.5 py-1 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                        >
+                          🎁 Secret Santa Under ₹1,000
+                        </button>
+                      </div>
+                      @if (recentQuizzes().length > 0) {
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                          <span class="text-[11px] font-medium tracking-[0.14em] text-[#795747] uppercase">
+                            Recent Searches:
+                          </span>
+                          @for (recent of recentQuizzes(); track recent.label) {
+                            <button
+                              type="button"
+                              (click)="applyRecentQuiz(recent)"
+                              class="rounded-[2px] border border-[#E9DCCE] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+                            >
+                              ↺ {{ recent.label }}
+                            </button>
+                          }
+                        </div>
+                      }
+
                       <div class="mt-6 space-y-6">
                         <div class="grid gap-4 sm:grid-cols-2">
                           <div>
@@ -1152,6 +1195,118 @@ export class GiftQuizComponent implements OnInit {
     allowBroaderSuggestions: [false],
   });
 
+  applyQuickPreset(preset: 'birthday' | 'anniversary' | 'secret_santa'): void {
+    const configs = {
+      birthday: {
+        label: 'Last-Minute Birthday',
+        relationship: 'Best Friend',
+        occasion: 'Birthday',
+        personality: ['Fun', 'Thoughtful'],
+        interests: ['Technology and Gadgets', 'Coffee and Tea'],
+        minBudget: 500,
+        maxBudget: 2500,
+      },
+      anniversary: {
+        label: 'Romantic Anniversary',
+        relationship: 'Partner',
+        occasion: 'Anniversary',
+        personality: ['Romantic', 'Thoughtful'],
+        interests: ['Jewellery', 'Luxury and Lifestyle'],
+        minBudget: 1500,
+        maxBudget: 6000,
+      },
+      secret_santa: {
+        label: 'Secret Santa Under ₹1,000',
+        relationship: 'Colleague',
+        occasion: 'Christmas',
+        personality: ['Practical', 'Fun'],
+        interests: ['Coffee and Tea', 'Books and Literature'],
+        minBudget: 300,
+        maxBudget: 1000,
+      },
+    } as const;
+
+    const cfg = configs[preset];
+    this.form.patchValue({
+      relationship: cfg.relationship,
+      occasion: cfg.occasion,
+      personality: [...cfg.personality],
+      minBudget: cfg.minBudget,
+      maxBudget: cfg.maxBudget,
+    });
+    this.selectedInterests.set([...cfg.interests]);
+    this.toast.success(`Applied "${cfg.label}" preset!`);
+  }
+
+  readonly recentQuizzes = signal<Array<{
+    label: string;
+    relationship: string;
+    occasion: string;
+    ageGroup: string;
+    gender: string;
+    personality: string[];
+    interests: string[];
+    minBudget: number;
+    maxBudget: number;
+  }>>(this.loadRecentQuizzes());
+
+  private loadRecentQuizzes() {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem('giftlab_recent_quizzes');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 3) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveRecentQuiz(entry: {
+    label: string;
+    relationship: string;
+    occasion: string;
+    ageGroup: string;
+    gender: string;
+    personality: string[];
+    interests: string[];
+    minBudget: number;
+    maxBudget: number;
+  }): void {
+    const next = [entry, ...this.recentQuizzes().filter((q) => q.label !== entry.label)].slice(0, 3);
+    this.recentQuizzes.set(next);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('giftlab_recent_quizzes', JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
+
+  applyRecentQuiz(entry: {
+    label: string;
+    relationship: string;
+    occasion: string;
+    ageGroup: string;
+    gender: string;
+    personality: string[];
+    interests: string[];
+    minBudget: number;
+    maxBudget: number;
+  }): void {
+    this.form.patchValue({
+      relationship: entry.relationship,
+      occasion: entry.occasion,
+      ageGroup: entry.ageGroup,
+      gender: entry.gender,
+      personality: [...entry.personality],
+      minBudget: entry.minBudget,
+      maxBudget: entry.maxBudget,
+    });
+    this.selectedInterests.set([...entry.interests]);
+    this.toast.success(`Loaded "${entry.label}"`);
+  }
+
   readonly formValues = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
@@ -1636,6 +1791,18 @@ export class GiftQuizComponent implements OnInit {
       raw.relationship === 'Other' && this.customRelationship().trim().length >= 2
         ? this.customRelationship().trim()
         : raw.relationship || 'Friend';
+
+    this.saveRecentQuiz({
+      label: `${resolvedRelationship} · ${raw.occasion || 'Gift'}`,
+      relationship: resolvedRelationship,
+      occasion: raw.occasion || 'Birthday',
+      ageGroup: raw.ageGroup || 'young_adults',
+      gender: raw.gender || 'other',
+      personality: [...(raw.personality || [])],
+      interests: [...(raw.interests || [])],
+      minBudget: Number(raw.minBudget ?? 500),
+      maxBudget: Number(raw.maxBudget ?? 3000),
+    });
 
     const payload: GiftPreferences = {
       recipientName: raw.recipientName?.trim() || '',

@@ -359,6 +359,23 @@ type ViewMode = 'grouped' | 'all';
               >
                 ✨ Surprise Me
               </button>
+              @if (activeBudgetCap(); as cap) {
+                <div class="flex items-center gap-2 text-xs text-[#35251F]">
+                  <label for="rec-budget-slider" class="shrink-0 text-[#795747]">
+                    Max: <strong class="text-[#35251F]">{{ currencyService.formatProductPrice(cap, 'INR').displayText }}</strong>
+                  </label>
+                  <input
+                    id="rec-budget-slider"
+                    type="range"
+                    [min]="result()?.preferences?.minBudget ?? 0"
+                    [max]="sliderMaxBudget()"
+                    step="100"
+                    [value]="cap"
+                    (input)="budgetCapOverride.set($any($event.target).valueAsNumber)"
+                    class="h-1.5 w-24 cursor-pointer accent-[#35251F]"
+                  />
+                </div>
+              }
             </div>
           </div>
 
@@ -659,6 +676,21 @@ type ViewMode = 'grouped' | 'all';
               </button>
             </div>
           </div>
+          @if (hamperAddOn(); as addon) {
+            <div class="mt-2.5 flex items-center justify-between gap-3 border-t border-[#B99B83]/30 pt-2.5 text-xs">
+              <span class="min-w-0 truncate text-[#E9DCCE]">
+                Pairs well with: <strong class="text-[#FFFFFF]">{{ addon.title }}</strong>
+                ({{ currencyService.formatProductPrice(addon.price, addon.currency).displayText }})
+              </span>
+              <button
+                type="button"
+                (click)="onToggleBundle(addon)"
+                class="shrink-0 rounded-[2px] border border-[#E9DCCE]/60 px-2.5 py-1 text-[11px] font-medium text-[#F8F3EC] transition hover:bg-[#F8F3EC] hover:text-[#35251F]"
+              >
+                + Add to Hamper
+              </button>
+            </div>
+          }
         </div>
       }
       @if (showBackToTop()) {
@@ -691,6 +723,9 @@ export class RecommendationsComponent implements OnInit {
   readonly categoryFilter = signal('ALL');
   readonly sortBy = signal<SortOption>('match_desc');
   readonly surpriseProductId = signal<string | null>(null);
+  readonly budgetCapOverride = signal<number | null>(null);
+  readonly activeBudgetCap = computed(() => this.budgetCapOverride() ?? this.result()?.preferences?.maxBudget ?? null);
+  readonly sliderMaxBudget = computed(() => Math.max(this.result()?.preferences?.maxBudget ?? 5000, 15000));
 
   readonly adultConsentConfirmed = signal<boolean | null>(null);
   readonly adultNoticeVisible = computed(() =>
@@ -820,6 +855,7 @@ export class RecommendationsComponent implements OnInit {
     this.merchantFilter.set('ALL');
     this.categoryFilter.set('ALL');
     this.sortBy.set('match_desc');
+    this.budgetCapOverride.set(null);
   }
 
   async onSaveProduct(product: RecommendedProduct): Promise<void> {
@@ -967,6 +1003,21 @@ export class RecommendationsComponent implements OnInit {
   readonly bundleTotal = computed(() =>
     this.bundleItems().reduce((sum, item) => sum + (typeof item.price === 'number' ? item.price : 0), 0)
   );
+  readonly hamperAddOn = computed<RecommendedProduct | null>(() => {
+    const items = this.bundleItems();
+    const max = this.result()?.preferences?.maxBudget;
+    if (!items.length || typeof max !== 'number') return null;
+
+    const remaining = max - this.bundleTotal();
+    if (remaining <= 0) return null;
+
+    const selected = this.bundleIds();
+    return (
+      this.filteredProducts()
+        .filter((p) => !selected.has(p.id) && typeof p.price === 'number' && p.price > 0 && p.price <= remaining)
+        .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))[0] ?? null
+    );
+  });
 
   readonly bundleOverBudget = computed(() => {
     const max = this.result()?.preferences?.maxBudget;
@@ -1072,10 +1123,12 @@ export class RecommendationsComponent implements OnInit {
     const merchant = this.merchantFilter();
     const category = this.categoryFilter();
     const sort = this.sortBy();
+    const budgetCap = this.budgetCapOverride();
 
     const filtered = source.filter((item) => {
       if (merchant !== 'ALL' && item.merchant !== merchant) return false;
       if (category !== 'ALL' && item.category !== category) return false;
+      if (budgetCap !== null && typeof item.price === 'number' && item.price > budgetCap) return false;
       return true;
     });
 
