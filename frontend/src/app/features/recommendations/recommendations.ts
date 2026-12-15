@@ -36,6 +36,9 @@ type ViewMode = 'grouped' | 'all';
   selector: 'app-recommendations',
   standalone: true,
   imports: [RouterLink, FormsModule, ProductCardComponent],
+  host: {
+    '(window:scroll)': 'onWindowScroll()',
+  },
   styles: [
     `
       :host {
@@ -470,6 +473,16 @@ type ViewMode = 'grouped' | 'all';
           }
         }
       </div>
+      @if (showBackToTop()) {
+        <button
+          type="button"
+          (click)="scrollToTop()"
+          aria-label="Back to top"
+          class="fixed right-6 bottom-6 z-30 inline-flex min-h-[44px] items-center justify-center rounded-[2px] border border-[#35251F] bg-[#35251F] px-4 py-2 text-xs font-medium tracking-wide text-[#F8F3EC] shadow-md transition hover:bg-[#795747]"
+        >
+          ↑ Top
+        </button>
+      }
     </div>
   `,
 })
@@ -645,6 +658,18 @@ export class RecommendationsComponent implements OnInit {
       this.toast.error(err instanceof Error ? err.message : 'Failed to save product.');
     } finally {
       this.savingId.set(null);
+    }
+  }
+
+  readonly showBackToTop = signal(false);
+
+  onWindowScroll(): void {
+    this.showBackToTop.set(typeof window !== 'undefined' && window.scrollY > 400);
+  }
+
+  scrollToTop(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
