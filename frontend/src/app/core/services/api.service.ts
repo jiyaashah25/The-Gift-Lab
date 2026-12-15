@@ -5,7 +5,9 @@ import { environment } from '../../../environments/environment';
 import {
   ApiErrorResponse,
   ApiSuccessResponse,
+  CurrencyOption,
   DigitalGiftCard,
+  ExchangeRatesPayload,
   GiftCardTheme,
   GiftPreferences,
   GiftSearchHistory,
@@ -57,6 +59,14 @@ export class ApiService {
 
   getHealth(): Observable<Record<string, unknown>> {
     return this.request(this.http.get<ApiSuccessResponse<Record<string, unknown>>>(`${this.baseUrl}/health`));
+  }
+
+  getExchangeRates(base = 'INR'): Observable<ExchangeRatesPayload> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<ExchangeRatesPayload>>(
+        `${this.baseUrl}/currency/rates?base=${encodeURIComponent(base)}`
+      )
+    );
   }
 
   getMyProfile(): Observable<UserProfile> {

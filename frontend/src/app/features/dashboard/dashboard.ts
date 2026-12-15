@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import {
   GiftSearchHistory,
@@ -414,7 +415,7 @@ import {
                           </div>
                           <p class="mt-1 text-sm break-words text-[#795747]">
                             Interests: {{ search.preferences.interests.join(', ') }} · Max
-                            ₹{{ search.preferences.maxBudget }}
+                            {{ currencyService.formatProductPrice(search.preferences.maxBudget, 'INR').displayText }}
                           </p>
                         </a>
                         <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -471,7 +472,7 @@ import {
                           </p>
                           <p class="mt-0.5 text-sm text-[#795747]">
                             {{ item.merchant }} ·
-                            {{ item.price !== null ? '₹' + item.price : 'Check price' }}
+                            {{ item.price !== null ? currencyService.formatProductPrice(item.price, item.currency || 'INR').displayText : 'Check price' }}
                           </p>
                         </div>
                         <a
@@ -649,7 +650,7 @@ import {
                       Currency
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
-                      {{ profile()?.preferredCurrency || 'INR' }}
+                      {{ currencyService.selectedCurrency() }}
                     </dd>
                   </div>
                 </dl>
@@ -664,6 +665,7 @@ import {
 export class DashboardComponent {
   readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
+  readonly currencyService = inject(CurrencyService);
   private readonly giftState = inject(GiftStateService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -776,6 +778,7 @@ export class DashboardComponent {
           return;
         }
         this.profile.set(data.profile);
+        this.currencyService.applyProfileCurrency(data.profile?.preferredCurrency);
         this.searches.set(data.searches);
         this.wishlist.set(data.wishlist);
         this.occasions.set(data.occasions);

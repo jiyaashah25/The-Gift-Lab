@@ -1,16 +1,16 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { WishlistItem } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
 
 @Component({
   selector: 'app-wishlist',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, ConfirmDialogComponent],
+  imports: [RouterLink, ConfirmDialogComponent],
   styles: [
     `
       :host {
@@ -184,7 +184,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                   <div class="mt-2.5 flex flex-wrap items-center gap-2">
                     @if (item.price !== null) {
                       <span class="font-['Fraunces'] text-xl font-medium text-[#35251F]">
-                        {{ item.price | currency: item.currency : 'symbol' : '1.0-0' }}
+                        {{ currencyService.formatProductPrice(item.price, item.currency || 'INR').displayText }}
                       </span>
                     } @else {
                       <span class="text-sm font-medium text-[#795747]">Check merchant price</span>
@@ -201,6 +201,11 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                       {{ item.priceStatus === 'verified' ? 'Verified live price' : 'Indicative price' }}
                     </span>
                   </div>
+                  @if (item.price !== null && currencyService.formatProductPrice(item.price, item.currency || 'INR').isConverted) {
+                    <p class="mt-1 text-xs text-[#795747]">
+                      Approximate converted price · Original: {{ currencyService.formatProductPrice(item.price, item.currency || 'INR').originalText }}
+                    </p>
+                  }
 
                   <p class="mt-3 line-clamp-2 min-h-[2.6rem] text-sm leading-relaxed text-[#795747]">
                     {{ item.description || 'Curated present saved to your personal Gift Lab shortlist.' }}
@@ -256,6 +261,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 export class WishlistComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  readonly currencyService = inject(CurrencyService);
 
   readonly loading = signal(true);
   readonly errorMsg = signal('');

@@ -23,6 +23,7 @@ import reminderRoutes from './routes/reminderRoutes.js';
 import emailRoutes from './routes/emailRoutes.js';
 import productSyncRoutes from './routes/productSyncRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
+import currencyRoutes from './routes/currencyRoutes.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -71,6 +72,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/users', userRoutes);
+app.use('/api/currency', currencyRoutes);
 app.use('/api/gifts', giftRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/plans', planRoutes);
