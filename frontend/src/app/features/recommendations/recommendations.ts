@@ -409,6 +409,11 @@ type ViewMode = 'grouped' | 'all';
                           'No verified products matched this interest under your current filters.'
                       }}
                     </div>
+                    @if (group.suggestedInterests?.length) {
+                      <p class="mt-3 text-sm text-[#795747]" data-testid="interest-suggestions">
+                        Try looking at: {{ group.suggestedInterests!.join(', ') }}
+                      </p>
+                    }
                   } @else {
                     <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
                       @for (product of group.items; track product.id) {

@@ -1249,6 +1249,30 @@ export function buildInterestFallback(ranked, preferences, maxItems = FALLBACK_M
  * Production ranking path: strict interest matching first, and only when that returns nothing at all,
  * the labelled fallback. Strict results are never mixed with fallback products.
  */
+/**
+ * Nearby categories (from the reviewed adjacency map) that have at least one product within the user's budget.
+ * Only categories the user did not already select are suggested. Used to tell the user where to look
+ * when one of their interests has no matches.
+ */
+export function suggestNearbyInterests(products, interest, preferences, limit = 3) {
+  const related = ADJACENT_INTERESTS[String(interest).trim().toLowerCase()] || [];
+  const selected = new Set((preferences.interests || []).map((i) => String(i).trim().toLowerCase()));
+  const suggestions = [];
+  for (const category of related) {
+    if (suggestions.length >= limit) break;
+    if (selected.has(category.toLowerCase())) continue;
+    const hasProduct = products.some(
+      (p) =>
+        typeof p.price === 'number' &&
+        p.price >= preferences.minBudget &&
+        p.price <= preferences.maxBudget &&
+        matchProductToSingleInterest(p, category, []) > 0
+    );
+    if (hasProduct) suggestions.push(category);
+  }
+  return suggestions;
+}
+
 export function rankRecommendationsWithFallback(
   products,
   preferences,
@@ -1257,11 +1281,17 @@ export function rankRecommendationsWithFallback(
 ) {
   const strict = scoreAndRankProducts(products, preferences, aiIntelligence);
   const fallback = buildInterestFallback(strict, preferences);
+  const grouped = fallback
+    ? fallback.groupedRecommendations
+    : groupRecommendationsByInterest(strict, preferences, maxPerInterest);
+  const groupedWithSuggestions = grouped.map((group) =>
+    group.items.length === 0 && group.kind !== 'fallback'
+      ? { ...group, suggestedInterests: suggestNearbyInterests(products, group.interest, preferences) }
+      : group
+  );
   return {
     recommendations: fallback ? fallback.recommendations : strict,
-    groupedRecommendations: fallback
-      ? fallback.groupedRecommendations
-      : groupRecommendationsByInterest(strict, preferences, maxPerInterest),
+    groupedRecommendations: groupedWithSuggestions,
     fallbackUsed: Boolean(fallback),
   };
 }

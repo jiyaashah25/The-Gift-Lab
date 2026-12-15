@@ -185,6 +185,8 @@ export interface InterestRecommendationGroup {
   items: RecommendedProduct[];
   count: number;
   emptyReason: string | null;
+  /** Nearby categories with products, shown when this interest has none. */
+  suggestedInterests?: string[];
   /** 'fallback' marks closest-alternative products shown when no selected interest matched. */
   kind?: 'fallback';
   /** Plain-language explanation shown to the user for a fallback group. */
