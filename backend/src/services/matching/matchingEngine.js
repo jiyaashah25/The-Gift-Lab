@@ -895,9 +895,6 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
 
     // Valentine's Day gate: explicit trusted romantic relevance is a hard requirement.
     // Interest, personality, relationship and scoring signals cannot substitute for it.
-    if (romanticMode && !isTrustedRomantic(product)) {
-      continue;
-    }
 
     let { score: interestScore, matchedInterests, aiHits, aiHasTerms = false, matchedAiTerms = [] } =
       computeStrictInterestScore(preferences, product, aiIntelligence);
@@ -918,6 +915,12 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       } else if (aiHasTerms) {
         interestFallbackOnly = true;
       }
+    }
+
+    // Option 2 (policy change): in romantic mode, an ordinary product is allowed only when it strictly matches
+    // a selected interest. It is never classified as romantic, so it cannot enter any romantic section.
+    if (romanticMode && !isTrustedRomantic(product) && matchedInterests.length === 0) {
+      continue;
     }
 
     const context = computeGiftingContext(product, preferences, matchedInterests);
