@@ -351,6 +351,14 @@ type ViewMode = 'grouped' | 'all';
                   <option value="price_desc">Price: High to Low</option>
                 </select>
               </div>
+              <button
+                type="button"
+                (click)="onSurpriseMe()"
+                [disabled]="filteredProducts().length === 0"
+                class="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[2px] border border-[#35251F] bg-[#35251F] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-40"
+              >
+                ✨ Surprise Me
+              </button>
             </div>
           </div>
 
@@ -428,6 +436,10 @@ type ViewMode = 'grouped' | 'all';
                     <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
                       @for (product of group.items; track product.id; let i = $index) {
                         <app-product-card
+                          [attr.id]="'gift-card-' + product.id"
+                          [class.ring-2]="surpriseProductId() === product.id"
+                          [class.ring-[#35251F]]="surpriseProductId() === product.id"
+                          [class.ring-offset-4]="surpriseProductId() === product.id"
                           [product]="product"
                           [minBudget]="result()!.preferences.minBudget"
                           [isTopPick]="i === 0"
@@ -466,6 +478,10 @@ type ViewMode = 'grouped' | 'all';
             <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
               @for (product of filteredProducts(); track product.id; let i = $index) {
                 <app-product-card
+                  [attr.id]="'gift-card-' + product.id"
+                  [class.ring-2]="surpriseProductId() === product.id"
+                  [class.ring-[#35251F]]="surpriseProductId() === product.id"
+                  [class.ring-offset-4]="surpriseProductId() === product.id"
                   [product]="product"
                   [minBudget]="result()!.preferences.minBudget"
                   [isTopPick]="i === 0"
@@ -578,6 +594,21 @@ type ViewMode = 'grouped' | 'all';
                   </div>
                 }
               </div>
+              @if (wrappingIdeas().length > 0) {
+                <div class="mt-5 border-t border-[#E9DCCE] pt-4">
+                  <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                    Wrapping &amp; Unboxing Ideas
+                  </p>
+                  <ul class="mt-2.5 space-y-2">
+                    @for (idea of wrappingIdeas(); track idea) {
+                      <li class="flex items-start gap-2 text-xs leading-relaxed text-[#35251F]">
+                        <span class="mt-0.5 shrink-0 text-[#795747]">✦</span>
+                        <span>{{ idea }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
             }
           </div>
         </div>
@@ -659,6 +690,7 @@ export class RecommendationsComponent implements OnInit {
   readonly merchantFilter = signal('ALL');
   readonly categoryFilter = signal('ALL');
   readonly sortBy = signal<SortOption>('match_desc');
+  readonly surpriseProductId = signal<string | null>(null);
 
   readonly adultConsentConfirmed = signal<boolean | null>(null);
   readonly adultNoticeVisible = computed(() =>
@@ -857,6 +889,37 @@ export class RecommendationsComponent implements OnInit {
   readonly noteModalProduct = signal<RecommendedProduct | null>(null);
   readonly noteLoading = signal(false);
   readonly generatedNotes = signal<Array<{ tone: string; message: string }>>([]);
+  readonly wrappingIdeas = computed<string[]>(() => {
+    const product = this.noteModalProduct();
+    if (!product) return [];
+
+    const category = (product.category || '').toLowerCase();
+    const occasion = (this.result()?.preferences?.occasion || '').toLowerCase();
+    const ideas: string[] = [];
+
+    if (category.includes('jewel') || category.includes('fashion') || category.includes('access')) {
+      ideas.push('Place it inside a velvet or linen drawstring pouch tucked into a kraft box with dried baby’s breath.');
+    } else if (category.includes('tech') || category.includes('gadget') || category.includes('gaming')) {
+      ideas.push('Wrap in matte charcoal or kraft paper with a minimalist twine bow and a small "unbox me" tag.');
+    } else if (category.includes('coffee') || category.includes('tea') || category.includes('food')) {
+      ideas.push('Pair it with a handwritten brewing or tasting note tied around the neck with jute twine.');
+    } else if (category.includes('book') || category.includes('art') || category.includes('stationery')) {
+      ideas.push('Wrap in brown kraft paper stamped or doodled with a personal motif, finished with a ribbon bookmark.');
+    } else {
+      ideas.push('Layer tissue paper in warm neutral tones inside a keepsake box so the unboxing feels intentional.');
+    }
+
+    if (occasion.includes('birthday')) {
+      ideas.push('Slip a Polaroid or printed memory photo under the ribbon for a personal birthday reveal.');
+    } else if (occasion.includes('anniversary') || occasion.includes('valentine') || occasion.includes('romantic')) {
+      ideas.push('Seal the envelope with a wax stamp or pressed flower and spritz a hint of perfume on the card.');
+    } else {
+      ideas.push('Tuck the printed gift note inside the top fold so it is the very first thing they read.');
+    }
+
+    ideas.push('Add a small sprig of eucalyptus or cinnamon stick under the twine for an effortless tactile finish.');
+    return ideas;
+  });
 
   async onWriteNote(product: RecommendedProduct): Promise<void> {
     const res = this.result();
@@ -924,6 +987,29 @@ export class RecommendationsComponent implements OnInit {
 
   clearBundle(): void {
     this.bundleIds.set(new Set());
+  }
+
+  onSurpriseMe(): void {
+    const items = this.filteredProducts();
+    if (!items.length) return;
+
+    const topPool = [...items]
+      .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
+      .slice(0, Math.min(5, items.length));
+
+    const currentId = this.surpriseProductId();
+    const candidates = topPool.length > 1 ? topPool.filter((p) => p.id !== currentId) : topPool;
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+
+    this.surpriseProductId.set(picked.id);
+    this.toast.success(`Surprise pick: ${picked.title}`);
+
+    if (typeof document !== 'undefined') {
+      document.getElementById(`gift-card-${picked.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
   }
 
   async onCopyBundle(): Promise<void> {
