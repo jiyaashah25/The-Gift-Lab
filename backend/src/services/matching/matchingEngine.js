@@ -1095,7 +1095,7 @@ const ADJACENT_INTERESTS = {
   stationery: ['Books and Literature', 'Art and Creativity', 'Personalised Gifts'],
   'diy and crafts': ['Art and Creativity', 'Stationery', 'Home Decor'],
   'personalised gifts': ['Jewellery', 'Photography', 'Stationery', 'Luxury and Lifestyle'],
-  'fitness and sports': ['Travel and Adventure', 'Technology and Gadgets', 'Experiences and Activities'],
+  'fitness and sports': ['Travel and Adventure', 'Technology and Gadgets'],
   'travel and adventure': ['Photography', 'Fitness and Sports', 'Experiences and Activities'],
   'food and cooking': ['Coffee and Tea', 'Luxury and Lifestyle', 'Home Decor'],
   'coffee and tea': ['Food and Cooking', 'Luxury and Lifestyle', 'Home Decor'],
@@ -1177,8 +1177,9 @@ export function buildInterestFallback(ranked, preferences, maxItems = FALLBACK_M
   const built = [];
   for (const { product, context, personalityScore, budgetScore } of candidates) {
     const adjacent = findAdjacentMatch(product, preferences);
-    const hasOccasionTag = context.occasionScore >= 75;
-    if (!adjacent && !hasOccasionTag && personalityScore <= 0) continue;
+    // A fallback must relate to a selected interest through a reviewed adjacent category. An occasion tag or a
+    // personality match alone is not enough: that is how unrelated items (e.g. a couples photo album) got shown.
+    if (!adjacent) continue;
 
     // The interest component is 0: a fallback product is never scored as an interest match.
     const rawFinal = 0.15 * personalityScore + 0.4 * context.contextScore + 0.1 * budgetScore;

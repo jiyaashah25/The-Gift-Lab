@@ -57,6 +57,23 @@ export function runProfile(profile) {
         }
     }
 
+    // Hard invariant 6: fallback results must be adjacent to a selected interest; strict results must match one.
+    const isFallback = groups.some((g) => g.interest === FALLBACK_GROUP_LABEL);
+    if (isFallback) {
+        for (const item of results) {
+            if (!item.fallbackMatch) violations.push(`fallback item without adjacent interest: ${item.title}`);
+        }
+    } else {
+        for (const item of results) {
+            // Trusted romantic picks (romantic mode) and broad-suggestion profiles are designed exceptions.
+            const trustedRomantic = item.scoreBreakdown?.interest === 35;
+            if (trustedRomantic || prefs.allowBroaderSuggestions) continue;
+            if (!item.matchedInterests || item.matchedInterests.length === 0) {
+                violations.push(`strict result with no selected interest match: ${item.title}`);
+            }
+        }
+    }
+
     // Hard invariant 5: each group respects the per-interest cap.
     for (const g of groups) {
         if ((g.items?.length ?? 0) > 6) violations.push(`group ${g.interest} exceeds 6 items`);

@@ -374,7 +374,7 @@ test('fallback products are ranked by relationship, occasion, personality and bu
     }
 });
 
-test('adjacent-category products are listed before products that only fit the occasion and relationship', () => {
+test('occasion-and-relationship-only products are never shown as a fallback (no unrelated items)', () => {
     const adjacent = stationery('adjacent', { price: 2000 });
     const contextOnly = product('context-only', {
         title: 'Anniversary scented candle',
@@ -386,12 +386,9 @@ test('adjacent-category products are listed before products that only fit the oc
         price: 2000,
     });
     const { recommendations } = rankRecommendationsWithFallback([contextOnly, adjacent], fallbackPrefs, noAi, 6);
-    assert.equal(recommendations.length, 2);
+    assert.equal(recommendations.length, 1);
     assert.equal(recommendations[0].id, 'adjacent');
     assert.equal(recommendations[0].fallbackMatch.kind, 'adjacent-interest');
-    assert.equal(recommendations[1].id, 'context-only');
-    assert.equal(recommendations[1].fallbackMatch.kind, 'occasion-relationship');
-    assert.match(recommendations[1].matchExplanation, /^Not matched to your selected interests/);
 });
 
 test('fallback never returns more than the item cap', () => {
