@@ -803,7 +803,7 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
       : 'Matches verified product metadata for your selected gifting context.';
   }
 
-  const first = reasons[0];
+  const first = reasons[0].charAt(0).toUpperCase() + reasons[0].slice(1);
   const rest = reasons.slice(1);
   return rest.length > 0 ? `${first}, ${rest.join(', ')}.` : `${first}.`;
 }
