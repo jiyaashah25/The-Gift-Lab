@@ -1044,12 +1044,29 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
 
   for (const { interest, candidates } of sortedOrder) {
     const picked = [];
+    const merchantCounts = new Map();
+
+    // First pass: prefer diverse merchants (max 2 per merchant)
     for (const item of candidates) {
       if (usedIds.has(item.id)) continue;
+      const mKey = String(item.merchant || '').trim().toLowerCase();
+      if (mKey && (merchantCounts.get(mKey) || 0) >= 2) continue;
       picked.push({ ...item, primaryInterest: interest });
       usedIds.add(item.id);
+      if (mKey) merchantCounts.set(mKey, (merchantCounts.get(mKey) || 0) + 1);
       if (picked.length >= maxPerInterest) break;
     }
+
+    // Second pass: fill remaining slots if fewer than maxPerInterest diverse items exist
+    if (picked.length < maxPerInterest) {
+      for (const item of candidates) {
+        if (usedIds.has(item.id)) continue;
+        picked.push({ ...item, primaryInterest: interest });
+        usedIds.add(item.id);
+        if (picked.length >= maxPerInterest) break;
+      }
+    }
+
     groupedMap.set(interest, picked);
   }
 
