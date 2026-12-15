@@ -758,7 +758,8 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
   const reasons = [];
 
   if (matchedInterests.length > 0) {
-    reasons.push(`Matches ${matchedInterests.slice(0, 3).join(' & ')}`);
+    const interestLabel = matchedInterests.slice(0, 3).join(' & ');
+    reasons.push(`matches your ${interestLabel} interest${matchedInterests.length > 1 ? 's' : ''}`);
   }
 
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
@@ -768,7 +769,8 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
     return productTraits.has(t) || aliases.some((a) => productTraits.has(a));
   });
   if (matchedPersonality.length > 0) {
-    reasons.push(`suits a ${matchedPersonality.slice(0, 2).join(', ')} personality`);
+    const traits = matchedPersonality.slice(0, 2).map((t) => t.toLowerCase()).join(' and ');
+    reasons.push(`suits ${/^[aeiou]/.test(traits) ? 'an' : 'a'} ${traits} person`);
   }
 
   const matchedOccasion = (product.occasionTags || []).find(
@@ -776,7 +778,7 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
   );
   if (context.matchedIntents.length > 0) {
     reasons.push(
-      `fits your ${preferences.relationship} + ${preferences.occasion} context (matched product intent: ${context.matchedIntents.join(', ')})`
+      `fits your ${preferences.relationship} + ${preferences.occasion} context (gift style: ${context.matchedIntents.join(', ')})`
     );
   } else {
     if (matchedOccasion) reasons.push(`tagged for ${matchedOccasion}`);
@@ -788,7 +790,7 @@ function buildMatchExplanation(product, preferences, matchedInterests, context) 
   if (product.price !== null && product.price <= preferences.maxBudget) {
     if (product.price >= preferences.minBudget) {
       reasons.push(
-        `fits ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}`
+        `within ₹${preferences.minBudget.toLocaleString('en-IN')}–₹${preferences.maxBudget.toLocaleString('en-IN')}`
       );
     } else {
       reasons.push(`under your ₹${preferences.maxBudget.toLocaleString('en-IN')} budget`);
@@ -1137,7 +1139,7 @@ function buildFallbackExplanation(product, preferences, context, adjacent) {
   }
   if (context.matchedIntents.length > 0) {
     reasons.push(
-      `fits your ${preferences.relationship} + ${preferences.occasion} context (matched product intent: ${context.matchedIntents.join(', ')})`
+      `fits your ${preferences.relationship} + ${preferences.occasion} context (gift style: ${context.matchedIntents.join(', ')})`
     );
   } else if (
     (product.occasionTags || []).some(
