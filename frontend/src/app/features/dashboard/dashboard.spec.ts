@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { DashboardComponent } from './dashboard';
 import { LandingComponent } from '../landing/landing';
@@ -63,7 +63,7 @@ describe('Authentication Restoration & Dashboard Loading', () => {
           preferredCurrency: 'INR',
           createdAt: '2026-01-01T00:00:00.000Z',
           updatedAt: '2026-01-01T00:00:00.000Z',
-        })
+        }),
       ),
       getSearchHistory: vi.fn(() => of([])),
       getWishlist: vi.fn(() => of([])),
@@ -112,7 +112,9 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     landingFixture.detectChanges();
     navFixture.detectChanges();
 
-    expect((landingFixture.nativeElement as HTMLElement).textContent).not.toContain('Log in to Your Lab');
+    expect((landingFixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Log in to Your Lab',
+    );
     expect((navFixture.nativeElement as HTMLElement).textContent).not.toContain('Get Started');
 
     // Resolve as logged-in user -> shows Dashboard link
@@ -126,7 +128,7 @@ describe('Authentication Restoration & Dashboard Loading', () => {
   it('Scenario 3 & 4: authGuard awaits session restoration before allowing /dashboard or redirecting to /login', async () => {
     // Unresolved initially -> resolves as authenticated -> grants access
     const guardPromise = TestBed.runInInjectionContext(() =>
-      authGuard({} as never, { url: '/dashboard' } as never)
+      authGuard({} as never, { url: '/dashboard' } as never),
     );
     mockAuth.finishAuthAs({ uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' });
     const allowed = await guardPromise;
@@ -141,14 +143,14 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     }).compileComponents();
 
     const redirectResult = await TestBed.runInInjectionContext(() =>
-      authGuard({} as never, { url: '/dashboard' } as never)
+      authGuard({} as never, { url: '/dashboard' } as never),
     );
     const router = TestBed.inject(Router);
     expect(redirectResult instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(redirectResult as UrlTree)).toBe('/login?redirect=%2Fdashboard');
 
     const guestAllowed = await TestBed.runInInjectionContext(() =>
-      guestGuard({} as never, { url: '/login' } as never)
+      guestGuard({} as never, { url: '/login' } as never),
     );
     expect(guestAllowed).toBe(true);
   });
@@ -159,7 +161,7 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Sign in to view your personalized Dashboard'
+      'Sign in to view your personalized Dashboard',
     );
     expect(apiSpy.getMyProfile).not.toHaveBeenCalled();
 
@@ -188,7 +190,9 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     const secondVisit = TestBed.createComponent(DashboardComponent);
     secondVisit.detectChanges();
     expect(apiSpy.getMyProfile).toHaveBeenCalledTimes(2);
-    expect((secondVisit.nativeElement as HTMLElement).textContent).toContain('Welcome back, Jiya Shah');
+    expect((secondVisit.nativeElement as HTMLElement).textContent).toContain(
+      'Welcome back, Jiya Shah',
+    );
   });
 
   it('renders Quick-Access studio cards, My Profile summary, and Recently Explored previews in editorial layout', () => {
@@ -229,7 +233,7 @@ describe('Authentication Restoration & Dashboard Loading', () => {
           ],
           createdAt: '2026-12-07T00:00:00.000Z',
         },
-      ])
+      ]),
     );
 
     mockAuth.finishAuthAs({ uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' });
@@ -272,7 +276,7 @@ describe('Authentication Restoration & Dashboard Loading', () => {
           },
           createdAt: '2026-12-07T00:00:00.000Z',
         },
-      ])
+      ]),
     );
 
     mockAuth.finishAuthAs({ uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' });
@@ -287,12 +291,12 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     expect(el.textContent).toContain('View Gifts');
     expect(el.textContent).toContain('Search Again');
     const viewLink = Array.from(el.querySelectorAll('a')).find((a) =>
-      a.textContent?.includes('View Gifts')
+      a.textContent?.includes('View Gifts'),
     );
     expect(viewLink?.getAttribute('href')).toContain('/recommendations?searchId=search-42');
 
     const searchAgainBtn = Array.from(el.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Search Again')
+      b.textContent?.includes('Search Again'),
     );
     expect(searchAgainBtn).toBeTruthy();
     searchAgainBtn!.click();
@@ -300,5 +304,71 @@ describe('Authentication Restoration & Dashboard Loading', () => {
     expect(giftState.prefillPreferences()?.recipientName).toBe('Meera');
     expect(giftState.prefillPreferences()?.interests).toEqual(['Books and Literature']);
     expect(navSpy).toHaveBeenCalledWith(['/quiz'], { queryParams: { searchId: 'search-42' } });
+  });
+
+  const signedIn = { uid: 'user-1', displayName: 'Jiya Shah', email: 'jiya@example.com' };
+  const buttonLabelled = (el: HTMLElement, label: string) =>
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+
+  it('shows an error state instead of an empty one when a section fails, and retries only that section', () => {
+    apiSpy.getWishlist.mockReturnValueOnce(throwError(() => new Error('boom')));
+    mockAuth.finishAuthAs(signedIn);
+
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const text = () => el.textContent || '';
+
+    expect(text()).toContain("Some sections couldn't be loaded (wishlist)");
+    expect(text()).toContain("We couldn't load your wishlist right now.");
+    expect(text()).toContain('Saved Wishlist (–)');
+    // The empty-state copy must not appear: a failure is not the same as "no items".
+    expect(text()).not.toContain('Save recommended products to compare prices');
+    // Sections that loaded are still shown.
+    expect(text()).toContain('Welcome back, Jiya Shah');
+    expect(text()).toContain('Upcoming Occasions (0)');
+
+    buttonLabelled(el, 'Retry')!.click();
+    fixture.detectChanges();
+
+    expect(apiSpy.getWishlist).toHaveBeenCalledTimes(2);
+    expect(apiSpy.getMyProfile).toHaveBeenCalledTimes(1);
+    expect(apiSpy.getOccasions).toHaveBeenCalledTimes(1);
+    expect(text()).not.toContain("Some sections couldn't be loaded");
+    expect(text()).toContain('Saved Wishlist (0)');
+  });
+
+  it('tells the user the server is unreachable when every section fails', () => {
+    const fail = () => throwError(() => new Error('network'));
+    apiSpy.getMyProfile.mockReturnValue(fail());
+    apiSpy.getSearchHistory.mockReturnValue(fail());
+    apiSpy.getWishlist.mockReturnValue(fail());
+    apiSpy.getOccasions.mockReturnValue(fail());
+    apiSpy.getPlans.mockReturnValue(fail());
+    apiSpy.getUpcomingReminders.mockReturnValue(fail());
+    mockAuth.finishAuthAs(signedIn);
+
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+
+    expect(text).toContain("We couldn't reach the server");
+    expect(text).toContain('Shortlist (–)');
+  });
+
+  it('keeps the skeleton until every section settles, then shows content', () => {
+    const pending = new Subject<never[]>();
+    apiSpy.getWishlist.mockReturnValue(pending);
+    mockAuth.finishAuthAs(signedIn);
+
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Recent Gift Searches');
+
+    pending.next([]);
+    pending.complete();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Recent Gift Searches');
   });
 });

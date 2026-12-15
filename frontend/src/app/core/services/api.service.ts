@@ -1,6 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, throwError } from 'rxjs';
+import {
+  Observable,
+  TimeoutError,
+  catchError,
+  defer,
+  finalize,
+  map,
+  retry,
+  throwError,
+  timeout,
+  timer,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ApiErrorResponse,
@@ -28,39 +39,125 @@ export interface InvitationRequestResult {
   message: string;
 }
 
+/** How long a request may take before the "waking up" notice is shown. */
+const SLOW_NOTICE_DELAY_MS = 3500;
+/** Per-attempt limits. A cold Render instance can take ~60s, so reads get a few attempts. */
+const READ_ATTEMPT_TIMEOUT_MS = 30_000;
+const WRITE_TIMEOUT_MS = 60_000;
+const RECOMMEND_TIMEOUT_MS = 120_000;
+/** Reads are retried this many times (so up to 3 attempts) with exponential backoff. */
+const READ_RETRIES = 2;
+const RETRY_BASE_DELAY_MS = 1500;
+
+interface RequestOptions {
+  /**
+   * Safe to repeat (GET). Idempotent requests get a per-attempt timeout and automatic retries on
+   * network failures, timeouts and gateway errors. Everything else is attempted exactly once,
+   * so a slow POST is never silently sent twice.
+   */
+  idempotent?: boolean;
+  /** Overrides the per-attempt timeout. */
+  timeoutMs?: number;
+}
+
+function isRetryableError(err: unknown): boolean {
+  if (err instanceof TimeoutError) return true;
+  if (err instanceof HttpErrorResponse) {
+    return err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504;
+  }
+  return false;
+}
+
+function toFriendlyError(err: unknown): Error {
+  if (err instanceof TimeoutError) {
+    return new Error(
+      'The server is taking too long to respond. It may still be starting up, so please try again in a moment.',
+    );
+  }
+  const http = err as HttpErrorResponse;
+  const apiErr = http?.error as ApiErrorResponse | undefined;
+  if (apiErr?.error?.message) return new Error(apiErr.error.message);
+  if (http?.status === 0) {
+    return new Error(
+      'Could not reach the backend API. If hosted on Render free tier, the server may be waking up. Please retry in a few seconds.',
+    );
+  }
+  if (http?.status === 502 || http?.status === 503 || http?.status === 504) {
+    return new Error('The server is temporarily unavailable. Please try again in a moment.');
+  }
+  if (typeof http?.status === 'number') {
+    return new Error(`Request failed (HTTP ${http.status}).`);
+  }
+  return err instanceof Error ? err : new Error('Request failed.');
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
 
+  /** True while at least one in-flight request has been running longer than SLOW_NOTICE_DELAY_MS. */
   readonly slowBackendNotice = signal(false);
+  private slowRequestCount = 0;
 
-  private request<T>(obs: Observable<ApiSuccessResponse<T>>): Observable<T> {
-    const timer = setTimeout(() => this.slowBackendNotice.set(true), 3500);
-    return obs.pipe(
-      map((res) => res.data),
-      catchError((err: HttpErrorResponse) => {
-        const apiErr = err.error as ApiErrorResponse | undefined;
-        const message =
-          apiErr?.error?.message ||
-          (err.status === 0
-            ? 'Could not reach the backend API. If hosted on Render free tier, the server may be waking up—please retry in a few seconds.'
-            : `Request failed (HTTP ${err.status}).`);
-        return throwError(() => new Error(message));
-      }),
-      finalize(() => {
-        clearTimeout(timer);
-        this.slowBackendNotice.set(false);
-      })
-    );
+  private request<T>(
+    source: Observable<ApiSuccessResponse<T>>,
+    options: RequestOptions = {},
+  ): Observable<T> {
+    const idempotent = options.idempotent ?? false;
+    const attemptTimeoutMs =
+      options.timeoutMs ?? (idempotent ? READ_ATTEMPT_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+
+    // defer(): the notice timer starts on subscribe (not when the observable is created) and every
+    // subscription gets its own bookkeeping, so one finishing request cannot hide another's notice.
+    return defer(() => {
+      let markedSlow = false;
+      const slowTimer = setTimeout(() => {
+        markedSlow = true;
+        this.slowRequestCount += 1;
+        this.slowBackendNotice.set(true);
+      }, SLOW_NOTICE_DELAY_MS);
+
+      const release = () => {
+        clearTimeout(slowTimer);
+        if (!markedSlow) return;
+        markedSlow = false;
+        this.slowRequestCount = Math.max(0, this.slowRequestCount - 1);
+        if (this.slowRequestCount === 0) {
+          this.slowBackendNotice.set(false);
+        }
+      };
+
+      let attempt$ = source.pipe(
+        map((res) => res.data),
+        timeout(attemptTimeoutMs),
+      );
+
+      if (idempotent) {
+        attempt$ = attempt$.pipe(
+          retry({
+            count: READ_RETRIES,
+            delay: (err, retryCount) =>
+              isRetryableError(err)
+                ? timer(RETRY_BASE_DELAY_MS * 2 ** (retryCount - 1))
+                : throwError(() => err),
+          }),
+        );
+      }
+
+      return attempt$.pipe(
+        catchError((err) => throwError(() => toFriendlyError(err))),
+        finalize(release),
+      );
+    });
   }
 
   getHealth(): Observable<Record<string, unknown>> {
-    return this.request(this.http.get<ApiSuccessResponse<Record<string, unknown>>>(`${this.baseUrl}/health`));
+    return this.request(this.http.get<ApiSuccessResponse<Record<string, unknown>>>(`${this.baseUrl}/health`), { idempotent: true });
   }
 
   getMyProfile(): Observable<UserProfile> {
-    return this.request(this.http.get<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`));
+    return this.request(this.http.get<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`), { idempotent: true });
   }
 
   // Clients send consent as a boolean; the server stores it as an object with a timestamp.
@@ -70,13 +167,13 @@ export class ApiService {
 
   recommendGifts(preferences: GiftPreferences): Observable<RecommendationResult> {
     return this.request(
-      this.http.post<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/recommend`, preferences)
+      this.http.post<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/recommend`, preferences), { timeoutMs: RECOMMEND_TIMEOUT_MS }
     );
   }
 
   getSearchHistory(): Observable<GiftSearchHistory[]> {
     return this.request(
-      this.http.get<ApiSuccessResponse<GiftSearchHistory[]>>(`${this.baseUrl}/gifts/search-history`)
+      this.http.get<ApiSuccessResponse<GiftSearchHistory[]>>(`${this.baseUrl}/gifts/search-history`), { idempotent: true }
     );
   }
 
@@ -84,12 +181,12 @@ export class ApiService {
     return this.request(
       this.http.get<ApiSuccessResponse<RecommendationResult>>(
         `${this.baseUrl}/gifts/search-history/${encodeURIComponent(id)}`
-      )
+      ), { idempotent: true }
     );
   }
 
   getWishlist(): Observable<WishlistItem[]> {
-    return this.request(this.http.get<ApiSuccessResponse<WishlistItem[]>>(`${this.baseUrl}/wishlist`));
+    return this.request(this.http.get<ApiSuccessResponse<WishlistItem[]>>(`${this.baseUrl}/wishlist`), { idempotent: true });
   }
 
   addToWishlist(item: {
@@ -116,11 +213,11 @@ export class ApiService {
   }
 
   getPlans(): Observable<SharedPlan[]> {
-    return this.request(this.http.get<ApiSuccessResponse<SharedPlan[]>>(`${this.baseUrl}/plans`));
+    return this.request(this.http.get<ApiSuccessResponse<SharedPlan[]>>(`${this.baseUrl}/plans`), { idempotent: true });
   }
 
   getPlanById(id: string): Observable<SharedPlan> {
-    return this.request(this.http.get<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`));
+    return this.request(this.http.get<ApiSuccessResponse<SharedPlan>>(`${this.baseUrl}/plans/${id}`), { idempotent: true });
   }
 
   createPlan(payload: {
@@ -152,7 +249,7 @@ export class ApiService {
     return this.request(
       this.http.get<ApiSuccessResponse<SharedPlanInvitation[]>>(
         `${this.baseUrl}/plans/${encodeURIComponent(id)}/invitations`
-      )
+      ), { idempotent: true }
     );
   }
 
@@ -187,7 +284,7 @@ export class ApiService {
   }
 
   getOccasions(): Observable<Occasion[]> {
-    return this.request(this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/occasions`));
+    return this.request(this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/occasions`), { idempotent: true });
   }
 
   createOccasion(payload: {
@@ -215,13 +312,13 @@ export class ApiService {
 
   getUpcomingReminders(): Observable<Occasion[]> {
     return this.request(
-      this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/reminders/upcoming`)
+      this.http.get<ApiSuccessResponse<Occasion[]>>(`${this.baseUrl}/reminders/upcoming`), { idempotent: true }
     );
   }
 
   getMyGiftCards(): Observable<DigitalGiftCard[]> {
     return this.request(
-      this.http.get<ApiSuccessResponse<DigitalGiftCard[]>>(`${this.baseUrl}/gift-cards`)
+      this.http.get<ApiSuccessResponse<DigitalGiftCard[]>>(`${this.baseUrl}/gift-cards`), { idempotent: true }
     );
   }
 
@@ -239,7 +336,7 @@ export class ApiService {
 
   getGiftCardById(id: string): Observable<DigitalGiftCard> {
     return this.request(
-      this.http.get<ApiSuccessResponse<DigitalGiftCard>>(`${this.baseUrl}/gift-cards/${id}`)
+      this.http.get<ApiSuccessResponse<DigitalGiftCard>>(`${this.baseUrl}/gift-cards/${id}`), { idempotent: true }
     );
   }
 }

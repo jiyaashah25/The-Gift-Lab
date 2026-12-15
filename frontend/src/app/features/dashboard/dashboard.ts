@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription, catchError, forkJoin, of } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
@@ -12,6 +12,26 @@ import {
   UserProfile,
   WishlistItem,
 } from '../../core/models/gift.models';
+
+type SectionKey = 'profile' | 'searches' | 'wishlist' | 'occasions' | 'plans' | 'reminders';
+
+const SECTION_KEYS: readonly SectionKey[] = [
+  'profile',
+  'searches',
+  'wishlist',
+  'occasions',
+  'plans',
+  'reminders',
+];
+
+const SECTION_LABELS: Record<SectionKey, string> = {
+  profile: 'profile',
+  searches: 'recent searches',
+  wishlist: 'wishlist',
+  occasions: 'occasions',
+  plans: 'shared plans',
+  reminders: 'reminders',
+};
 
 @Component({
   selector: 'app-dashboard',
@@ -139,10 +159,11 @@ import {
               <span>{{ errorMsg() }}</span>
               <button
                 type="button"
-                (click)="loadDashboard(true)"
-                class="min-h-[44px] rounded-sm bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747]"
+                (click)="retryFailedSections()"
+                [disabled]="retrying()"
+                class="min-h-[44px] rounded-sm bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:cursor-wait disabled:opacity-60"
               >
-                Retry
+                {{ retrying() ? 'Retrying…' : 'Retry' }}
               </button>
             </div>
           }
@@ -238,7 +259,7 @@ import {
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
                     <span class="block text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase">
-                      03 · Shortlist ({{ wishlist().length }})
+                      03 · Shortlist ({{ countLabel('wishlist', wishlist().length) }})
                     </span>
                     <h2 class="dash-heading mt-1.5 font-['Fraunces'] text-xl font-semibold text-[#35251F]">
                       Wishlist
@@ -390,7 +411,12 @@ import {
                     New search →
                   </a>
                 </div>
-                @if (searches().length === 0) {
+                @if (sectionErrors().searches) {
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                    <span>We couldn't load your recent searches right now.</span>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                  </div>
+                } @else if (searches().length === 0) {
                   <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     No gift searches yet. Take the 4-step quiz to receive matched suggestions.
                   </p>
@@ -447,7 +473,7 @@ import {
                       Curated Picks
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
-                      Saved Wishlist ({{ wishlist().length }})
+                      Saved Wishlist ({{ countLabel('wishlist', wishlist().length) }})
                     </h2>
                   </div>
                   <a
@@ -457,7 +483,12 @@ import {
                     View all →
                   </a>
                 </div>
-                @if (wishlist().length === 0) {
+                @if (sectionErrors().wishlist) {
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                    <span>We couldn't load your wishlist right now.</span>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                  </div>
+                } @else if (wishlist().length === 0) {
                   <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Save recommended products to compare prices and keep direct store links handy.
                   </p>
@@ -496,7 +527,7 @@ import {
                       Calendar
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
-                      Upcoming Occasions ({{ occasions().length }})
+                      Upcoming Occasions ({{ countLabel('occasions', occasions().length) }})
                     </h2>
                   </div>
                   <a
@@ -506,7 +537,12 @@ import {
                     Manage →
                   </a>
                 </div>
-                @if (occasions().length === 0) {
+                @if (sectionErrors().occasions) {
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                    <span>We couldn't load your occasions right now.</span>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                  </div>
+                } @else if (occasions().length === 0) {
                   <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Add birthdays, anniversaries, and festivals to receive timely reminders.
                   </p>
@@ -542,7 +578,7 @@ import {
                       Group Planning
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
-                      Shared Gift Plans ({{ plans().length }})
+                      Shared Gift Plans ({{ countLabel('plans', plans().length) }})
                     </h2>
                   </div>
                   <a
@@ -552,7 +588,12 @@ import {
                     Open planner →
                   </a>
                 </div>
-                @if (plans().length === 0) {
+                @if (sectionErrors().plans) {
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                    <span>We couldn't load your shared plans right now.</span>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                  </div>
+                } @else if (plans().length === 0) {
                   <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Create a shared plan to collect gift ideas with friends or family.
                   </p>
@@ -625,7 +666,7 @@ import {
                       Searches
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
-                      {{ searches().length }}
+                      {{ countLabel('searches', searches().length) }}
                     </dd>
                   </div>
                   <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
@@ -633,7 +674,7 @@ import {
                       Wishlist
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
-                      {{ wishlist().length }}
+                      {{ countLabel('wishlist', wishlist().length) }}
                     </dd>
                   </div>
                   <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
@@ -641,7 +682,7 @@ import {
                       Occasions
                     </dt>
                     <dd class="mt-1 font-['Fraunces'] text-2xl font-normal text-[#FFFFFF]">
-                      {{ occasions().length }}
+                      {{ countLabel('occasions', occasions().length) }}
                     </dd>
                   </div>
                   <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
@@ -668,8 +709,24 @@ export class DashboardComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** True until every section has settled for the first time (drives the initial skeleton). */
   readonly loading = signal(true);
-  readonly errorMsg = signal('');
+  /** Sections whose last request failed, with the reason. Failed sections are not shown as empty. */
+  readonly sectionErrors = signal<Partial<Record<SectionKey, string>>>({});
+  private readonly pendingSections = signal<ReadonlySet<SectionKey>>(new Set());
+  readonly retrying = computed(() => !this.loading() && this.pendingSections().size > 0);
+
+  readonly errorMsg = computed(() => {
+    if (this.loading()) return '';
+    const errors = this.sectionErrors();
+    const failed = SECTION_KEYS.filter((key) => errors[key] !== undefined);
+    if (failed.length === 0) return '';
+    if (failed.length === SECTION_KEYS.length) {
+      return "We couldn't reach the server. It may still be waking up, so give it a moment and retry.";
+    }
+    return `Some sections couldn't be loaded (${failed.map((key) => SECTION_LABELS[key]).join(', ')}). Everything else is shown below.`;
+  });
+
   readonly profile = signal<UserProfile | null>(null);
   readonly searches = signal<GiftSearchHistory[]>([]);
   readonly wishlist = signal<WishlistItem[]>([]);
@@ -696,11 +753,11 @@ export class DashboardComponent {
   });
 
   private loadedForUid: string | null = null;
-  private activeRequest: Subscription | null = null;
+  private readonly inFlight = new Map<SectionKey, Subscription>();
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      this.activeRequest?.unsubscribe();
+      this.cancelAll();
     });
 
     effect(() => {
@@ -749,52 +806,123 @@ export class DashboardComponent {
     return offsets.map((d) => (d === 0 ? 'Day of' : `${d}d`)).join(', ');
   }
 
+  /** Shows "–" instead of a misleading 0 when the section's request failed. */
+  countLabel(key: SectionKey, count: number): string {
+    return this.sectionErrors()[key] !== undefined ? '–' : String(count);
+  }
+
   loadDashboard(forceRefresh = false): void {
     const uid = this.auth.user()?.uid ?? null;
     if (!this.auth.authReady() || !uid) {
       return;
     }
-    if (!forceRefresh && this.loadedForUid === uid && this.activeRequest) {
+    if (!forceRefresh && this.loadedForUid === uid && this.loading()) {
       return;
     }
 
     this.loadedForUid = uid;
-    this.activeRequest?.unsubscribe();
+    this.cancelAll();
     this.loading.set(true);
-    this.errorMsg.set('');
+    this.sectionErrors.set({});
+    // Mark everything pending before subscribing, so a fast section cannot end the skeleton early.
+    this.pendingSections.set(new Set(SECTION_KEYS));
+    this.startSections(SECTION_KEYS, uid);
+  }
 
-    this.activeRequest = forkJoin({
-      profile: this.api.getMyProfile().pipe(catchError(() => of(null))),
-      searches: this.api.getSearchHistory().pipe(catchError(() => of([]))),
-      wishlist: this.api.getWishlist().pipe(catchError(() => of([]))),
-      occasions: this.api.getOccasions().pipe(catchError(() => of([]))),
-      plans: this.api.getPlans().pipe(catchError(() => of([]))),
-      reminders: this.api.getUpcomingReminders().pipe(catchError(() => of([]))),
-    }).subscribe({
-      next: (data) => {
-        if (this.auth.user()?.uid !== uid) {
-          return;
-        }
-        this.profile.set(data.profile);
-        this.searches.set(data.searches);
-        this.wishlist.set(data.wishlist);
-        this.occasions.set(data.occasions);
-        this.plans.set(data.plans);
-        this.upcomingReminders.set(data.reminders);
-        this.loading.set(false);
-        this.activeRequest = null;
+  /** Re-requests only the sections that failed, without hiding the ones that loaded. */
+  retryFailedSections(): void {
+    const uid = this.auth.user()?.uid ?? null;
+    if (!uid || this.retrying()) return;
+
+    const failed = SECTION_KEYS.filter((key) => this.sectionErrors()[key] !== undefined);
+    if (failed.length === 0) return;
+
+    this.sectionErrors.update((errors) => {
+      const next = { ...errors };
+      for (const key of failed) delete next[key];
+      return next;
+    });
+    this.pendingSections.update((pending) => new Set([...pending, ...failed]));
+    this.startSections(failed, uid);
+  }
+
+  private startSections(keys: readonly SectionKey[], uid: string): void {
+    for (const key of keys) {
+      switch (key) {
+        case 'profile':
+          this.track(key, uid, this.api.getMyProfile(), (value) => this.profile.set(value));
+          break;
+        case 'searches':
+          this.track(key, uid, this.api.getSearchHistory(), (value) => this.searches.set(value));
+          break;
+        case 'wishlist':
+          this.track(key, uid, this.api.getWishlist(), (value) => this.wishlist.set(value));
+          break;
+        case 'occasions':
+          this.track(key, uid, this.api.getOccasions(), (value) => this.occasions.set(value));
+          break;
+        case 'plans':
+          this.track(key, uid, this.api.getPlans(), (value) => this.plans.set(value));
+          break;
+        case 'reminders':
+          this.track(key, uid, this.api.getUpcomingReminders(), (value) =>
+            this.upcomingReminders.set(value),
+          );
+          break;
+      }
+    }
+  }
+
+  private track<T>(
+    key: SectionKey,
+    uid: string,
+    source: Observable<T>,
+    apply: (value: T) => void,
+  ): void {
+    this.inFlight.get(key)?.unsubscribe();
+    const subscription = source.subscribe({
+      next: (value) => {
+        if (this.auth.user()?.uid !== uid) return;
+        apply(value);
       },
-      error: (err) => {
-        this.errorMsg.set(err instanceof Error ? err.message : 'Failed to load dashboard.');
-        this.loading.set(false);
-        this.activeRequest = null;
+      error: (err: unknown) => {
+        if (this.auth.user()?.uid !== uid) return;
+        const message = err instanceof Error ? err.message : 'Request failed.';
+        this.sectionErrors.update((errors) => ({ ...errors, [key]: message }));
+        this.settle(key);
+      },
+      complete: () => {
+        if (this.auth.user()?.uid !== uid) return;
+        this.settle(key);
       },
     });
+    // Synchronous sources have already finished by now; only keep live subscriptions.
+    if (!subscription.closed) {
+      this.inFlight.set(key, subscription);
+    }
+  }
+
+  private settle(key: SectionKey): void {
+    this.inFlight.delete(key);
+    this.pendingSections.update((pending) => {
+      const next = new Set(pending);
+      next.delete(key);
+      return next;
+    });
+    if (this.pendingSections().size === 0) {
+      this.loading.set(false);
+    }
+  }
+
+  private cancelAll(): void {
+    for (const subscription of this.inFlight.values()) {
+      subscription.unsubscribe();
+    }
+    this.inFlight.clear();
   }
 
   private resetDashboardState(): void {
-    this.activeRequest?.unsubscribe();
-    this.activeRequest = null;
+    this.cancelAll();
     this.loadedForUid = null;
     this.profile.set(null);
     this.searches.set([]);
@@ -802,7 +930,8 @@ export class DashboardComponent {
     this.occasions.set([]);
     this.plans.set([]);
     this.upcomingReminders.set([]);
-    this.errorMsg.set('');
+    this.sectionErrors.set({});
+    this.pendingSections.set(new Set());
     this.loading.set(false);
   }
 }
