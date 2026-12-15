@@ -593,6 +593,11 @@ type ViewMode = 'grouped' | 'all';
               </p>
               <p class="mt-0.5 text-sm">
                 Total: <strong>{{ currencyService.formatProductPrice(bundleTotal(), 'INR').displayText }}</strong>
+                @if (splitCount() > 1) {
+                  <span class="ml-2 text-xs text-[#E9DCCE]">
+                    · {{ splitCount() }} people: <strong>{{ currencyService.formatProductPrice(perPersonSplit(), 'INR').displayText }} each</strong>
+                  </span>
+                }
                 @if (result()?.preferences?.maxBudget) {
                   <span class="ml-2 text-xs" [class]="bundleOverBudget() ? 'text-amber-300' : 'text-[#E9DCCE]'">
                     ({{ bundleOverBudget() ? 'Above' : 'Within' }} {{ currencyService.formatProductPrice(result()!.preferences.maxBudget, 'INR').displayText }} budget)
@@ -600,7 +605,13 @@ type ViewMode = 'grouped' | 'all';
                 }
               </p>
             </div>
-            <div class="flex shrink-0 items-center gap-2">
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <div class="inline-flex min-h-[40px] items-center rounded-[2px] border border-[#B99B83]/60 px-2 text-xs text-[#E9DCCE]">
+                <span class="mr-2">Split:</span>
+                <button type="button" (click)="adjustSplit(-1)" class="px-1.5 font-bold hover:text-[#FFFFFF]">-</button>
+                <span class="min-w-[20px] text-center font-medium text-[#FFFFFF]">{{ splitCount() }}</span>
+                <button type="button" (click)="adjustSplit(1)" class="px-1.5 font-bold hover:text-[#FFFFFF]">+</button>
+              </div>
               <button
                 type="button"
                 (click)="onCopyBundle()"
@@ -809,6 +820,15 @@ export class RecommendationsComponent implements OnInit {
 
   readonly showBackToTop = signal(false);
   readonly bundleIds = signal<Set<string>>(new Set());
+  readonly splitCount = signal<number>(1);
+
+  readonly perPersonSplit = computed(() =>
+    Math.ceil(this.bundleTotal() / Math.max(1, this.splitCount()))
+  );
+
+  adjustSplit(delta: number): void {
+    this.splitCount.update((n) => Math.max(1, Math.min(20, n + delta)));
+  }
   readonly compareIds = signal<Set<string>>(new Set());
 
   readonly compareItems = computed(() => {
@@ -911,7 +931,11 @@ export class RecommendationsComponent implements OnInit {
     const items = this.bundleItems();
     if (!res || items.length === 0) return;
     const totalText = this.currencyService.formatProductPrice(this.bundleTotal(), 'INR').displayText;
-    const header = `Custom Gift Hamper for ${res.preferences.recipientName || res.preferences.relationship} (${res.preferences.occasion}) — Total: ${totalText}`;
+    const splitText =
+      this.splitCount() > 1
+        ? ` (${this.splitCount()} people · ${this.currencyService.formatProductPrice(this.perPersonSplit(), 'INR').displayText} each)`
+        : '';
+    const header = `Custom Gift Hamper for ${res.preferences.recipientName || res.preferences.relationship} (${res.preferences.occasion}) — Total: ${totalText}${splitText}`;
     const lines = items.map((p, idx) => {
       const priceText = this.currencyService.formatProductPrice(p.price, p.currency || 'INR').displayText;
       return `${idx + 1}. ${p.title} — ${priceText} (${p.merchant})\n${p.productUrl}`;
