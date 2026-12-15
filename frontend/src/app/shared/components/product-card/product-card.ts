@@ -276,6 +276,13 @@ export interface ProductFeedbackEvent {
           </button>
           <button
             type="button"
+            (click)="onCopyLink()"
+            class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-2.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 active:scale-[0.98]"
+          >
+            {{ copied() ? 'Copied ✓' : 'Copy Link' }}
+          </button>
+          <button
+            type="button"
             (click)="onDismiss()"
             class="min-h-[44px] rounded-[2px] border border-transparent px-3 py-2.5 text-xs font-medium text-[#795747] underline-offset-2 transition hover:text-[#35251F] hover:underline"
           >
@@ -292,6 +299,19 @@ export class ProductCardComponent {
   private readonly currencyService = inject(CurrencyService);
 
   readonly product = input.required<RecommendedProduct>();
+  readonly copied = signal(false);
+
+  async onCopyLink(): Promise<void> {
+    const url = this.product().productUrl;
+    if (!url || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      // Ignore clipboard permission errors silently
+    }
+  }
 
   readonly priceDisplay = computed(() =>
     this.currencyService.formatProductPrice(
