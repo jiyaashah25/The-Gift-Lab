@@ -1,4 +1,5 @@
 import { INTIMATE_CATALOGUE } from './intimateCatalogueData.js';
+import { withInferredMinAge } from './ageRatingExtractor.js';
 
 /**
  * Verified Manually Curated Product Catalogue (Fallback & Firestore Seed Source)
@@ -8,7 +9,7 @@ import { INTIMATE_CATALOGUE } from './intimateCatalogueData.js';
  * Images use verified product photographs ('marketplace') sourced directly from the listed retail product pages.
  */
 
-export const CURATED_CATALOGUE = [
+const BASE_CURATED_CATALOGUE = [
   // --- BOOKS, STATIONERY, ART & ANIME ---
   {
     id: 'curated-parker-jotter',
@@ -4546,3 +4547,5 @@ export const CURATED_CATALOGUE = [
     lastVerifiedAt: '2026-12-12',
   },
 ];
+
+export const CURATED_CATALOGUE = BASE_CURATED_CATALOGUE.map(withInferredMinAge);

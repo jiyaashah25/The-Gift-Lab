@@ -1,3 +1,5 @@
+import { extractMinAge } from './ageRatingExtractor.js';
+
 const MERCHANT_HOST_MAP = new Map([
   ['amazon.in', 'Amazon'],
   ['www.amazon.in', 'Amazon'],
@@ -341,7 +343,7 @@ export function normalizeProduct(raw) {
     relationshipTags: Array.isArray(raw.relationshipTags) ? raw.relationshipTags : [],
     giftingIntentTags: Array.isArray(raw.giftingIntentTags) ? raw.giftingIntentTags : [],
     // Unknown age suitability stays null. No default minimum or maximum age is invented.
-    minAge: Number.isFinite(raw.minAge) ? raw.minAge : null,
+    minAge: Number.isFinite(raw.minAge) ? raw.minAge : extractMinAge(`${raw.title ?? ''} ${raw.description ?? ''}`),
     availability: normalizeAvailability(raw.availability, raw.inStock),
     lastVerifiedAt: raw.lastVerifiedAt || null,
     source: raw.source ?? 'curated-catalogue',
