@@ -472,16 +472,22 @@ Candidates:
 ${JSON.stringify(candidateSummary)}
 `.trim();
 
+  let timeoutId = null;
   try {
     const ai = new GoogleGenAI({ apiKey: env.gemini.apiKey });
-    const response = await ai.models.generateContent({
-      model: env.gemini.model,
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: rerankJsonSchema,
-      },
-    });
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: env.gemini.model,
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: rerankJsonSchema,
+        },
+      }),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Gemini re-ranking timed out after 3500ms')), 3500);
+      }),
+    ]);
 
     if (!response.text) return recommendations;
     const parsed = rerankOutputSchema.parse(JSON.parse(response.text));
@@ -512,5 +518,7 @@ ${JSON.stringify(candidateSummary)}
   } catch (err) {
     console.warn('[GeminiService] Candidate re-ranking failed; using deterministic order:', err.message);
     return recommendations;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
