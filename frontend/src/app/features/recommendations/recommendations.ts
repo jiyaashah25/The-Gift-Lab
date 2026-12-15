@@ -432,10 +432,12 @@ type ViewMode = 'grouped' | 'all';
                           [minBudget]="result()!.preferences.minBudget"
                           [isTopPick]="i === 0"
                           [inBundle]="bundleIds().has(product.id)"
+                          [inCompare]="compareIds().has(product.id)"
                           [saved]="savedIds().has(product.id)"
                           [saving]="savingId() === product.id"
                           (saveRequested)="onSaveProduct($event)"
                           (bundleToggled)="onToggleBundle($event)"
+                          (compareToggled)="onToggleCompare($event)"
                           (noteRequested)="onWriteNote($event)"
                         />
                       }
@@ -468,10 +470,12 @@ type ViewMode = 'grouped' | 'all';
                   [minBudget]="result()!.preferences.minBudget"
                   [isTopPick]="i === 0"
                   [inBundle]="bundleIds().has(product.id)"
+                  [inCompare]="compareIds().has(product.id)"
                   [saved]="savedIds().has(product.id)"
                   [saving]="savingId() === product.id"
                   (saveRequested)="onSaveProduct($event)"
                   (bundleToggled)="onToggleBundle($event)"
+                  (compareToggled)="onToggleCompare($event)"
                   (noteRequested)="onWriteNote($event)"
                 />
               }
@@ -479,6 +483,53 @@ type ViewMode = 'grouped' | 'all';
           }
         }
       </div>
+      @if (compareItems().length === 2) {
+        <div
+          class="fixed inset-0 z-50 flex items-center justify-center bg-[#35251F]/50 p-4"
+          (click)="clearCompare()"
+        >
+          <div
+            class="w-full max-w-3xl rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] p-6 shadow-xl"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="flex items-center justify-between border-b border-[#E9DCCE] pb-3">
+              <h3 class="font-['Fraunces'] text-xl font-normal text-[#35251F]">Side-by-Side Gift Comparison</h3>
+              <button
+                type="button"
+                (click)="clearCompare()"
+                class="text-sm font-medium text-[#795747] hover:text-[#35251F]"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              @for (item of compareItems(); track item.id) {
+                <div class="flex flex-col border border-[#E9DCCE] bg-[#F8F3EC]/50 p-4">
+                  <img
+                    [src]="item.imageUrl"
+                    [alt]="item.title"
+                    class="h-40 w-full object-contain bg-[#FFFFFF] p-2"
+                  />
+                  <h4 class="mt-3 font-['Fraunces'] text-base font-medium text-[#35251F]">{{ item.title }}</h4>
+                  <p class="mt-1 text-xs text-[#795747]">{{ item.merchant }} · {{ item.matchScore }}% Match</p>
+                  <p class="mt-2 text-base font-semibold text-[#35251F]">
+                    {{ currencyService.formatProductPrice(item.price, item.currency || 'INR').displayText }}
+                  </p>
+                  <p class="mt-2 flex-1 text-xs leading-relaxed text-[#795747]">{{ item.matchExplanation }}</p>
+                  <a
+                    [href]="item.productUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-[2px] bg-[#35251F] px-4 py-2 text-xs font-medium text-[#F8F3EC] hover:bg-[#795747]"
+                  >
+                    View on {{ item.merchant }} ↗
+                  </a>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
       @if (noteModalProduct()) {
         <div
           class="fixed inset-0 z-50 flex items-center justify-center bg-[#35251F]/50 p-4"
@@ -758,6 +809,31 @@ export class RecommendationsComponent implements OnInit {
 
   readonly showBackToTop = signal(false);
   readonly bundleIds = signal<Set<string>>(new Set());
+  readonly compareIds = signal<Set<string>>(new Set());
+
+  readonly compareItems = computed(() => {
+    const ids = this.compareIds();
+    const all = this.result()?.recommendations || [];
+    return all.filter((item) => ids.has(item.id)).slice(0, 2);
+  });
+
+  onToggleCompare(product: RecommendedProduct): void {
+    this.compareIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(product.id)) {
+        next.delete(product.id);
+      } else if (next.size >= 2) {
+        this.toast.info('Select up to 2 gifts to compare.');
+      } else {
+        next.add(product.id);
+      }
+      return next;
+    });
+  }
+
+  clearCompare(): void {
+    this.compareIds.set(new Set());
+  }
   readonly noteModalProduct = signal<RecommendedProduct | null>(null);
   readonly noteLoading = signal(false);
   readonly generatedNotes = signal<Array<{ tone: string; message: string }>>([]);

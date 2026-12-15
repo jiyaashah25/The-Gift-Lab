@@ -288,6 +288,18 @@ export interface ProductFeedbackEvent {
           </button>
           <button
             type="button"
+            (click)="onToggleCompare()"
+            class="min-h-[44px] rounded-[2px] border px-3 py-2.5 text-xs font-medium transition active:scale-[0.98]"
+            [class]="
+              inCompare()
+                ? 'border-[#35251F] bg-[#35251F] text-[#F8F3EC]'
+                : 'border-[#B99B83] bg-[#F8F3EC] text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]/60'
+            "
+          >
+            {{ inCompare() ? 'Comparing ✓' : 'Compare' }}
+          </button>
+          <button
+            type="button"
             (click)="onWriteNote()"
             class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-2.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 active:scale-[0.98]"
           >
@@ -320,8 +332,14 @@ export class ProductCardComponent {
   readonly product = input.required<RecommendedProduct>();
   readonly inBundle = input<boolean>(false);
   readonly bundleToggled = output<RecommendedProduct>();
+  readonly inCompare = input<boolean>(false);
+  readonly compareToggled = output<RecommendedProduct>();
   readonly noteRequested = output<RecommendedProduct>();
   readonly copied = signal(false);
+
+  onToggleCompare(): void {
+    this.compareToggled.emit(this.product());
+  }
 
   onWriteNote(): void {
     this.noteRequested.emit(this.product());
