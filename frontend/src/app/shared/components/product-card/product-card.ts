@@ -288,6 +288,13 @@ export interface ProductFeedbackEvent {
           </button>
           <button
             type="button"
+            (click)="onWriteNote()"
+            class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-2.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 active:scale-[0.98]"
+          >
+            Write Note
+          </button>
+          <button
+            type="button"
             (click)="onCopyLink()"
             class="min-h-[44px] rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-2.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/60 active:scale-[0.98]"
           >
@@ -313,7 +320,12 @@ export class ProductCardComponent {
   readonly product = input.required<RecommendedProduct>();
   readonly inBundle = input<boolean>(false);
   readonly bundleToggled = output<RecommendedProduct>();
+  readonly noteRequested = output<RecommendedProduct>();
   readonly copied = signal(false);
+
+  onWriteNote(): void {
+    this.noteRequested.emit(this.product());
+  }
 
   onToggleBundle(): void {
     this.bundleToggled.emit(this.product());

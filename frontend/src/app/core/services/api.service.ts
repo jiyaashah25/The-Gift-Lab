@@ -181,6 +181,21 @@ export class ApiService {
     );
   }
 
+  generateGiftNote(payload: {
+    productTitle: string;
+    relationship?: string;
+    occasion?: string;
+    personality?: string[];
+    recipientName?: string;
+  }): Observable<{ notes: Array<{ tone: string; message: string }>; usedFallback: boolean }> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<{ notes: Array<{ tone: string; message: string }>; usedFallback: boolean }>>(
+        `${this.baseUrl}/gifts/gift-note`,
+        payload
+      )
+    );
+  }
+
   getSearchHistory(): Observable<GiftSearchHistory[]> {
     return this.request(
       this.http.get<ApiSuccessResponse<GiftSearchHistory[]>>(`${this.baseUrl}/gifts/search-history`), { idempotent: true }

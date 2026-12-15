@@ -522,3 +522,90 @@ ${JSON.stringify(candidateSummary)}
     if (timeoutId) clearTimeout(timeoutId);
   }
 }
+
+const giftNoteSchema = z.object({
+  notes: z.array(
+    z.object({
+      tone: z.string().min(1),
+      message: z.string().min(10).max(320),
+    })
+  ).min(1).max(3),
+});
+
+const giftNoteJsonSchema = {
+  type: Type.OBJECT,
+  properties: {
+    notes: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          tone: { type: Type.STRING },
+          message: { type: Type.STRING },
+        },
+        required: ['tone', 'message'],
+      },
+      description: 'Three short, personalized greeting card messages in distinct tones (Warm, Playful, Heartfelt).',
+    },
+  },
+  required: ['notes'],
+};
+
+export async function generateGiftNote({
+  productTitle,
+  relationship = 'Someone special',
+  occasion = 'Special Day',
+  personality = [],
+  recipientName = '',
+}) {
+  const nameLabel = recipientName ? `${recipientName} (${relationship})` : relationship;
+  const fallback = {
+    notes: [
+      {
+        tone: 'Warm',
+        message: `Wishing you a wonderful ${occasion}! Picked out the ${productTitle} thinking of you — hope it brings a smile to your day.`,
+      },
+      {
+        tone: 'Heartfelt',
+        message: `Happy ${occasion}! Thank you for being such an amazing ${relationship.toLowerCase()}. Enjoy the ${productTitle} — you deserve the very best.`,
+      },
+      {
+        tone: 'Playful',
+        message: `Happy ${occasion}! Couldn't resist getting you the ${productTitle}. Consider this your official excuse to celebrate!`,
+      },
+    ],
+    usedFallback: true,
+  };
+
+  if (!isGeminiConfigured() || !productTitle) {
+    return fallback;
+  }
+
+  const prompt = `
+Write 3 short, natural greeting card messages (1-2 sentences each, under 240 characters) for a gift.
+- Gift: ${productTitle}
+- Recipient: ${nameLabel}
+- Occasion: ${occasion}
+- Personality: ${Array.isArray(personality) && personality.length > 0 ? personality.join(', ') : 'Thoughtful'}
+
+Return ONLY valid JSON with "notes": [{ "tone": "Warm"|"Heartfelt"|"Playful", "message": "..." }].
+`.trim();
+
+  try {
+    const ai = new GoogleGenAI({ apiKey: env.gemini.apiKey });
+    const response = await ai.models.generateContent({
+      model: env.gemini.model,
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: giftNoteJsonSchema,
+      },
+    });
+    if (!response.text) return fallback;
+    const parsed = giftNoteSchema.parse(JSON.parse(response.text));
+    return { notes: parsed.notes, usedFallback: false };
+  } catch (err) {
+    console.warn('[GeminiService] Gift note generation failed; using fallback:', err.message);
+    return fallback;
+  }
+}

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  generateGiftNoteHandler,
   getSearchHistory,
   getSearchHistoryById,
   recommendGifts,
@@ -14,6 +15,7 @@ const router = Router();
 
 router.use(requireAuth);
 router.post('/recommend', recommendLimiter, validateBody(recommendRequestSchema), asyncHandler(recommendGifts));
+router.post('/gift-note', recommendLimiter, asyncHandler(generateGiftNoteHandler));
 router.get('/search-history', asyncHandler(getSearchHistory));
 router.get('/search-history/:id', asyncHandler(getSearchHistoryById));
 

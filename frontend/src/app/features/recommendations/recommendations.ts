@@ -436,6 +436,7 @@ type ViewMode = 'grouped' | 'all';
                           [saving]="savingId() === product.id"
                           (saveRequested)="onSaveProduct($event)"
                           (bundleToggled)="onToggleBundle($event)"
+                          (noteRequested)="onWriteNote($event)"
                         />
                       }
                     </div>
@@ -471,12 +472,65 @@ type ViewMode = 'grouped' | 'all';
                   [saving]="savingId() === product.id"
                   (saveRequested)="onSaveProduct($event)"
                   (bundleToggled)="onToggleBundle($event)"
+                  (noteRequested)="onWriteNote($event)"
                 />
               }
             </div>
           }
         }
       </div>
+      @if (noteModalProduct()) {
+        <div
+          class="fixed inset-0 z-50 flex items-center justify-center bg-[#35251F]/50 p-4"
+          (click)="closeNoteModal()"
+        >
+          <div
+            class="w-full max-w-lg rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] p-6 shadow-xl"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="flex items-start justify-between gap-4 border-b border-[#E9DCCE] pb-3">
+              <div>
+                <p class="text-[11px] font-medium tracking-[0.18em] text-[#795747] uppercase">
+                  AI Gift Card Notes
+                </p>
+                <h3 class="mt-1 font-['Fraunces'] text-lg font-normal text-[#35251F]">
+                  {{ noteModalProduct()!.title }}
+                </h3>
+              </div>
+              <button
+                type="button"
+                (click)="closeNoteModal()"
+                class="text-sm font-medium text-[#795747] hover:text-[#35251F]"
+              >
+                ✕
+              </button>
+            </div>
+            @if (noteLoading()) {
+              <p class="py-8 text-center text-sm text-[#795747]">Writing personalized card notes...</p>
+            } @else {
+              <div class="mt-4 space-y-3">
+                @for (n of generatedNotes(); track n.tone) {
+                  <div class="border border-[#E9DCCE] bg-[#F8F3EC]/60 p-3.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-semibold tracking-wider uppercase text-[#795747]">
+                        {{ n.tone }}
+                      </span>
+                      <button
+                        type="button"
+                        (click)="copyNoteText(n.message)"
+                        class="text-xs font-medium text-[#35251F] underline hover:text-[#795747]"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <p class="mt-1.5 text-sm leading-relaxed text-[#35251F]">{{ n.message }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
       @if (bundleItems().length > 0) {
         <div
           class="fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-[2px] border border-[#35251F] bg-[#35251F] px-5 py-3.5 text-[#F8F3EC] shadow-lg sm:right-6 sm:left-6"
@@ -704,6 +758,46 @@ export class RecommendationsComponent implements OnInit {
 
   readonly showBackToTop = signal(false);
   readonly bundleIds = signal<Set<string>>(new Set());
+  readonly noteModalProduct = signal<RecommendedProduct | null>(null);
+  readonly noteLoading = signal(false);
+  readonly generatedNotes = signal<Array<{ tone: string; message: string }>>([]);
+
+  async onWriteNote(product: RecommendedProduct): Promise<void> {
+    const res = this.result();
+    this.noteModalProduct.set(product);
+    this.noteLoading.set(true);
+    this.generatedNotes.set([]);
+    try {
+      const data = await firstValueFrom(
+        this.api.generateGiftNote({
+          productTitle: product.title,
+          relationship: res?.preferences?.relationship,
+          occasion: res?.preferences?.occasion,
+          personality: res?.preferences?.personality,
+          recipientName: res?.preferences?.recipientName,
+        })
+      );
+      this.generatedNotes.set(data.notes || []);
+    } catch {
+      this.toast.error('Could not generate gift notes right now.');
+      this.noteModalProduct.set(null);
+    } finally {
+      this.noteLoading.set(false);
+    }
+  }
+
+  closeNoteModal(): void {
+    this.noteModalProduct.set(null);
+  }
+
+  async copyNoteText(message: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(message);
+      this.toast.success('Gift note copied!');
+    } catch {
+      this.toast.error('Could not copy note.');
+    }
+  }
 
   readonly bundleItems = computed(() => {
     const ids = this.bundleIds();

@@ -1,5 +1,5 @@
 import { getDb, isFirebaseInitialized } from '../config/firebaseAdmin.js';
-import { interpretGiftPreferences, rerankCandidatesWithGemini } from '../services/gemini/geminiService.js';
+import { generateGiftNote, interpretGiftPreferences, rerankCandidatesWithGemini } from '../services/gemini/geminiService.js';
 import { CURATED_CATALOGUE } from '../services/products/curatedCatalogueData.js';
 import { discoverProducts } from '../services/products/productDiscoveryService.js';
 import {
@@ -287,5 +287,20 @@ export async function findOwnedSearchById(db, searchId, uid) {
 export async function getSearchHistoryById(req, res) {
   const db = getDb();
   const result = await findOwnedSearchById(db, req.params.id, req.user.uid);
+  return sendSuccess(res, result);
+}
+
+export async function generateGiftNoteHandler(req, res) {
+  const { productTitle, relationship, occasion, personality, recipientName } = req.body || {};
+  if (!productTitle || typeof productTitle !== 'string' || !productTitle.trim()) {
+    throw new AppError(400, 'BAD_REQUEST', 'productTitle is required.');
+  }
+  const result = await generateGiftNote({
+    productTitle: productTitle.trim(),
+    relationship,
+    occasion,
+    personality,
+    recipientName,
+  });
   return sendSuccess(res, result);
 }
