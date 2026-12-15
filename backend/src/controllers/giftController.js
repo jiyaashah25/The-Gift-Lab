@@ -1,5 +1,5 @@
 import { getDb, isFirebaseInitialized } from '../config/firebaseAdmin.js';
-import { interpretGiftPreferences } from '../services/gemini/geminiService.js';
+import { interpretGiftPreferences, rerankCandidatesWithGemini } from '../services/gemini/geminiService.js';
 import { CURATED_CATALOGUE } from '../services/products/curatedCatalogueData.js';
 import { discoverProducts } from '../services/products/productDiscoveryService.js';
 import {
@@ -175,12 +175,19 @@ export async function recommendGifts(req, res) {
   // 3. Score, strictly filter by selected interests, and group up to 6 per selected interest.
   //    Only when strict matching returns nothing at all, fall back to clearly labelled verified alternatives
   //    that passed every other gate (age, relationship, occasion, budget, availability, merchant).
-  const { recommendations, groupedRecommendations } = rankRecommendationsWithFallback(
-    products,
-    preferences,
-    intelligence,
-    6
-  );
+  const { recommendations: baseRecommendations, groupedRecommendations: baseGrouped } =
+    rankRecommendationsWithFallback(products, preferences, intelligence, 6);
+
+  const recommendations = await rerankCandidatesWithGemini(baseRecommendations, preferences);
+  const rankOrder = new Map(recommendations.map((item, idx) => [item.id, idx]));
+  const groupedRecommendations = baseGrouped.map((group) => ({
+    ...group,
+    items: Array.isArray(group.items)
+      ? [...group.items].sort(
+        (a, b) => (rankOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rankOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+      )
+      : [],
+  }));
 
   // 4. Persist search history and full generated recommendations in Firestore for authenticated user
   let searchId = null;
