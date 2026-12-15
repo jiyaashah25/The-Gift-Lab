@@ -468,6 +468,7 @@ type ViewMode = 'grouped' | 'all';
                           (bundleToggled)="onToggleBundle($event)"
                           (compareToggled)="onToggleCompare($event)"
                           (noteRequested)="onWriteNote($event)"
+                          (hideRequested)="onHideProduct($event)"
                         />
                       }
                     </div>
@@ -510,6 +511,7 @@ type ViewMode = 'grouped' | 'all';
                   (bundleToggled)="onToggleBundle($event)"
                   (compareToggled)="onToggleCompare($event)"
                   (noteRequested)="onWriteNote($event)"
+                  (hideRequested)="onHideProduct($event)"
                 />
               }
             </div>
@@ -724,6 +726,7 @@ export class RecommendationsComponent implements OnInit {
   readonly sortBy = signal<SortOption>('match_desc');
   readonly surpriseProductId = signal<string | null>(null);
   readonly budgetCapOverride = signal<number | null>(null);
+  readonly hiddenIds = signal<Set<string>>(new Set());
   readonly activeBudgetCap = computed(() => this.budgetCapOverride() ?? this.result()?.preferences?.maxBudget ?? null);
   readonly sliderMaxBudget = computed(() => Math.max(this.result()?.preferences?.maxBudget ?? 5000, 15000));
 
@@ -856,6 +859,16 @@ export class RecommendationsComponent implements OnInit {
     this.categoryFilter.set('ALL');
     this.sortBy.set('match_desc');
     this.budgetCapOverride.set(null);
+    this.hiddenIds.set(new Set());
+  }
+
+  onHideProduct(product: RecommendedProduct): void {
+    this.hiddenIds.update((set) => {
+      const next = new Set(set);
+      next.add(product.id);
+      return next;
+    });
+    this.toast.info(`Hidden "${product.title}"`);
   }
 
   async onSaveProduct(product: RecommendedProduct): Promise<void> {
@@ -1124,8 +1137,10 @@ export class RecommendationsComponent implements OnInit {
     const category = this.categoryFilter();
     const sort = this.sortBy();
     const budgetCap = this.budgetCapOverride();
+    const hidden = this.hiddenIds();
 
     const filtered = source.filter((item) => {
+      if (hidden.has(item.id)) return false;
       if (merchant !== 'ALL' && item.merchant !== merchant) return false;
       if (category !== 'ALL' && item.category !== category) return false;
       if (budgetCap !== null && typeof item.price === 'number' && item.price > budgetCap) return false;

@@ -276,6 +276,14 @@ export interface ProductFeedbackEvent {
           </button>
           <button
             type="button"
+            (click)="onHide()"
+            title="Hide this gift"
+            class="min-h-[44px] rounded-[2px] border border-[#E9DCCE] px-3 py-2.5 text-xs font-medium text-[#795747] transition hover:border-[#35251F] hover:text-[#35251F]"
+          >
+            ✕ Hide
+          </button>
+          <button
+            type="button"
             (click)="onToggleBundle()"
             class="min-h-[44px] rounded-[2px] border px-3 py-2.5 text-xs font-medium transition active:scale-[0.98]"
             [class]="
@@ -335,6 +343,11 @@ export class ProductCardComponent {
   readonly inCompare = input<boolean>(false);
   readonly compareToggled = output<RecommendedProduct>();
   readonly noteRequested = output<RecommendedProduct>();
+  readonly hideRequested = output<RecommendedProduct>();
+
+  onHide(): void {
+    this.hideRequested.emit(this.product());
+  }
   readonly copied = signal(false);
 
   onToggleCompare(): void {
