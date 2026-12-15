@@ -8,13 +8,13 @@ import { PROFILES } from './eval/evalRunner.js';
 const profile = (id) => PROFILES.find((p) => p.id.startsWith(id)).prefs;
 
 test('an empty interest lists nearby categories that do have products', () => {
-    const prefs = profile('P05'); // Coffee and Tea, anniversary, 500-2500: no strict matches
+    const prefs = profile('P08'); // Books and Literature, kids, 200-900: no strict matches
     const { groupedRecommendations } = rankRecommendationsWithFallback(CURATED_CATALOGUE, prefs, { keywords: [] }, 6);
-    const coffee = groupedRecommendations.find((g) => g.interest === 'Coffee and Tea');
-    assert.equal(coffee.items.length, 0);
-    assert.ok(coffee.suggestedInterests.length > 0, 'expected at least one suggestion');
-    for (const s of coffee.suggestedInterests) {
-        assert.notEqual(s.toLowerCase(), 'coffee and tea');
+    const books = groupedRecommendations.find((g) => g.interest === 'Books and Literature');
+    assert.equal(books.items.length, 0);
+    assert.ok(books.suggestedInterests.length > 0, 'expected at least one suggestion');
+    for (const s of books.suggestedInterests) {
+        assert.notEqual(s.toLowerCase(), 'books and literature');
     }
 });
 

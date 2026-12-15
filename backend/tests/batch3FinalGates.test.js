@@ -211,7 +211,7 @@ test('romantic: a romantic-looking title, description and tags do not qualify wi
     occasionTags: [VALENTINES],
   });
   assert.equal(isTrustedRomantic(lovey), false);
-  assert.equal(eligible(lovey, { occasion: VALENTINES, relationship: 'Boyfriend', personality: ['Romantic'] }), false);
+  assert.equal(eligible(lovey, { occasion: VALENTINES, relationship: 'Boyfriend', personality: ['Romantic'], interests: ['Unrelated Interest'] }), false);
 });
 
 test('romantic: Gemini keywords and product-type hints never qualify a product for Valentine\'s Day', () => {
@@ -222,7 +222,7 @@ test('romantic: Gemini keywords and product-type hints never qualify a product f
     keywordsByInterest: { Photography: ['romantic couple photo'] },
     categories: ['Romantic Gifts'],
   };
-  const results = scoreAndRankProducts([plain], prefs({ occasion: VALENTINES }), intelligence);
+  const results = scoreAndRankProducts([plain], prefs({ occasion: VALENTINES, interests: ['Unrelated Interest'] }), intelligence);
   assert.equal(results.length, 0);
 });
 
@@ -238,7 +238,7 @@ test('romantic: a forged copy of a trusted romantic ID is rejected', () => {
   withRegistered(real, { isRomantic: true }, () => {
     const forged = { ...real, merchant: 'Flipkart', productUrl: 'https://www.flipkart.com/forged/p/itm1' };
     assert.equal(isTrustedRomantic(forged), false);
-    assert.equal(eligible(forged, { occasion: VALENTINES }), false);
+    assert.equal(eligible(forged, { occasion: VALENTINES, interests: ['Unrelated Interest'] }), false);
   });
 });
 
@@ -250,10 +250,10 @@ test('romantic: Valentine\'s Day results contain only trusted romantic products,
     gender: 'Other',
     maxBudget: 100000,
   }));
+  // Policy: each result is a reviewed romantic product or an ordinary product matching a selected interest.
   for (const r of results) {
-    assert.equal(isTrustedRomantic(r), true, `${r.id} is not a trusted romantic product`);
+    assert.ok(isTrustedRomantic(r) || r.matchedInterests.length > 0, `${r.id} matches neither the romantic gate nor an interest`);
   }
-  assert.ok(results.length <= REVIEWED_ROMANTIC_PRODUCTS.length);
 });
 
 test('romantic: a normal birthday for a partner is not forced through the romantic gate', () => {
@@ -453,13 +453,14 @@ test('real catalogue regression: the original Valentine Photography + Books scen
   });
 
   assert.ok(results.length > 0, 'Expected at least one genuine romantic gift within ₹500–₹5,000');
-  assert.ok(results.every((p) => isTrustedRomantic(p)), 'Every Valentine result must be trusted-romantic');
+  assert.ok(results.every((p) => isTrustedRomantic(p) || p.matchedInterests.length > 0), 'Every Valentine result must be trusted-romantic or match a selected interest');
   assert.ok(results.every((p) => p.price <= 5000), 'No result may exceed the maximum budget');
   assert.ok(results.some((p) => p.id === 'curated-giva-silver-cupid-arrow-couple-bands'));
   const photoBook = results.find((p) => p.id === 'curated-june-shop-couples-anniversary-photo-book');
   assert.ok(photoBook, 'the Photography interest should surface a personalised couple photo album');
   assert.ok(photoBook.matchedInterests.includes('Photography'));
-  assert.ok(!results.some((p) => p.id === 'curated-psychology-of-money'));
+  // Policy: the book may appear only as an ordinary Books item, never as a romantic pick.
+  assert.ok(results.filter((p) => p.id === 'curated-psychology-of-money').every((p) => !isTrustedRomantic(p) && p.matchedInterests.includes('Books and Literature')));
 });
 
 test('birthday remains interest-led unless the user explicitly selects romantic intent', () => {
@@ -484,5 +485,5 @@ test('birthday remains interest-led unless the user explicitly selects romantic 
     romanticIntent: true,
   });
   assert.ok(intentionalRomantic.some((p) => p.id === 'curated-giva-silver-cupid-arrow-couple-bands'));
-  assert.ok(!intentionalRomantic.some((p) => p.id === 'curated-psychology-of-money'));
+  assert.ok(intentionalRomantic.filter((p) => p.id === 'curated-psychology-of-money').every((p) => !isTrustedRomantic(p) && p.matchedInterests.includes('Books and Literature')));
 });

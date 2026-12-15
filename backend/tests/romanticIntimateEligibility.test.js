@@ -54,7 +54,7 @@ test('the real catalogue returns a trusted romantic product for the original Val
   assert.ok(romanticRing);
   const results = scoreAndRankProducts(CURATED_CATALOGUE, basePreferences);
   assert.ok(results.length > 0);
-  assert.ok(results.every(isTrustedRomantic));
+  assert.ok(results.every((product) => isTrustedRomantic(product) || product.matchedInterests.length > 0));
   assert.ok(results.every((product) => product.price <= 5000));
   assert.ok(results.some((product) => product.id === romanticRing.id));
   assert.equal(isTrustedIntimate(romanticRing), false);
@@ -90,5 +90,5 @@ test('ordinary partner birthdays remain interest-led unless romantic intent is e
     romanticIntent: true,
   });
   assert.ok(explicitlyRomanticBirthday.some((product) => product.id === romanticRing.id));
-  assert.ok(!explicitlyRomanticBirthday.some((product) => product.id === book.id));
+  assert.ok(explicitlyRomanticBirthday.filter((product) => product.id === book.id).every((product) => !isTrustedRomantic(product) && product.matchedInterests.includes('Books and Literature')));
 });

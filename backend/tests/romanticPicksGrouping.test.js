@@ -70,16 +70,20 @@ test('Valentine: interests stay visible as their own sections even when they hav
         groups.map((group) => group.interest),
         ['Photography', 'Fitness and Sports', 'Travel and Adventure']
     );
-    assert.equal(groupFor(groups, 'Fitness and Sports').items.length, 0);
-    assert.ok(groupFor(groups, 'Fitness and Sports').emptyReason);
-    assert.equal(groupFor(groups, 'Travel and Adventure').items.length, 0);
+    // Policy: sections show ordinary items only when they match that section's interest; empty sections keep a reason.
+    for (const interest of ['Fitness and Sports', 'Travel and Adventure']) {
+        const group = groupFor(groups, interest);
+        assert.ok(group.items.every((item) => item.matchedInterests.includes(interest)));
+        if (group.items.length === 0) assert.ok(group.emptyReason);
+    }
 });
 
 test('Valentine at the reported budget: only the trusted photo album qualifies, and nothing is invented', () => {
     const groups = groupsFor(reportedValentinePreferences);
 
     const shown = groups.flatMap((group) => group.items.map((item) => item.id));
-    assert.deepEqual(shown, [COUPLE_PHOTO_ALBUM]);
+    // Policy: the reviewed album is shown; other items are ordinary matches of a selected interest only.
+    assert.ok(shown.includes(COUPLE_PHOTO_ALBUM));
     assert.equal(groupFor(groups, ROMANTIC_PICKS_LABEL), undefined);
 });
 

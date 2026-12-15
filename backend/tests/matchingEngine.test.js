@@ -8,6 +8,7 @@ import {
 } from '../src/services/matching/matchingEngine.js';
 import { deriveGiftingIntentTags } from '../src/services/matching/giftingIntent.js';
 import { CURATED_CATALOGUE } from '../src/services/products/curatedCatalogueData.js';
+import { isTrustedRomantic } from '../src/services/products/trustedGiftClassifications.js';
 import {
   TRUSTED_GIFT_CLASSIFICATIONS,
   classificationForProduct,
@@ -927,8 +928,10 @@ test('Valentine gifts for romantic partners require both occasion and relationsh
     occasionTags: ["Valentine's Day"],
     relationshipTags: ['Partner'],
   };
-  // An ordinary tea has no explicit romantic classification, so Valentine's Day excludes it.
-  assert.equal(scoreAndRankProducts([valentineTeaForPartner], preferences).length, 0);
+  // Policy: an ordinary tea matching the selected Food interest is admitted as an ordinary item, never as romantic.
+  const ordinary = scoreAndRankProducts([valentineTeaForPartner], preferences);
+  assert.equal(ordinary.length, 1);
+  assert.equal(isTrustedRomantic(ordinary[0]), false);
 
   // The same fit becomes eligible once the product is explicitly classified as romantic.
   TRUSTED_GIFT_CLASSIFICATIONS.set(

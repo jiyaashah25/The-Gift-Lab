@@ -93,19 +93,19 @@ test('the reviewed personalised couple photo album is trusted only for its exact
 test('a product reusing the ring ID from a different merchant does not inherit the classification', () => {
   const impostor = liveGivaRing({ merchant: 'Amazon', productUrl: 'https://www.amazon.in/dp/B000GAYQJ0' });
   assert.equal(isTrustedRomantic(impostor), false);
-  assert.equal(eligible(impostor, { relationship: 'Partner' }), false);
+  assert.equal(eligible(impostor, { relationship: 'Partner', interests: ['Unrelated Interest'] }), false);
 });
 
 test('a product reusing the ring ID with the same merchant but a different product URL does not inherit it', () => {
   const impostor = liveGivaRing({ productUrl: 'https://www.giva.co/products/some-other-ring' });
   assert.equal(isTrustedRomantic(impostor), false);
-  assert.equal(eligible(impostor, { relationship: 'Partner' }), false);
+  assert.equal(eligible(impostor, { relationship: 'Partner', interests: ['Unrelated Interest'] }), false);
 });
 
 test('a product reusing the ring ID from an unreviewed source does not inherit the classification', () => {
   const unreviewed = liveGivaRing({ source: 'gemini-generated' });
   assert.equal(isTrustedRomantic(unreviewed), false);
-  assert.equal(eligible(unreviewed, { relationship: 'Partner' }), false);
+  assert.equal(eligible(unreviewed, { relationship: 'Partner', interests: ['Unrelated Interest'] }), false);
 });
 
 test('a product reusing the Silver Cupid Arrow ID from another merchant is not romantic', () => {
@@ -115,7 +115,11 @@ test('a product reusing the Silver Cupid Arrow ID from another merchant is not r
     productUrl: 'https://www.flipkart.com/silver-cupid-arrow-couple-bands/p/itm000',
   };
   assert.equal(isTrustedRomantic(impostor), false);
-  assert.equal(eligible(impostor, { relationship: 'Boyfriend', interests: ['Jewellery'] }), false);
+  // Policy: an ordinary product may appear in romantic mode only through a selected interest match,
+  // never through the romantic gate. So it must be admitted as a Jewellery item, not as a romantic pick.
+  const admitted = scoreAndRankProducts([impostor], { ...basePrefs, relationship: 'Boyfriend', occasion: "Valentine's Day", interests: ['Jewellery'] });
+  assert.ok(admitted.every((r) => r.matchedInterests.includes('Jewellery')));
+  assert.ok(admitted.every((r) => !isTrustedRomantic(r)));
 });
 
 test('a live product with a different ID but the same merchant and URL is not classified by URL alone', () => {
@@ -147,7 +151,7 @@ test('Gemini intelligence naming romantic or couple terms never classifies a pro
     keywordsByInterest: { Jewellery: ['romantic couple ring'] },
     categories: ['Romantic Gifts'],
   };
-  const results = scoreAndRankProducts([plain], { ...basePrefs }, intelligence);
+  const results = scoreAndRankProducts([plain], { ...basePrefs, interests: ['Unrelated Interest'] }, intelligence);
   assert.equal(isTrustedRomantic(plain), false);
   assert.equal(results.length, 0, 'an unclassified product must not pass the Valentine\'s gate on AI terms');
 });
@@ -160,7 +164,7 @@ test('derived romantic intent tags never classify a product', () => {
     personalityTags: ['Romantic'],
   });
   assert.equal(isTrustedRomantic(derived), false);
-  assert.equal(eligible(derived, { relationship: 'Partner' }), false);
+  assert.equal(eligible(derived, { relationship: 'Partner', interests: ['Unrelated Interest'] }), false);
 });
 
 // ---------- helper and identity construction ----------
