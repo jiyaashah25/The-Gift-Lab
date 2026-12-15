@@ -59,6 +59,13 @@ export interface ProductFeedbackEvent {
         (mouseenter)="onMouseEnter()"
         (mouseleave)="onMouseLeave()"
       >
+        @if (isTopPick()) {
+          <span
+            class="absolute top-2.5 left-2.5 z-10 rounded-[2px] bg-[#35251F] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] uppercase text-[#F8F3EC] shadow-xs"
+          >
+            Top Pick
+          </span>
+        }
         <div
           #carouselTrack
           (scroll)="onCarouselScroll()"
@@ -300,6 +307,7 @@ export class ProductCardComponent {
     )
   );
   readonly minBudget = input<number | null>(null);
+  readonly isTopPick = input<boolean>(false);
   readonly saved = input(false);
   readonly saving = input(false);
   readonly hoverIntervalMs = input(1500);

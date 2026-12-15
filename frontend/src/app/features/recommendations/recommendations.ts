@@ -416,10 +416,11 @@ type ViewMode = 'grouped' | 'all';
                     }
                   } @else {
                     <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
-                      @for (product of group.items; track product.id) {
+                      @for (product of group.items; track product.id; let i = $index) {
                         <app-product-card
                           [product]="product"
                           [minBudget]="result()!.preferences.minBudget"
+                          [isTopPick]="i === 0"
                           [saved]="savedIds().has(product.id)"
                           [saving]="savingId() === product.id"
                           (saveRequested)="onSaveProduct($event)"
@@ -448,10 +449,11 @@ type ViewMode = 'grouped' | 'all';
             </div>
           } @else {
             <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
-              @for (product of filteredProducts(); track product.id) {
+              @for (product of filteredProducts(); track product.id; let i = $index) {
                 <app-product-card
                   [product]="product"
                   [minBudget]="result()!.preferences.minBudget"
+                  [isTopPick]="i === 0"
                   [saved]="savedIds().has(product.id)"
                   [saving]="savingId() === product.id"
                   (saveRequested)="onSaveProduct($event)"
