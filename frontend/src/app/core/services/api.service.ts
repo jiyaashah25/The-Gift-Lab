@@ -202,6 +202,13 @@ export class ApiService {
     );
   }
 
+  getSharedRecommendation(id: string): Observable<RecommendationResult> {
+    return this.request(
+      this.http.get<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/shared/${encodeURIComponent(id)}`),
+      { idempotent: true }
+    );
+  }
+
   getSearchHistoryById(id: string): Observable<RecommendationResult> {
     return this.request(
       this.http.get<ApiSuccessResponse<RecommendationResult>>(

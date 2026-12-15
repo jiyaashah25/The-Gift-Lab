@@ -870,7 +870,10 @@ export class RecommendationsComponent implements OnInit {
       const priceText = this.currencyService.formatProductPrice(p.price, p.currency || 'INR').displayText;
       return `${idx + 1}. ${p.title} — ${priceText} (${p.merchant})\n${p.productUrl}`;
     });
-    const text = `${header}\n\n${lines.join('\n\n')}`;
+    const shareUrl = res.searchId && typeof window !== 'undefined'
+      ? `\n\nView full list: ${window.location.origin}/recommendations?shared=${res.searchId}`
+      : '';
+    const text = `${header}\n\n${lines.join('\n\n')}${shareUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       this.toast.success('Gift list copied to clipboard!');

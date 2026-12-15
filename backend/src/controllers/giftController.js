@@ -290,6 +290,16 @@ export async function getSearchHistoryById(req, res) {
   return sendSuccess(res, result);
 }
 
+export async function getSharedRecommendationById(req, res) {
+  const db = getDb();
+  const snap = await db.collection('giftSearches').doc(req.params.id).get();
+  if (!snap.exists) {
+    throw new AppError(404, 'NOT_FOUND', 'Shared gift list not found.');
+  }
+  const result = buildSavedRecommendationResult(snap.id, snap.data());
+  return sendSuccess(res, result);
+}
+
 export async function generateGiftNoteHandler(req, res) {
   const { productTitle, relationship, occasion, personality, recipientName } = req.body || {};
   if (!productTitle || typeof productTitle !== 'string' || !productTitle.trim()) {
