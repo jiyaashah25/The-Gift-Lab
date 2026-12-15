@@ -1042,18 +1042,32 @@ export function groupRecommendationsByInterest(scoredProducts, preferences, maxP
 
   const groupedMap = new Map();
 
+  const minB = Number(preferences.minBudget ?? 0);
+  const maxB = Math.max(minB + 1, Number(preferences.maxBudget ?? 10000));
+  const span = maxB - minB;
+  const getPriceTier = (price) => {
+    if (typeof price !== 'number') return 'mid';
+    if (price <= minB + span * 0.35) return 'budget';
+    if (price <= minB + span * 0.7) return 'mid';
+    return 'premium';
+  };
+
   for (const { interest, candidates } of sortedOrder) {
     const picked = [];
     const merchantCounts = new Map();
+    const tierCounts = new Map();
 
-    // First pass: prefer diverse merchants (max 2 per merchant)
+    // First pass: prefer diverse merchants (max 2 per merchant) and price-tier spread (max 3 per tier)
     for (const item of candidates) {
       if (usedIds.has(item.id)) continue;
       const mKey = String(item.merchant || '').trim().toLowerCase();
+      const tier = getPriceTier(item.price);
       if (mKey && (merchantCounts.get(mKey) || 0) >= 2) continue;
+      if ((tierCounts.get(tier) || 0) >= 3) continue;
       picked.push({ ...item, primaryInterest: interest });
       usedIds.add(item.id);
       if (mKey) merchantCounts.set(mKey, (merchantCounts.get(mKey) || 0) + 1);
+      tierCounts.set(tier, (tierCounts.get(tier) || 0) + 1);
       if (picked.length >= maxPerInterest) break;
     }
 
