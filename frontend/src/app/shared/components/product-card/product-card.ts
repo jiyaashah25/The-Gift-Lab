@@ -10,8 +10,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { RecommendedProduct } from '../../../core/models/gift.models';
+import { CurrencyService } from '../../../core/services/currency.service';
 
 const PLACEHOLDER_IMAGE = '/assets/gifts/placeholder.svg';
 
@@ -27,7 +27,7 @@ export interface ProductFeedbackEvent {
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [CurrencyPipe],
+  imports: [],
   styles: [
     `
       .card-title {
@@ -150,13 +150,13 @@ export interface ProductFeedbackEvent {
         </h3>
 
         <div class="mt-2.5 flex flex-wrap items-center gap-2">
-          @if (product().price !== null) {
+          @if (priceDisplay().displayText) {
             <span class="font-['Fraunces'] text-xl font-medium text-[#35251F]">
-              {{ product().price | currency: product().currency : 'symbol' : '1.0-0' }}
+              {{ priceDisplay().displayText }}
             </span>
-            @if (product().compareAtPrice && product().discountPercent) {
-              <span class="text-sm text-[#B99B83] line-through">
-                {{ product().compareAtPrice | currency: product().currency : 'symbol' : '1.0-0' }}
+            @if (compareAtDisplay().displayText && product().discountPercent) {
+              <span class="text-sm text-[#795747] line-through">
+                {{ compareAtDisplay().displayText }}
               </span>
               <span class="border border-[#B99B83]/50 bg-[#E9DCCE]/70 px-2 py-0.5 text-xs font-medium text-[#35251F] uppercase">
                 {{ product().discountPercent }}% off
@@ -182,6 +182,15 @@ export interface ProductFeedbackEvent {
             </span>
           }
         </div>
+        @if (priceDisplay().isConverted && priceDisplay().originalText) {
+          <p class="mt-1 text-xs text-[#795747]">
+            Approximate converted price · Original: {{ priceDisplay().originalText }}
+          </p>
+        } @else if (priceDisplay().rateUnavailable) {
+          <p class="mt-1 text-xs text-[#795747]">
+            Original merchant price (conversion unavailable)
+          </p>
+        }
 
         <p class="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#795747]">
           {{ product().description }}
@@ -273,8 +282,23 @@ export interface ProductFeedbackEvent {
 })
 export class ProductCardComponent {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly currencyService = inject(CurrencyService);
 
   readonly product = input.required<RecommendedProduct>();
+
+  readonly priceDisplay = computed(() =>
+    this.currencyService.formatProductPrice(
+      this.product().price,
+      this.product().currency || 'INR'
+    )
+  );
+
+  readonly compareAtDisplay = computed(() =>
+    this.currencyService.formatProductPrice(
+      this.product().compareAtPrice ?? null,
+      this.product().currency || 'INR'
+    )
+  );
   readonly minBudget = input<number | null>(null);
   readonly saved = input(false);
   readonly saving = input(false);

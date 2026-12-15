@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { InterestRecommendationGroup, RecommendedProduct } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProductCardComponent } from '../../shared/components/product-card/product-card';
@@ -190,7 +191,7 @@ type ViewMode = 'grouped' | 'all';
                   · <strong class="font-medium text-[#35251F]">Traits:</strong>
                   {{ result()!.preferences.personality.join(', ') }} ·
                   <strong class="font-medium text-[#35251F]">Budget:</strong>
-                  ₹{{ result()!.preferences.minBudget }}–₹{{ result()!.preferences.maxBudget }}
+                  {{ currencyService.formatProductPrice(result()!.preferences.minBudget, 'INR').displayText }}–{{ currencyService.formatProductPrice(result()!.preferences.maxBudget, 'INR').displayText }}
                 </p>
               </div>
 
@@ -461,6 +462,7 @@ type ViewMode = 'grouped' | 'all';
 export class RecommendationsComponent implements OnInit {
   private readonly giftState = inject(GiftStateService);
   private readonly api = inject(ApiService);
+  readonly currencyService = inject(CurrencyService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -645,11 +647,17 @@ export class RecommendationsComponent implements OnInit {
 
     if (sort === 'price_asc') {
       return [...filtered].sort(
-        (a, b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER)
+        (a, b) =>
+          (this.currencyService.convert(a.price, a.currency || 'INR').amount ?? Number.MAX_SAFE_INTEGER) -
+          (this.currencyService.convert(b.price, b.currency || 'INR').amount ?? Number.MAX_SAFE_INTEGER)
       );
     }
     if (sort === 'price_desc') {
-      return [...filtered].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+      return [...filtered].sort(
+        (a, b) =>
+          (this.currencyService.convert(b.price, b.currency || 'INR').amount ?? -1) -
+          (this.currencyService.convert(a.price, a.currency || 'INR').amount ?? -1)
+      );
     }
     return [...filtered].sort((a, b) => b.matchScore - a.matchScore);
   }

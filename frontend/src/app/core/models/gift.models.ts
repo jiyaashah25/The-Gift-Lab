@@ -76,12 +76,30 @@ export interface ApiErrorResponse {
   };
 }
 
+export interface CurrencyOption {
+  code: string;
+  name: string;
+  symbol: string;
+  flag: string;
+  decimals: number;
+}
+
+export interface ExchangeRatesPayload {
+  base: string;
+  date: string | null;
+  fetchedAt: string | null;
+  stale: boolean;
+  ratesAvailable: boolean;
+  rates: Record<string, number>;
+  currencies: CurrencyOption[];
+}
+
 export interface UserProfile {
   uid: string;
   name: string;
   email: string;
   bio: string;
-  preferredCurrency: 'INR' | 'USD';
+  preferredCurrency: string;
   notificationEmail?: string;
   // Set by the server when the user confirms (or withdraws) 18+ consent. Never sent by the client as proof.
   adultConsent?: { confirmed: boolean; confirmedAt?: string; withdrawnAt?: string };

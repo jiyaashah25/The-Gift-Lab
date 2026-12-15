@@ -642,4 +642,51 @@ describe('GiftQuizComponent', () => {
     await component.onSubmit();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
+
+  it('dynamically updates budget heading, preset buttons, and min/max inputs across INR, USD, GBP, EUR, AED, and AUD', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    const currencyService = component.currencyService;
+
+    currencyService.rates.set({
+      INR: 1,
+      USD: 0.012,
+      GBP: 0.0095,
+      EUR: 0.011,
+      AED: 0.044,
+      AUD: 0.018,
+    });
+    component.currentStep.set(4);
+    fixture.detectChanges();
+
+    const heading = () => (fixture.nativeElement as HTMLElement).querySelector('h2.quiz-heading')?.textContent?.trim();
+    expect(heading()).toBe('Set your preferred budget (INR)');
+    expect(component.budgetPresets()[0].label).toContain('Under');
+    expect(component.form.controls.minBudget.value).toBe(500);
+    expect(component.form.controls.maxBudget.value).toBe(8000);
+
+    // Switching INR -> USD -> INR restores exact INR defaults without double conversion
+    currencyService.setCurrency('USD');
+    fixture.detectChanges();
+    expect(heading()).toBe('Set your preferred budget (USD)');
+    expect(component.form.controls.minBudget.value).toBe(6);
+    expect(component.form.controls.maxBudget.value).toBe(96);
+
+    currencyService.setCurrency('INR');
+    fixture.detectChanges();
+    expect(heading()).toBe('Set your preferred budget (INR)');
+    expect(component.form.controls.minBudget.value).toBe(500);
+    expect(component.form.controls.maxBudget.value).toBe(8000);
+
+    for (const code of ['USD', 'GBP', 'EUR', 'AED', 'AUD'] as const) {
+      currencyService.setCurrency(code);
+      fixture.detectChanges();
+      expect(heading()).toBe(`Set your preferred budget (${code})`);
+      const presets = component.budgetPresets();
+      expect(presets.length).toBe(4);
+      expect(presets[0].max).toBeLessThan(1000);
+      expect(component.form.controls.minBudget.value).toBeLessThan(500);
+      expect(component.form.controls.maxBudget.value).toBeLessThan(8000);
+    }
+  });
 });

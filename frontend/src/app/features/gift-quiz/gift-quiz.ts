@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, firstValueFrom, of, switchMap, tap } from 'rxjs';
 import { AgeGroup, GiftPreferences, RecipientGender } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { GiftStateService } from '../../core/services/gift-state.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -682,14 +683,14 @@ interface SavedQuizProgress {
                   @if (currentStep() === 4) {
                     <div>
                       <h2 class="quiz-heading font-['Fraunces'] text-2xl font-normal text-[#35251F] sm:text-3xl">
-                        Set your preferred budget (INR)
+                        Set your preferred budget ({{ currencyService.selectedCurrency() }})
                       </h2>
                       <p class="mt-1.5 text-sm leading-relaxed text-[#795747]">
                         Your maximum budget is strictly enforced. We may also suggest more affordable alternatives.
                       </p>
 
                       <div class="mt-5 flex flex-wrap gap-2">
-                        @for (preset of budgetPresets; track preset.label) {
+                        @for (preset of budgetPresets(); track preset.label) {
                           <button
                             type="button"
                             (click)="applyBudgetPreset(preset.min, preset.max)"
@@ -711,7 +712,7 @@ interface SavedQuizProgress {
                             for="minBudget"
                             class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
                           >
-                            Minimum Budget (₹) *
+                            Minimum Budget ({{ currencyService.selectedCurrency() }}) *
                           </label>
                           <input
                             id="minBudget"
@@ -726,12 +727,12 @@ interface SavedQuizProgress {
                             for="maxBudget"
                             class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase"
                           >
-                            Maximum Budget (₹) *
+                            Maximum Budget ({{ currencyService.selectedCurrency() }}) *
                           </label>
                           <input
                             id="maxBudget"
                             type="number"
-                            min="100"
+                            min="1"
                             formControlName="maxBudget"
                             class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none transition focus:border-[#35251F] focus:bg-[#FFFFFF]"
                           />
@@ -894,6 +895,7 @@ export class GiftQuizComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   readonly api = inject(ApiService);
+  readonly currencyService = inject(CurrencyService);
   private readonly giftState = inject(GiftStateService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -1110,12 +1112,28 @@ export class GiftQuizComponent implements OnInit {
     'Other',
   ];
 
-  readonly budgetPresets = [
-    { label: 'Under ₹1,000', min: 200, max: 1000 },
-    { label: '₹1,000 – ₹3,000', min: 1000, max: 3000 },
-    { label: '₹3,000 – ₹8,000', min: 3000, max: 8000 },
-    { label: '₹8,000 – ₹15,000', min: 8000, max: 15000 },
+  private readonly baseBudgetPresetsInr = [
+    { type: 'under' as const, minInr: 200, maxInr: 1000 },
+    { type: 'range' as const, minInr: 1000, maxInr: 3000 },
+    { type: 'range' as const, minInr: 3000, maxInr: 8000 },
+    { type: 'range' as const, minInr: 8000, maxInr: 15000 },
   ];
+
+  readonly budgetPresets = computed(() => {
+    const currency = this.currencyService.selectedCurrency();
+    this.currencyService.rates();
+    return this.baseBudgetPresetsInr.map((preset) => {
+      const convertedMin = this.currencyService.convert(preset.minInr, 'INR', currency).amount;
+      const convertedMax = this.currencyService.convert(preset.maxInr, 'INR', currency).amount;
+      const min = Math.max(0, Math.round(convertedMin ?? preset.minInr));
+      const max = Math.max(min + 1, Math.round(convertedMax ?? preset.maxInr));
+      const label =
+        preset.type === 'under'
+          ? `Under ${this.currencyService.format(max, currency)}`
+          : `${this.currencyService.format(min, currency)} – ${this.currencyService.format(max, currency)}`;
+      return { label, min, max };
+    });
+  });
 
   readonly form = this.fb.group({
     recipientName: [''],
@@ -1129,7 +1147,7 @@ export class GiftQuizComponent implements OnInit {
     occasion: ['Birthday', Validators.required],
     romanticIntent: [false],
     minBudget: [500, [Validators.required, Validators.min(0)]],
-    maxBudget: [8000, [Validators.required, Validators.min(100)]],
+    maxBudget: [8000, [Validators.required, Validators.min(1)]],
     notes: [''],
     allowBroaderSuggestions: [false],
   });
@@ -1142,8 +1160,26 @@ export class GiftQuizComponent implements OnInit {
   readonly selectedSubInterests = computed(() => this.formValues().subInterests || []);
   readonly selectedPersonality = computed(() => this.formValues().personality || []);
   private persistenceReady = false;
+  private activeBudgetCurrency = 'INR';
 
   constructor() {
+    effect(() => {
+      const targetCurrency = this.currencyService.selectedCurrency();
+      const rates = this.currencyService.rates();
+      if (!rates || targetCurrency === this.activeBudgetCurrency) {
+        return;
+      }
+      const currentMin = Number(this.form.controls.minBudget.value ?? 500);
+      const currentMax = Number(this.form.controls.maxBudget.value ?? 8000);
+      const minInr = this.currencyService.convertToInr(currentMin, this.activeBudgetCurrency);
+      const maxInr = this.currencyService.convertToInr(currentMax, this.activeBudgetCurrency);
+      if (minInr !== null && maxInr !== null) {
+        const nextMin = Math.max(0, Math.round(this.currencyService.convert(minInr, 'INR', targetCurrency).amount ?? currentMin));
+        const nextMax = Math.max(nextMin + 1, Math.round(this.currencyService.convert(maxInr, 'INR', targetCurrency).amount ?? currentMax));
+        this.activeBudgetCurrency = targetCurrency;
+        this.form.patchValue({ minBudget: nextMin, maxBudget: nextMax }, { emitEvent: false });
+      }
+    });
     this.form.controls.age.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((rawAge) => {
@@ -1304,7 +1340,8 @@ export class GiftQuizComponent implements OnInit {
   readonly briefBudget = computed(() => {
     const minVal = Number(this.formValues().minBudget ?? 0);
     const maxVal = Number(this.formValues().maxBudget ?? 0);
-    return `₹${minVal.toLocaleString('en-IN')}–₹${maxVal.toLocaleString('en-IN')}`;
+    const cur = this.currencyService.selectedCurrency();
+    return `${this.currencyService.format(minVal, cur)}–${this.currencyService.format(maxVal, cur)}`;
   });
 
   private formatBriefList(items: string[]): string {
@@ -1587,8 +1624,8 @@ export class GiftQuizComponent implements OnInit {
       this.stepError.set('Please select your relationship with the recipient.');
       return;
     }
-    const minB = Number(raw.minBudget ?? 0);
-    const maxB = Number(raw.maxBudget ?? 0);
+    const minB = this.currencyService.convertToInr(Number(raw.minBudget ?? 0));
+    const maxB = this.currencyService.convertToInr(Number(raw.maxBudget ?? 0));
 
     if (maxB < minB || maxB <= 0) {
       this.stepError.set('Maximum budget must be positive and at least equal to minimum budget.');

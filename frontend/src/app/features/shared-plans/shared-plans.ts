@@ -1,5 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   AbstractControl,
   FormBuilder,
@@ -18,6 +18,7 @@ import {
 } from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog';
 
@@ -28,7 +29,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
 @Component({
   selector: 'app-shared-plans',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, ConfirmDialogComponent],
   styles: [
     `
       :host {
@@ -440,7 +441,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                       </dt>
                       <dd class="mt-0.5 truncate font-medium">
                         @if (plan.budgetLimit > 0) {
-                          {{ plan.budgetLimit | currency: 'INR' : 'symbol' : '1.0-0' }}
+                          {{ currencyService.formatProductPrice(plan.budgetLimit, 'INR').displayText }}
                         } @else {
                           Flexible
                         }
@@ -485,7 +486,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                     @if (plan.budgetLimit > 0) {
                       · Budget:
                       <strong class="font-medium text-[#35251F]">
-                        {{ plan.budgetLimit | currency: 'INR' : 'symbol' : '1.0-0' }}
+                        {{ currencyService.formatProductPrice(plan.budgetLimit, 'INR').displayText }}
                       </strong>
                     }
                   </p>
@@ -671,7 +672,7 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                               </label>
                               @if (idea.estimatedPrice) {
                                 <span class="shrink-0 border border-[#B99B83]/45 bg-[#FFFFFF] px-2 py-0.5 text-xs font-medium text-[#35251F]">
-                                  ₹{{ idea.estimatedPrice }}
+                                  {{ currencyService.formatProductPrice(idea.estimatedPrice, 'INR').displayText }}
                                 </span>
                               }
                             </div>
@@ -728,6 +729,7 @@ export class SharedPlansComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
+  readonly currencyService = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);

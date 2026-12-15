@@ -3,12 +3,14 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { CurrencyService } from '../../core/services/currency.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CurrencySelectorComponent } from '../../shared/components/currency-selector/currency-selector';
 
 @Component({
     selector: 'app-profile',
     standalone: true,
-    imports: [ReactiveFormsModule],
+    imports: [ReactiveFormsModule, CurrencySelectorComponent],
     template: `
     <section class="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
       <p class="text-xs font-medium tracking-[0.22em] text-[#795747] uppercase">Your account</p>
@@ -45,11 +47,16 @@ import { ToastService } from '../../core/services/toast.service';
 
           <div>
             <label for="profile-currency" class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">Preferred currency</label>
-            <select id="profile-currency" formControlName="preferredCurrency"
-              class="mt-2 min-h-[44px] w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none focus:border-[#35251F]">
-              <option value="INR">Indian Rupee (INR)</option>
-              <option value="USD">US Dollar (USD)</option>
-            </select>
+            <div class="mt-2">
+              <app-currency-selector
+                inputId="profile-currency"
+                [value]="form.controls.preferredCurrency.value"
+                (valueChange)="onCurrencySelect($event)"
+              />
+            </div>
+            <p class="mt-1.5 text-xs text-[#795747]">
+              Prices across The Gift Lab convert automatically using live exchange rates. Original merchant checkout prices remain in the store's currency.
+            </p>
           </div>
 
           <div class="flex justify-end">
@@ -67,6 +74,7 @@ export class ProfileComponent implements OnInit {
     private readonly fb = inject(FormBuilder);
     private readonly api = inject(ApiService);
     private readonly toast = inject(ToastService);
+    private readonly currencyService = inject(CurrencyService);
     readonly auth = inject(AuthService);
 
     readonly loading = signal(true);
@@ -76,8 +84,13 @@ export class ProfileComponent implements OnInit {
     readonly form = this.fb.nonNullable.group({
         name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
         bio: ['', Validators.maxLength(300)],
-        preferredCurrency: ['INR' as 'INR' | 'USD'],
+        preferredCurrency: ['INR'],
     });
+
+    onCurrencySelect(code: string): void {
+        this.form.controls.preferredCurrency.setValue(code);
+        void this.currencyService.setCurrency(code, false);
+    }
 
     async ngOnInit(): Promise<void> {
         try {
@@ -110,6 +123,7 @@ export class ProfileComponent implements OnInit {
                 })
             );
             this.toast.success('Profile saved.');
+            await this.currencyService.setCurrency(value.preferredCurrency, false);
         } catch (err) {
             this.toast.error(err instanceof Error ? err.message : 'Could not save your profile.');
         } finally {

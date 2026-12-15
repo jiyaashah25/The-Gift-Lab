@@ -85,7 +85,12 @@ export const recommendRequestSchema = z
 export const userProfileUpdateSchema = z.object({
   name: z.string().min(2).max(80).optional(),
   bio: z.string().max(300).optional(),
-  preferredCurrency: z.enum(['INR', 'USD']).optional(),
+  preferredCurrency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, 'Preferred currency must be a 3-letter ISO code.')
+    .optional(),
   notificationEmail: z.string().email().optional().or(z.literal('')),
   // true: the user confirms they are 18+ (stored with a timestamp). false: withdraws consent.
   adultConsent: z.boolean().optional(),
