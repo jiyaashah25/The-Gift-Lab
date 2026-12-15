@@ -81,7 +81,7 @@ export interface ProductFeedbackEvent {
                 (error)="onImageError(imgUrl)"
                 referrerpolicy="no-referrer"
                 class="h-full w-full object-contain p-3.5 transition duration-500 group-hover:scale-[1.03]"
-                loading="lazy"
+                [attr.loading]="isTopPick() && i === 0 ? 'eager' : 'lazy'"
               />
             </div>
           }
