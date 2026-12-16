@@ -376,6 +376,15 @@ type ViewMode = 'grouped' | 'all';
                   />
                 </div>
               }
+              @if (hiddenIds().size > 0) {
+                <button
+                  type="button"
+                  (click)="restoreHidden()"
+                  class="inline-flex min-h-[40px] shrink-0 items-center rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                >
+                  ↺ Restore hidden ({{ hiddenIds().size }})
+                </button>
+              }
             </div>
           </div>
 
@@ -568,6 +577,15 @@ type ViewMode = 'grouped' | 'all';
                     View on {{ item.merchant }} ↗
                   </a>
                 </div>
+              }
+              @if (hiddenIds().size > 0) {
+                <button
+                  type="button"
+                  (click)="restoreHidden()"
+                  class="inline-flex min-h-[40px] shrink-0 items-center rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                >
+                  ↺ Restore hidden ({{ hiddenIds().size }})
+                </button>
               }
             </div>
           </div>
@@ -877,6 +895,11 @@ export class RecommendationsComponent implements OnInit {
       return next;
     });
     this.toast.info(`Hidden "${product.title}"`);
+  }
+
+  restoreHidden(): void {
+    this.hiddenIds.set(new Set());
+    this.toast.info('Restored hidden gifts.');
   }
 
   async onSaveProduct(product: RecommendedProduct): Promise<void> {
