@@ -21,6 +21,7 @@ function isAdultPlanIdea(idea) {
   return Boolean(urlKey && ADULT_PRODUCT_URL_KEYS.has(urlKey));
 }
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
+import { logger } from '../utils/logger.js';
 
 // How long an invitation may stay in 'sending' before another invite attempt can take over.
 // The email call itself times out after 10 seconds, so a record still 'sending' after this is
@@ -349,7 +350,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
         /^[A-Z0-9_.-]{1,80}$/i.test(err.details.providerCode)
         ? err.details.providerCode
         : undefined;
-    console.error('[PlanInvitation] Invitation email failed', {
+    logger.error('[PlanInvitation] Invitation email failed', {
       planId: req.params.id,
       invitationId,
       code: failureCode,
@@ -376,7 +377,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
     } catch (cleanupError) {
       const cleanupCode =
         typeof cleanupError?.code === 'string' ? cleanupError.code : 'FIRESTORE_UPDATE_FAILED';
-      console.error('[PlanInvitation] Failed to record invitation email failure', {
+      logger.error('[PlanInvitation] Failed to record invitation email failure', {
         planId: req.params.id,
         invitationId,
         code: cleanupCode,
@@ -411,7 +412,7 @@ export async function createPlanInvitation(req, res, deps = {}) {
       typeof err?.code === 'string' && /^[A-Z0-9_.-]{1,80}$/i.test(err.code)
         ? err.code
         : 'FIRESTORE_UPDATE_FAILED';
-    console.error('[PlanInvitation] Failed to finalize invitation after provider acceptance', {
+    logger.error('[PlanInvitation] Failed to finalize invitation after provider acceptance', {
       planId: req.params.id,
       invitationId,
       code: failureCode,

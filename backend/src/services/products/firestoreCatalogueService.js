@@ -2,6 +2,7 @@ import { admin, getDb, isFirebaseInitialized } from '../../config/firebaseAdmin.
 import { CURATED_CATALOGUE } from './curatedCatalogueData.js';
 import { validateCatalogueProducts } from './catalogueValidator.js';
 import { getProductDeduplicationKeys } from './productNormalizer.js';
+import { logger } from '../../utils/logger.js';
 
 export const FIRESTORE_CATALOGUE_LIMIT = 500;
 export const FIRESTORE_WRITE_BATCH_SIZE = 400;
@@ -176,7 +177,7 @@ export async function getCuratedProducts({
         : 'curated-local-verified',
     };
   } catch (err) {
-    console.warn('[FirestoreCatalogue] Failed to read gifts collection, using verified static catalogue:', err.message);
+    logger.warn('[FirestoreCatalogue] Failed to read gifts collection, using verified static catalogue:', err.message);
     return localCatalogueResult();
   }
 }

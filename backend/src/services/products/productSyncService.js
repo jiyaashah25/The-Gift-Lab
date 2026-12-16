@@ -9,6 +9,7 @@ import { DISCOVERED_SOURCE, buildDiscoveredCandidate, canonicalProductUrl } from
 import { extractStores, selectApprovedOffer } from './productDetailLookup.js';
 import { SerpApiError, isProviderQuotaError, scrubSecrets, searchGoogleProductOffers, searchGoogleShopping } from './serpApiClient.js';
 import { normalizeSerperShoppingItem, searchSerperShopping } from './serperClient.js';
+import { logger } from '../../utils/logger.js';
 
 export const SYNC_STATE_COLLECTION = 'productSyncState';
 export const QUOTA_DOC = 'serpapi-quota';
@@ -176,7 +177,7 @@ function startLeaseHeartbeat({ database, runId, leaseClock, intervalMs, timers, 
         state.lost = true;
         state.lostReason = reason;
         state.lostDetail = detail || null;
-        console.error(JSON.stringify({ event: 'product_sync_lease_lost', runId, reason }));
+        logger.error(JSON.stringify({ event: 'product_sync_lease_lost', runId, reason }));
     };
 
     const renewOnce = async () => {
@@ -389,7 +390,7 @@ export async function runProductDiscoverySync({
                 assertLeaseOwned(); // a failed request still must not lead to further work after a lost lease
                 const kind = err?.kind || 'unexpected';
                 summary.errors.push({ query: entry.query, kind: `serper-${kind}`, message: scrubSecrets(err?.message) });
-                console.warn(JSON.stringify({ event: 'product_sync_serper_failed', runId, kind }));
+                logger.warn(JSON.stringify({ event: 'product_sync_serper_failed', runId, kind }));
                 return null;
             }
         };
@@ -457,7 +458,7 @@ export async function runProductDiscoverySync({
                             const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
                             lastKind = kind;
                             summary.errors.push({ query: entry.query, kind, message: scrubSecrets(err.message) });
-                            console.warn(JSON.stringify({ event: 'product_sync_search_failed', runId, query: entry.query, kind }));
+                            logger.warn(JSON.stringify({ event: 'product_sync_search_failed', runId, query: entry.query, kind }));
                             if (!(err instanceof SerpApiError && err.retryable)) break;
                         }
                     }
@@ -527,7 +528,7 @@ export async function runProductDiscoverySync({
                 assertLeaseOwned(); // a failed lookup still must not lead to further work after a lost lease
                 const kind = err instanceof SerpApiError ? err.kind : 'unexpected';
                 summary.errors.push({ query: candidate.entry.query, kind: `lookup-${kind}`, message: scrubSecrets(err.message) });
-                console.warn(JSON.stringify({ event: 'product_sync_lookup_failed', runId, kind }));
+                logger.warn(JSON.stringify({ event: 'product_sync_lookup_failed', runId, kind }));
             }
         }
 
@@ -610,7 +611,7 @@ export async function runProductDiscoverySync({
             } catch (err) {
                 summary.persistenceFailures += chunk.length;
                 summary.errors.push({ query: 'firestore-batch', kind: 'persistence', message: scrubSecrets(err?.message || 'batch commit failed') });
-                console.error(JSON.stringify({ event: 'product_sync_persistence_failed', runId, writes: chunk.length }));
+                logger.error(JSON.stringify({ event: 'product_sync_persistence_failed', runId, writes: chunk.length }));
             }
         }
         summary.diagnostics.persistenceFailures = summary.persistenceFailures;
@@ -619,12 +620,12 @@ export async function runProductDiscoverySync({
         // Any API failure or persistence failure makes the run partial, never a silent success.
         if (summary.status === 'completed' && summary.errors.length > 0) summary.status = 'partial';
         assertLeaseOwned(); // a run that lost its lease must not write the shared last-run status
-        console.info(JSON.stringify({ event: 'product_sync_completed', ...summaryForLog(summary) }));
+        logger.info(JSON.stringify({ event: 'product_sync_completed', ...summaryForLog(summary) }));
         await database.collection(SYNC_STATE_COLLECTION).doc('last-run').set(summary, { merge: false });
         return summary;
     } catch (err) {
         const message = scrubSecrets(err?.message || 'Product sync failed.');
-        console.error(JSON.stringify({ event: 'product_sync_failed', runId, message }));
+        logger.error(JSON.stringify({ event: 'product_sync_failed', runId, message }));
         if (err instanceof LeaseLostError) {
             // Reported as 'failed' so the existing controller and scheduler treat it as a non-success.
             summary.errors.push({ query: 'lease-heartbeat', kind: 'lease-lost', message });
