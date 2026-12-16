@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { WishlistItem } from '../../core/models/gift.models';
@@ -288,6 +288,16 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         />
       </div>
     </div>
+  @if (showBackToTop()) {
+    <button
+      type="button"
+      (click)="scrollToTop()"
+      aria-label="Back to top"
+      class="fixed right-6 bottom-6 z-30 rounded-[2px] border border-[#B99B83] bg-[#FFFFFF]/95 px-3.5 py-2 text-xs font-medium text-[#35251F] shadow-md transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+    >
+      ↑ Top
+    </button>
+  }
   `,
 })
 export class WishlistComponent implements OnInit {
@@ -300,6 +310,21 @@ export class WishlistComponent implements OnInit {
   readonly items = signal<WishlistItem[]>([]);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly removingId = signal<string | null>(null);
+
+  readonly showBackToTop = signal(false);
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (typeof window !== 'undefined') {
+      this.showBackToTop.set(window.scrollY > 400);
+    }
+  }
+
+  scrollToTop(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 
   readonly searchQuery = signal('');
   readonly filteredItems = computed(() => {
