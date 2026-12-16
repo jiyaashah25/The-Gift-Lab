@@ -490,6 +490,15 @@ function trimmedEmailValidator(control: AbstractControl): ValidationErrors | nul
                       </strong>
                     }
                   </p>
+                  <div class="mt-3">
+                    <button
+                      type="button"
+                      (click)="onCopyPlanSummary(plan)"
+                      class="rounded-[2px] border border-[#B99B83] bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#E9DCCE]/70"
+                    >
+                      Copy Plan Summary
+                    </button>
+                  </div>
                   @if (plan.description) {
                     <p class="mt-2 max-w-2xl text-xs leading-relaxed text-[#795747]">
                       {{ plan.description }}
@@ -1051,6 +1060,18 @@ export class SharedPlansComponent implements OnInit {
         }
       },
     });
+  }
+
+  async onCopyPlanSummary(plan: { title: string; recipientName: string; occasion: string; targetDate?: string; budgetLimit: number }): Promise<void> {
+    const budgetText = plan.budgetLimit > 0 ? ` · Budget: ${this.currencyService.formatProductPrice(plan.budgetLimit, 'INR').displayText}` : '';
+    const dateText = plan.targetDate ? ` · Date: ${plan.targetDate}` : '';
+    const summary = `${plan.title}\nRecipient: ${plan.recipientName} · Occasion: ${plan.occasion}${dateText}${budgetText}`;
+    try {
+      await navigator.clipboard.writeText(summary);
+      this.toast.success('Plan summary copied to clipboard!');
+    } catch {
+      this.toast.error('Could not copy plan summary.');
+    }
   }
 
   async onDeletePlan(): Promise<void> {
