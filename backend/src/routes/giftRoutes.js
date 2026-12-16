@@ -6,6 +6,8 @@ import {
   getSearchHistoryById,
   getSharedRecommendationById,
   recommendGifts,
+  shareSearchHandler,
+  unshareSearchHandler,
 } from '../controllers/giftController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { recommendLimiter } from '../middleware/userRateLimit.js';
@@ -23,5 +25,7 @@ router.post('/gift-note', recommendLimiter, asyncHandler(generateGiftNoteHandler
 router.get('/search-history', asyncHandler(getSearchHistory));
 router.delete('/search-history', asyncHandler(clearSearchHistory));
 router.get('/search-history/:id', asyncHandler(getSearchHistoryById));
+router.post('/search-history/:id/share', asyncHandler(shareSearchHandler));
+router.delete('/search-history/:id/share', asyncHandler(unshareSearchHandler));
 
 export default router;

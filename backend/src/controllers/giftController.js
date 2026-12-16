@@ -7,6 +7,7 @@ import {
   rankRecommendationsWithFallback,
 } from '../services/matching/matchingEngine.js';
 import { AppError, sendSuccess } from '../utils/apiResponse.js';
+import { buildShareFields, buildUnshareFields, isShareActive } from '../services/sharing/shareRules.js';
 
 const CURATED_BY_ID = new Map(CURATED_CATALOGUE.map((item) => [item.id, item]));
 
@@ -313,11 +314,27 @@ export async function getSearchHistoryById(req, res) {
 export async function getSharedRecommendationById(req, res) {
   const db = getDb();
   const snap = await db.collection('giftSearches').doc(req.params.id).get();
-  if (!snap.exists) {
+  // Not shared, unshared or expired all look the same from outside: the list does not exist publicly.
+  if (!snap.exists || !isShareActive(snap.data())) {
     throw new AppError(404, 'NOT_FOUND', 'Shared gift list not found.');
   }
   const result = buildSavedRecommendationResult(snap.id, snap.data());
   return sendSuccess(res, result);
+}
+
+export async function shareSearchHandler(req, res) {
+  const db = getDb();
+  await findOwnedSearchById(db, req.params.id, req.user.uid);
+  const fields = buildShareFields();
+  await db.collection('giftSearches').doc(req.params.id).update(fields);
+  return sendSuccess(res, { searchId: req.params.id, sharedUntil: fields.sharedUntil });
+}
+
+export async function unshareSearchHandler(req, res) {
+  const db = getDb();
+  await findOwnedSearchById(db, req.params.id, req.user.uid);
+  await db.collection('giftSearches').doc(req.params.id).update(buildUnshareFields());
+  return sendSuccess(res, { searchId: req.params.id, sharedUntil: null });
 }
 
 export async function generateGiftNoteHandler(req, res) {

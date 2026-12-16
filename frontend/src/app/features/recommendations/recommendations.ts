@@ -1191,9 +1191,17 @@ export class RecommendationsComponent implements OnInit {
       const priceText = this.currencyService.formatProductPrice(p.price, p.currency || 'INR').displayText;
       return `${idx + 1}. ${p.title} — ${priceText} (${p.merchant})\n${p.productUrl}`;
     });
-    const shareUrl = res.searchId && typeof window !== 'undefined'
-      ? `\n\nView full list: ${window.location.origin}/recommendations?shared=${res.searchId}`
-      : '';
+    // A list is shared only when the owner asks: create a time-limited share first, then copy its link.
+    let shareUrl = '';
+    if (res.searchId && typeof window !== 'undefined') {
+      try {
+        await firstValueFrom(this.api.shareSearch(res.searchId));
+      } catch {
+        this.toast.error('Could not create a share link. Please try again.');
+        return;
+      }
+      shareUrl = `\n\nView full list (link valid for 30 days): ${window.location.origin}/recommendations?shared=${res.searchId}`;
+    }
     const text = `${header}\n\n${lines.join('\n\n')}${shareUrl}`;
     try {
       await navigator.clipboard.writeText(text);

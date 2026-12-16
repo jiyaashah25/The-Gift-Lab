@@ -210,6 +210,16 @@ export class ApiService {
     );
   }
 
+  /** Owner action: makes a saved list publicly viewable for a limited time. */
+  shareSearch(id: string): Observable<{ searchId: string; sharedUntil: string }> {
+    return this.request(
+      this.http.post<ApiSuccessResponse<{ searchId: string; sharedUntil: string }>>(
+        `${this.baseUrl}/gifts/search-history/${encodeURIComponent(id)}/share`,
+        {}
+      )
+    );
+  }
+
   getSharedRecommendation(id: string): Observable<RecommendationResult> {
     return this.request(
       this.http.get<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/shared/${encodeURIComponent(id)}`),
