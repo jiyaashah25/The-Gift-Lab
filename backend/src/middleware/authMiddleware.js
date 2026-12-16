@@ -1,6 +1,8 @@
 import { getAdminAuth } from '../config/firebaseAdmin.js';
 import { AppError } from '../utils/apiResponse.js';
 
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 export async function requireAuth(req, _res, next) {
   try {
     const authHeader = req.headers.authorization || '';
@@ -11,6 +13,11 @@ export async function requireAuth(req, _res, next) {
     const idToken = authHeader.slice(7).trim();
     if (!idToken) {
       throw new AppError(401, 'UNAUTHORIZED', 'Firebase ID token is empty.');
+    }
+    // A Firebase ID token is a JWT (three base64url segments). Reject anything else here, so a malformed
+    // token gets a 401 without a call to Firebase, whatever the backend's configuration.
+    if (!JWT_SHAPE.test(idToken)) {
+      throw new AppError(401, 'INVALID_TOKEN', 'Firebase ID token is invalid or expired.');
     }
 
     const decoded = await getAdminAuth().verifyIdToken(idToken);

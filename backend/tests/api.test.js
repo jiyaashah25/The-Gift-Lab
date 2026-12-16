@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import app from '../src/app.js';
+import { isFirebaseInitialized } from '../src/config/firebaseAdmin.js';
 
 function startTestServer() {
   return new Promise((resolve) => {
@@ -54,9 +55,17 @@ test('Protected endpoints reject unauthenticated requests with 401', async () =>
     const invalidTokenRes = await fetch(`${baseUrl}/api/users/me`, {
       headers: { Authorization: 'Bearer invalid.jwt.token' },
     });
-    assert.equal(invalidTokenRes.status, 401, 'Invalid Bearer token should return 401');
+    if (isFirebaseInitialized()) {
+      // Firebase is up, so a token it cannot verify must be rejected as 401.
+      assert.equal(invalidTokenRes.status, 401, 'Invalid Bearer token should return 401');
+    } else {
+      // No Firebase credentials (e.g. a fresh clone without .env): the backend cannot verify any token,
+      // so it must say so with 503 rather than pretend the token was wrong.
+      const body = await invalidTokenRes.json();
+      assert.equal(invalidTokenRes.status, 503);
+      assert.equal(body.error.code, 'FIREBASE_NOT_CONFIGURED');
+    }
   } finally {
     server.close();
   }
 });
-

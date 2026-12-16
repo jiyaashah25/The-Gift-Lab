@@ -920,11 +920,12 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
     if (matchedInterests.length === 0) {
       if (romanticMode && isTrustedRomantic(product)) {
         interestScore = 35;
-      } else if (!allowBroader) {
-        interestFallbackOnly = true;
-      } else if (aiHits > 0) {
+      } else if (allowBroader && aiHits > 0) {
+        // Broader mode admits a product into the strict results only when AI-supported terms match it.
         interestScore = Math.min(80, 50 + aiHits * 10);
-      } else if (aiHasTerms) {
+      } else {
+        // Everything else with no interest match is a fallback candidate, never a strict result.
+        // Previously, broader mode with no AI signal at all fell through and returned the product as strict.
         interestFallbackOnly = true;
       }
     }

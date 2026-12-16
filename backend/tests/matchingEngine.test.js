@@ -49,8 +49,8 @@ test('interest and AI keyword matching do not treat substrings as whole product 
   const actualBook = makeContextCandidate(
     'paperback-book',
     'Paperback Book',
-    'Stationery',
-    { description: 'A paperback book for readers.' }
+    'Books and Literature',
+    { description: 'A paperback book for readers.', interests: [] }
   );
 
   assert.equal(matchProductToSingleInterest(scrapbook, 'Books and Literature'), 0);

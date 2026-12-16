@@ -35,6 +35,12 @@ services:
         value: "1"
       - key: PRODUCT_SYNC_SECRET
         sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: SERPER_DAILY_SEARCH_LIMIT
+        value: "2"
+      - key: SERPER_MAX_SEARCHES_PER_RUN
+        value: "1"
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_SENDER_EMAIL

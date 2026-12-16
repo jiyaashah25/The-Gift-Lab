@@ -10,7 +10,7 @@ const partner = {
     gender: 'Male',
     relationship: 'Boyfriend',
     occasion: 'Anniversary',
-    interests: ['Books and Literature', 'Photography', 'Travel and Adventure', 'Fitness and Sports'],
+    interests: ['Books and Literature', 'Photography', 'Travel and Adventure', 'Fitness and Sports', 'Experiences and Activities'],
     personality: ['Romantic', 'Intellectual', 'Adventurous', 'Traditional'],
     minBudget: 0,
     maxBudget: 100000,

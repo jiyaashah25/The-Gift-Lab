@@ -323,6 +323,7 @@ test('a forged copy of an adult product ID is rejected by the fallback as well',
 // ---------- 4. fallback behaviour ----------
 
 const fallbackPrefs = {
+    allowBroaderSuggestions: true,
     age: 19,
     ageGroup: 'teens',
     gender: 'Male',
@@ -540,7 +541,7 @@ const QUIZ_INTERESTS = [
 test('real catalogue: for under-21 boyfriends every fallback result is verified, in budget and non-adult', () => {
     for (const age of [19, 20]) {
         for (const interest of QUIZ_INTERESTS) {
-            const prefs = { ...reportedCase, age, ageGroup: age >= 20 ? 'young_adults' : 'teens', interests: [interest] };
+            const prefs = { ...reportedCase, allowBroaderSuggestions: true, age, ageGroup: age >= 20 ? 'young_adults' : 'teens', interests: [interest] };
             const { recommendations, fallbackUsed } = rankRecommendationsWithFallback(CURATED_CATALOGUE, prefs, noAi, 6);
             assert.ok(!recommendations.some(isIntimate), `${interest} @${age}`);
             for (const item of recommendations) {
@@ -557,7 +558,7 @@ test('real catalogue: for under-21 boyfriends every fallback result is verified,
 });
 
 test('real catalogue: the fallback groups carry the products it reports', () => {
-    const prefs = { ...reportedCase, interests: ['Cars and Automobiles'] };
+    const prefs = { ...reportedCase, allowBroaderSuggestions: true, interests: ['Cars and Automobiles'] };
     const { recommendations, groupedRecommendations, fallbackUsed } = rankRecommendationsWithFallback(CURATED_CATALOGUE, prefs, noAi, 6);
     assert.equal(fallbackUsed, true);
     assert.ok(recommendations.length > 0);
