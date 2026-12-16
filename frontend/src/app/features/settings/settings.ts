@@ -37,7 +37,7 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <p class="mt-4 text-sm text-[#35251F]">
-            Signed in as <strong class="font-medium">{{ auth.user()?.email }}</strong>
+            Signed in as <strong class="font-medium break-all">{{ auth.user()?.email }}</strong>
           </p>
           @if (!emailVerified()) {
             <p class="mt-2 text-xs leading-relaxed text-[#795747]" role="status">
@@ -89,7 +89,7 @@ import { ToastService } from '../../core/services/toast.service';
           <h2 class="font-['Fraunces'] text-xl text-[#35251F]">Privacy &amp; Data</h2>
           <ul class="mt-3 space-y-2 text-sm leading-relaxed text-[#795747]">
             <li>• <strong class="font-medium text-[#35251F]">Profile &amp; Quiz Data:</strong> Stored securely in your account so you can revisit saved gifts and search history.</li>
-            <li>• <strong class="font-medium text-[#35251F]">Gemini AI Transparency:</strong> Gemini helps interpret your gifting preferences; it never invents or verifies products, and personal profile details are not sent unnecessarily.</li>
+            <li>• <strong class="font-medium text-[#35251F]">Gemini AI Transparency:</strong> Gemini receives your quiz preferences (relationship, occasion, interests, personality, budget, and optional notes) to interpret gifting intent; it never invents or verifies products.</li>
             <li>• <strong class="font-medium text-[#35251F]">Product Verification:</strong> Verified listings reflect live merchant feeds; indicative listings show last-checked reference prices.</li>
           </ul>
         </div>
@@ -106,9 +106,10 @@ import { ToastService } from '../../core/services/toast.service';
             </span>
           </div>
           <p class="mt-2 text-sm leading-relaxed text-[#795747]">
-            Adult items are hidden by default. They can appear only if you confirm you are 18 or older,
-            and only for partner gift searches where the recipient is 21 or older. You can withdraw
-            consent at any time.
+            Adult items are hidden by default. Confirming you are 18+ does not automatically make all adult or
+            intimate products eligible: restricted intimate gifts still require an exact, verified recipient age of
+            21 or older (broad age groups and unknown ages never qualify) and an eligible relationship (Boyfriend,
+            Girlfriend, Husband, or Wife). You can withdraw consent at any time.
           </p>
 
           @if (adultConfirmed()) {
