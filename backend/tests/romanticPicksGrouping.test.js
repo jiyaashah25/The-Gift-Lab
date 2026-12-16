@@ -145,7 +145,7 @@ test('ordinary partner birthday does not pull in romantic products even when the
     assert.ok(!shown.includes(COUPLE_PHOTO_ALBUM));
 });
 
-test('deterministic fallback: Valentine wording keeps interests primary', async () => {
+test('deterministic fallback: Valentine wording keeps interests primary and adds verified romantic extras', async () => {
     const originalApiKey = env.gemini.apiKey;
     env.gemini.apiKey = '';
     clearGeminiCache();
@@ -154,9 +154,9 @@ test('deterministic fallback: Valentine wording keeps interests primary', async 
         const { intelligence, aiStatus } = await interpretGiftPreferences(reportedValentinePreferences);
         assert.equal(aiStatus.provider, 'deterministic-fallback');
         assert.match(intelligence.reasoning, /Focused on Photography, Fitness and Sports, Travel and Adventure/);
-        assert.match(intelligence.reasoning, /romantic intent influencing tone rather than overriding interests/);
+        assert.match(intelligence.reasoning, /verified romantic gifts included alongside those interest picks/);
         assert.ok(intelligence.considerations.some((line) =>
-            line.includes('romantic intent affects tone, not interest eligibility')
+            line.includes('verified romantic gifts may also appear alongside these interest picks')
         ));
     } finally {
         env.gemini.apiKey = originalApiKey;

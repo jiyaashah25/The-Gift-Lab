@@ -259,10 +259,14 @@ function buildDeterministicFallback(preferences, reason) {
       keywords: Array.from(new Set(allKeywords)),
       keywordsByInterest,
       considerations: [
-        `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; romantic intent affects tone, not interest eligibility.`,
+        isRomanticMode(preferences)
+          ? `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; verified romantic gifts may also appear alongside these interest picks.`
+          : `Prioritize selected interests (${preferences.interests.join(', ')}) within ₹${preferences.minBudget}–₹${preferences.maxBudget}; romantic intent affects tone, not interest eligibility.`,
         `Tailor tone for a ${preferences.gender || 'recipient'} ${preferences.relationship} with ${preferences.personality.join(', ')} traits celebrating ${preferences.occasion}.`,
       ],
-      reasoning: `Focused on ${preferences.interests.join(', ')} for your ${preferences.relationship} on ${preferences.occasion}, with romantic intent influencing tone rather than overriding interests.`,
+      reasoning: isRomanticMode(preferences)
+        ? `Focused on ${preferences.interests.join(', ')} for your ${preferences.relationship} on ${preferences.occasion}, with verified romantic gifts included alongside those interest picks.`
+        : `Focused on ${preferences.interests.join(', ')} for your ${preferences.relationship} on ${preferences.occasion}, with romantic intent influencing tone rather than overriding interests.`,
     },
     aiStatus: {
       provider: 'deterministic-fallback',
@@ -310,7 +314,7 @@ export async function interpretGiftPreferences(
     preferences.relationship
   )
     ? isRomanticMode(preferences)
-      ? `\n- ROMANTIC TONE: Make suggestions thoughtful and romantic where appropriate, but keep every suggestion grounded in the recipient's selected interests. Romantic intent must NEVER justify unrelated gift categories.`
+      ? `\n- ROMANTIC TONE: Make suggestions thoughtful and romantic where appropriate, but keep every suggestion grounded in the recipient's selected interests. Romantic intent must NEVER justify unrelated gift categories. Verified romantic gifts may also be shown alongside the interest picks; describe them as an addition, never a replacement.`
       : `\n- PARTNER CONTEXT: Keep suggestions thoughtful and appropriate for the relationship. Do not assume explicitly romantic intent or introduce unrelated gift categories.`
     : '';
 
