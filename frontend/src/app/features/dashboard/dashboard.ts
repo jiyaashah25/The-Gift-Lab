@@ -562,9 +562,18 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                             }
                           </p>
                         </div>
-                        <span class="shrink-0 rounded-full border border-[#E9DCCE] bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#795747]">
-                          {{ formatOccasionAlertLabel(occ) }}
-                        </span>
+                        <div class="flex shrink-0 items-center gap-2">
+                          <span class="rounded-full border border-[#E9DCCE] bg-[#F8F3EC] px-3 py-1.5 text-xs font-medium text-[#795747]">
+                            {{ formatOccasionAlertLabel(occ) }}
+                          </span>
+                          <a
+                            routerLink="/quiz"
+                            [queryParams]="{ occasion: occ.occasionType, recipientName: occ.recipientName }"
+                            class="inline-flex min-h-[36px] items-center rounded-none border border-[#B99B83] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+                          >
+                            Find Gifts →
+                          </a>
+                        </div>
                       </div>
                     }
                   </div>
