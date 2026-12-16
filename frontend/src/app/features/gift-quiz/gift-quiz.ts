@@ -163,7 +163,7 @@ interface SavedQuizProgress {
                   </div>
                 </div>
 
-                <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-7">
+                <form [formGroup]="form" (ngSubmit)="onSubmit()" (keydown.enter)="onFormEnter($event)" class="mt-7">
                   <!-- Step 1: Recipient, Age, Gender & Relationship -->
                   @if (currentStep() === 1) {
                     <div>
@@ -1700,6 +1700,15 @@ export class GiftQuizComponent implements OnInit {
   applyBudgetPreset(min: number, max: number): void {
     this.form.patchValue({ minBudget: min, maxBudget: max });
     this.stepError.set('');
+  }
+
+  onFormEnter(event: Event): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.tagName === 'TEXTAREA' || target?.tagName === 'BUTTON') return;
+    if (this.currentStep() < 4) {
+      event.preventDefault();
+      this.nextStep();
+    }
   }
 
   nextStep(): void {
