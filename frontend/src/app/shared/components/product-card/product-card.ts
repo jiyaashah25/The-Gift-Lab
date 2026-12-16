@@ -139,7 +139,7 @@ export interface ProductFeedbackEvent {
         <div
           class="absolute top-3 right-3 border border-[#B99B83]/45 bg-[#FFFFFF]/95 px-2.5 py-1 text-xs font-medium text-[#35251F]"
         >
-          {{ product().fallbackMatch ? 'Closest fit' : product().matchScore + '% Match' }}
+          {{ product().fallbackMatch ? 'Closest fit' : 'Relevance: ' + product().matchScore + '/100' }}
         </div>
 
         @if (imageBadge()) {

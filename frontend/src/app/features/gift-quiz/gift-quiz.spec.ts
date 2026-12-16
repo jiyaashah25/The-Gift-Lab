@@ -689,4 +689,59 @@ describe('GiftQuizComponent', () => {
       expect(component.form.controls.maxBudget.value).toBeLessThan(8000);
     }
   });
+
+  it('applyQuickPreset updates form interests and selectedInterests', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.applyQuickPreset('birthday');
+    expect(component.form.controls.interests.value).toEqual(['Technology and Gadgets', 'Coffee and Tea']);
+    expect(component.selectedInterests()).toEqual(['Technology and Gadgets', 'Coffee and Tea']);
+  });
+
+  it('applyRecentQuiz validates valid ageGroup and gender and updates interests', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.applyRecentQuiz({
+      label: 'Partner · Anniversary',
+      relationship: 'Partner',
+      occasion: 'Anniversary',
+      ageGroup: 'young_adults',
+      gender: 'Female',
+      personality: ['Romantic'],
+      interests: ['Jewellery'],
+      minBudget: 1000,
+      maxBudget: 5000,
+    });
+
+    expect(component.form.controls.ageGroup.value).toBe('young_adults');
+    expect(component.form.controls.gender.value).toBe('Female');
+    expect(component.form.controls.interests.value).toEqual(['Jewellery']);
+    expect(component.selectedInterests()).toEqual(['Jewellery']);
+  });
+
+  it('applyRecentQuiz falls back to null for invalid saved ageGroup and gender', () => {
+    const fixture = TestBed.createComponent(GiftQuizComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component.applyRecentQuiz({
+      label: 'Corrupted',
+      relationship: 'Friend',
+      occasion: 'Birthday',
+      ageGroup: 'invalid_age_group',
+      gender: 'invalid_gender',
+      personality: ['Fun'],
+      interests: ['Books and Literature'],
+      minBudget: 500,
+      maxBudget: 2000,
+    });
+
+    expect(component.form.controls.ageGroup.value).toBeNull();
+    expect(component.form.controls.gender.value).toBeNull();
+    expect(component.form.controls.interests.value).toEqual(['Books and Literature']);
+  });
 });

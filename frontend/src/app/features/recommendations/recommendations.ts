@@ -450,7 +450,11 @@ type ViewMode = 'grouped' | 'all';
                       </p>
                     }
                   } @else {
-                    <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+                    <div
+                      class="mt-5 grid gap-6 sm:grid-cols-2 auto-rows-fr"
+                      [class.lg:grid-cols-2]="group.items.length === 2 || group.items.length === 4"
+                      [class.lg:grid-cols-3]="group.items.length !== 2 && group.items.length !== 4"
+                    >
                       @for (product of group.items; track product.id; let i = $index) {
                         <app-product-card
                           [attr.id]="'gift-card-' + product.id"
@@ -493,7 +497,11 @@ type ViewMode = 'grouped' | 'all';
               </button>
             </div>
           } @else {
-            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+            <div
+              class="mt-8 grid gap-6 sm:grid-cols-2 auto-rows-fr"
+              [class.lg:grid-cols-2]="filteredProducts().length === 2 || filteredProducts().length === 4"
+              [class.lg:grid-cols-3]="filteredProducts().length !== 2 && filteredProducts().length !== 4"
+            >
               @for (product of filteredProducts(); track product.id; let i = $index) {
                 <app-product-card
                   [attr.id]="'gift-card-' + product.id"

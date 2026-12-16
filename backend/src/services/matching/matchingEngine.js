@@ -342,6 +342,10 @@ export function matchProductToSingleInterest(product, rawInterest, subInterests 
     if (entry.canonical.some((c) => productInterests.includes(c))) {
       return 1;
     }
+    const categoryTokens = normalizeTokens(product.category ? [product.category] : []);
+    if (categoryTokens.length > 0 && !entry.canonical.some((c) => categoryTokens.includes(c))) {
+      return 0;
+    }
     const domainHits = entry.domainTerms.filter((term) => containsTokenPhrase(textBlob, term)).length;
     if (domainHits > 0) {
       return 0.75;
@@ -754,12 +758,20 @@ function hasExplicitGenderMismatch(product, gender, relationship = '') {
   );
 }
 
-function buildMatchExplanation(product, preferences, matchedInterests, context) {
+function buildMatchExplanation(product, preferences, matchedInterests, context, matchedAiTerms = []) {
   const reasons = [];
 
   if (matchedInterests.length > 0) {
     const interestLabel = matchedInterests.slice(0, 3).join(' & ');
     reasons.push(`matches your ${interestLabel} interest${matchedInterests.length > 1 ? 's' : ''}`);
+  }
+
+  if (product.category) {
+    reasons.push(`in ${product.category}`);
+  }
+
+  if (Array.isArray(matchedAiTerms) && matchedAiTerms.length > 0) {
+    reasons.push(`matches "${matchedAiTerms.slice(0, 2).join('", "')}"`);
   }
 
   const productTraits = new Set(normalizeTokens(product.personalityTags || []));
@@ -976,7 +988,7 @@ export function scoreAndRankProducts(products, preferences, aiIntelligence = { k
       scoreBreakdown,
       giftingIntentTags: context.productIntents,
       matchedGiftingIntents: context.matchedIntents,
-      matchExplanation: buildMatchExplanation(product, preferences, matchedInterests, context),
+      matchExplanation: buildMatchExplanation(product, preferences, matchedInterests, context, matchedAiTerms),
       _contextScore: context.contextScore,
       _softGender: softGenderSignal,
       _aiHits: aiHits,
@@ -1206,6 +1218,7 @@ function buildFallbackExplanation(product, preferences, context, adjacent) {
  * Returns null when strict results exist or no candidate qualifies, so callers keep the existing empty state.
  */
 export function buildInterestFallback(ranked, preferences, maxItems = FALLBACK_MAX_ITEMS) {
+  if (!preferences?.allowBroaderSuggestions) return null;
   if (!Array.isArray(ranked) || ranked.length > 0) return null;
   const candidates = ranked.fallbackCandidates || [];
   if (candidates.length === 0) return null;
