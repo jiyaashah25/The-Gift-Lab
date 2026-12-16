@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { WishlistItem } from '../../core/models/gift.models';
@@ -142,9 +142,23 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
             </div>
           </section>
         } @else {
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="search"
+              [value]="searchQuery()"
+              (input)="searchQuery.set($any($event.target).value)"
+              placeholder="Search saved gifts by title, merchant, or note..."
+              class="min-h-[42px] w-full max-w-md rounded-[2px] border border-[#B99B83]/70 bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+            />
+            @if (searchQuery().trim()) {
+              <span class="text-xs text-[#795747]">
+                Showing {{ filteredItems().length }} of {{ items().length }}
+              </span>
+            }
+          </div>
           <!-- Saved Gifts Grid -->
-          <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
-            @for (item of items(); track item.id) {
+          <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+            @for (item of filteredItems(); track item.id) {
               <article
                 class="group flex h-full flex-col overflow-hidden border border-[#B99B83]/45 bg-[#FFFFFF] transition duration-200 hover:border-[#35251F]"
               >
@@ -279,6 +293,21 @@ export class WishlistComponent implements OnInit {
   readonly items = signal<WishlistItem[]>([]);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly removingId = signal<string | null>(null);
+
+  readonly searchQuery = signal('');
+  readonly filteredItems = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.items();
+    return this.items().filter((item) => {
+      const note = this.getNote(item.id).toLowerCase();
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.merchant.toLowerCase().includes(q) ||
+        (item.category || '').toLowerCase().includes(q) ||
+        note.includes(q)
+      );
+    });
+  });
 
   readonly itemNotes = signal<Record<string, string>>(this.loadNotes());
 
