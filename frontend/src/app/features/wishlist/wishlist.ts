@@ -155,6 +155,13 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                 Showing {{ filteredItems().length }} of {{ items().length }}
               </span>
             }
+            <button
+              type="button"
+              (click)="onCopyShortlist()"
+              class="min-h-[42px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+            >
+              Copy Shortlist
+            </button>
           </div>
           <!-- Saved Gifts Grid -->
           <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
@@ -335,6 +342,23 @@ export class WishlistComponent implements OnInit {
       } catch {
         // ignore storage quota errors
       }
+    }
+  }
+
+  async onCopyShortlist(): Promise<void> {
+    const list = this.filteredItems();
+    if (!list.length) return;
+    const lines = list.map((item, idx) => {
+      const price = item.price !== null ? this.currencyService.formatProductPrice(item.price, item.currency || 'INR').displayText : 'Check price';
+      const note = this.getNote(item.id).trim();
+      const noteText = note ? ` [Note: ${note}]` : '';
+      return `${idx + 1}. ${item.title} (${item.merchant}) — ${price}${noteText}\n   ${item.productUrl}`;
+    });
+    try {
+      await navigator.clipboard.writeText(`My Gift Lab Wishlist:\n\n${lines.join('\n\n')}`);
+      this.toast.success('Wishlist copied to clipboard!');
+    } catch {
+      this.toast.error('Could not copy wishlist.');
     }
   }
 

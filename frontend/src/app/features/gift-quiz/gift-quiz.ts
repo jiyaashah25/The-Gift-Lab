@@ -747,6 +747,18 @@ interface SavedQuizProgress {
                             {{ preset.label }}
                           </button>
                         }
+                        <button
+                          type="button"
+                          (click)="form.controls.minBudget.setValue(0)"
+                          class="min-h-[40px] rounded-[2px] border px-3.5 py-1.5 text-xs font-medium transition"
+                          [class]="
+                            formValues().minBudget === 0
+                              ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                              : 'border-[#B99B83]/60 bg-[#F8F3EC]/70 text-[#35251F] hover:border-[#35251F] hover:bg-[#E9DCCE]/50'
+                          "
+                        >
+                          No Strict Min
+                        </button>
                       </div>
 
                       <div class="mt-5 grid gap-4 sm:grid-cols-2">
