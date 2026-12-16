@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -30,6 +31,23 @@ import { CurrencySelectorComponent } from '../../shared/components/currency-sele
         <p class="mt-8 text-sm text-[#795747]" role="status">Loading your profile...</p>
       } @else {
         <form [formGroup]="form" (ngSubmit)="onSave()" class="mt-8 space-y-6 border border-[#B99B83]/50 bg-[#FFFFFF] p-6 sm:p-8">
+          <div class="flex items-center gap-4 border-b border-[#E9DCCE] pb-6">
+            <div
+              class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#B99B83]/60 bg-[#F8F3EC] font-['Fraunces'] text-lg font-medium text-[#35251F]"
+              aria-hidden="true"
+            >
+              {{ initials() }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate font-['Fraunces'] text-xl font-normal text-[#35251F]">
+                {{ displayName() }}
+              </p>
+              @if (auth.user()?.email; as email) {
+                <p class="truncate text-xs text-[#795747]">{{ email }}</p>
+              }
+            </div>
+          </div>
+
           <div>
             <label for="profile-name" class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">Full name</label>
             <input id="profile-name" type="text" formControlName="name" autocomplete="name"
@@ -40,9 +58,16 @@ import { CurrencySelectorComponent } from '../../shared/components/currency-sele
           </div>
 
           <div>
-            <label for="profile-bio" class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">About you</label>
+            <div class="flex items-center justify-between gap-2">
+              <label for="profile-bio" class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">About you</label>
+              <span class="text-xs text-[#795747]">{{ (form.controls.bio.value || '').length }}/300</span>
+            </div>
             <textarea id="profile-bio" rows="3" formControlName="bio" maxlength="300"
-              class="mt-2 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] outline-none focus:border-[#35251F]"></textarea>
+              placeholder="Share your gifting style, favorite occasions, or a short note about yourself..."
+              class="mt-2 w-full rounded-[2px] border border-[#B99B83]/70 bg-[#F8F3EC]/65 px-3.5 py-2.5 text-sm text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"></textarea>
+            <p class="mt-1.5 text-xs text-[#795747]">
+              Saved to your account profile for your personal reference.
+            </p>
           </div>
 
           <div>
@@ -59,9 +84,9 @@ import { CurrencySelectorComponent } from '../../shared/components/currency-sele
             </p>
           </div>
 
-          <div class="flex justify-end">
+          <div class="flex justify-end pt-2">
             <button type="submit" [disabled]="saving()"
-              class="min-h-[44px] rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60">
+              class="min-h-[44px] w-full rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60 sm:w-auto">
               {{ saving() ? 'Saving...' : 'Save profile' }}
             </button>
           </div>
@@ -87,6 +112,23 @@ export class ProfileComponent implements OnInit {
         preferredCurrency: ['INR'],
     });
 
+    private readonly nameValue = toSignal(this.form.controls.name.valueChanges, {
+        initialValue: this.form.controls.name.value,
+    });
+
+    readonly displayName = computed(() => {
+        const name = (this.nameValue() || '').trim();
+        return name || this.auth.user()?.displayName || 'Your Profile';
+    });
+
+    readonly initials = computed(() => {
+        const name = this.displayName();
+        const parts = name.split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'U';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    });
+
     onCurrencySelect(code: string): void {
         this.form.controls.preferredCurrency.setValue(code);
         void this.currencyService.setCurrency(code, false);
@@ -108,10 +150,12 @@ export class ProfileComponent implements OnInit {
     }
 
     async onSave(): Promise<void> {
+        if (this.saving()) return;
         if (this.form.invalid) {
             this.form.markAllAsTouched();
             return;
         }
+        this.errorMsg.set('');
         this.saving.set(true);
         try {
             const value = this.form.getRawValue();
