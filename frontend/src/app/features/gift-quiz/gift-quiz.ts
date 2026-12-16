@@ -157,6 +157,9 @@ interface SavedQuizProgress {
                               : 'cursor-default border-[#E9DCCE] bg-[#FFFFFF] text-[#B99B83]'
                         "
                       >
+                        @if (stepItem.step < currentStep()) {
+                          <span class="mr-1">✓</span>
+                        }
                         <span class="hidden sm:inline">0{{ stepItem.step }} · </span>{{ stepItem.label }}
                       </button>
                     }
