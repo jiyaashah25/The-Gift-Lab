@@ -65,7 +65,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           </div>
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @for (item of [1, 2, 3, 4]; track item) {
-              <div class="h-32 animate-pulse rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm">
+              <div class="h-32 animate-pulse rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm">
                 <div class="h-3.5 w-24 bg-[#E9DCCE]"></div>
                 <div class="mt-4 h-5 w-3/4 bg-[#E9DCCE]/70"></div>
               </div>
@@ -73,7 +73,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           </div>
           <div class="grid gap-6 lg:grid-cols-2">
             @for (item of [1, 2]; track item) {
-              <div class="h-56 animate-pulse rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
+              <div class="h-56 animate-pulse rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
                 <div class="h-5 w-40 bg-[#E9DCCE]"></div>
                 <div class="mt-4 h-4 w-full bg-[#E9DCCE]/60"></div>
                 <div class="mt-3 h-4 w-3/4 bg-[#E9DCCE]/60"></div>
@@ -83,7 +83,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
         </div>
       } @else if (!auth.isAuthenticated()) {
         <div class="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div class="rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-6 text-center shadow-sm sm:p-12">
+          <div class="rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-6 text-center shadow-sm sm:p-12">
             <p class="text-xs font-medium tracking-[0.2em] text-[#795747] uppercase">
               Your Gift Lab Studio
             </p>
@@ -113,7 +113,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
       } @else {
         <!-- 1. Editorial Welcome Masthead -->
         <section class="mx-auto max-w-7xl px-4 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:px-8">
-          <div class="rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-8 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:p-10">
+          <div class="rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-8 lg:flex lg:items-end lg:justify-between lg:gap-10 lg:p-10">
             <div class="min-w-0 flex-1">
               <p class="text-xs font-medium tracking-[0.16em] text-[#795747] uppercase sm:tracking-[0.22em]">
                 Your Gift Lab · Personal Curation Studio
@@ -133,7 +133,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
             <div class="mt-6 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-0 lg:shrink-0">
               <a
                 routerLink="/quiz"
-                class="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
+                class="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-none bg-[#35251F] px-6 py-3 text-sm font-medium tracking-wide text-[#FFFFFF] transition duration-200 hover:bg-[#795747] active:scale-[0.98] sm:w-auto"
               >
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true">
                   <path d="M8 3.75v8.5M3.75 8h8.5" />
@@ -142,7 +142,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
               </a>
               <a
                 routerLink="/recommendations"
-                class="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                class="inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
               >
                 Explore Gift Ideas →
               </a>
@@ -150,19 +150,19 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           </div>
 
           @if (api.slowBackendNotice()) {
-            <div class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#35251F] shadow-sm">
+            <div class="mt-5 rounded-none border border-[#E9DCCE] bg-[#FFFFFF] px-4 py-3 text-sm font-medium text-[#35251F] shadow-sm">
               Waking up the backend service (initial startup on free hosting can take a few seconds)...
             </div>
           }
 
           @if (errorMsg()) {
-            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#FFFFFF] p-4 text-sm text-[#35251F] shadow-sm">
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#795747]/40 bg-[#FFFFFF] p-4 text-sm text-[#35251F] shadow-sm">
               <span>{{ errorMsg() }}</span>
               <button
                 type="button"
                 (click)="retryFailedSections()"
                 [disabled]="retrying()"
-                class="min-h-[44px] rounded-sm bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:cursor-wait disabled:opacity-60"
+                class="min-h-[44px] rounded-none bg-[#35251F] px-5 py-2 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:cursor-wait disabled:opacity-60"
               >
                 {{ retrying() ? 'Retrying…' : 'Retry' }}
               </button>
@@ -170,14 +170,14 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           }
 
           @if (upcomingReminders().length > 0) {
-            <div class="mt-6 rounded-sm border border-[#E9DCCE] bg-[#F1E8DD] p-4 shadow-sm sm:p-5">
+            <div class="mt-6 rounded-none border border-[#E9DCCE] bg-[#F1E8DD] p-4 shadow-sm sm:p-5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-xs font-semibold tracking-[0.12em] text-[#35251F] uppercase sm:tracking-[0.14em]">
                   Upcoming Occasion Reminders ({{ upcomingReminders().length }})
                 </p>
                 <a
                   routerLink="/occasions"
-                  class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
+                  class="inline-flex min-h-[44px] items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                 >
                   Manage Occasions →
                 </a>
@@ -201,7 +201,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
               <a
                 routerLink="/quiz"
-                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
+                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
@@ -212,7 +212,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       Gift Finder
                     </h2>
                   </div>
-                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-none bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Zm0 0h4.5A2.5 2.5 0 1 0 14 4.5C14 6 12 7 12 7Z" />
                     </svg>
@@ -228,7 +228,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
 
               <a
                 routerLink="/recommendations"
-                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
+                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
@@ -239,7 +239,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       Explore Gift Ideas
                     </h2>
                   </div>
-                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-none bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Zm7 12 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
                     </svg>
@@ -255,7 +255,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
 
               <a
                 routerLink="/wishlist"
-                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
+                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md"
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
@@ -266,7 +266,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       Wishlist
                     </h2>
                   </div>
-                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-none bg-[#F8F3EC] text-[#795747]" aria-hidden="true">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7A4.7 4.7 0 0 1 12 6.3a4.7 4.7 0 0 1 8.8 2.4Z" />
                     </svg>
@@ -283,7 +283,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
               <a
                 href="#profile-section"
                 (click)="scrollToProfile(); $event.preventDefault()"
-                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-sm border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747] hover:shadow-md"
+                class="group flex aspect-[6/5] min-h-[180px] w-full min-w-0 flex-col justify-between rounded-none border border-[#35251F] bg-[#35251F] p-5 text-left text-[#F8F3EC] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#795747] hover:shadow-md"
               >
                 <div class="flex min-w-0 w-full items-start justify-between gap-3">
                   <div class="min-w-0">
@@ -294,7 +294,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       My Profile
                     </h2>
                   </div>
-                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[#FFFFFF]/10 text-[#F8F3EC]" aria-hidden="true">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-none bg-[#FFFFFF]/10 text-[#F8F3EC]" aria-hidden="true">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="8" r="3.5" />
                       <path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5" />
@@ -316,7 +316,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           <section class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
             <div class="grid gap-5 md:grid-cols-2 lg:gap-6">
               @for (item of [1, 2, 3, 4]; track item) {
-                <div class="h-56 animate-pulse rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
+                <div class="h-56 animate-pulse rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-6 shadow-sm">
                   <div class="h-5 w-44 bg-[#E9DCCE]"></div>
                   <div class="mt-4 h-4 w-full bg-[#E9DCCE]/60"></div>
                   <div class="mt-3 h-4 w-3/4 bg-[#E9DCCE]/60"></div>
@@ -340,7 +340,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#E9DCCE] hover:text-[#795747]"
                   >
                     Run Another Search →
                   </a>
@@ -348,9 +348,9 @@ const SECTION_LABELS: Record<SectionKey, string> = {
 
                 <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr">
                   @for (prod of recentExploredProducts(); track prod.id) {
-                    <article class="flex h-full flex-col justify-between rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md sm:p-5">
+                    <article class="flex h-full flex-col justify-between rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#B99B83] hover:shadow-md sm:p-5">
                       <div>
-                        <div class="relative aspect-[16/10] w-full overflow-hidden rounded-sm bg-[#F8F3EC]">
+                        <div class="relative aspect-[16/10] w-full overflow-hidden rounded-none bg-[#F8F3EC]">
                           <img
                             [src]="prod.imageUrl || '/assets/gifts/placeholder.svg'"
                             [alt]="prod.title"
@@ -380,7 +380,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                         [href]="prod.productUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/50"
+                        class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-none border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/50"
                       >
                         View on {{ prod.merchant }} ↗
                       </a>
@@ -395,7 +395,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
           <section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <div class="grid gap-5 md:grid-cols-2 md:auto-rows-fr lg:gap-6">
               <!-- Recent Gift Searches -->
-              <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+              <section class="flex h-full flex-col rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
                     <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
@@ -407,28 +407,28 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   </div>
                   <a
                     routerLink="/quiz"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     New search →
                   </a>
                 </div>
                 @if (sectionErrors().searches) {
-                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
                     <span>We couldn't load your recent searches right now.</span>
-                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-none px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
                   </div>
                 } @else if (searches().length === 0) {
-                  <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
+                  <p class="mt-5 rounded-none border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     No gift searches yet. Take the 4-step quiz to receive matched suggestions.
                   </p>
                 } @else {
                   <div class="mt-4 divide-y divide-[#E9DCCE]">
                     @for (search of searches().slice(0, 4); track search.id) {
-                      <div class="group -mx-2 rounded-sm px-3 py-3.5 transition hover:bg-[#F8F3EC]/80">
+                      <div class="group -mx-2 rounded-none px-3 py-3.5 transition hover:bg-[#F8F3EC]/80">
                         <a
                           [routerLink]="['/recommendations']"
                           [queryParams]="{ searchId: search.id }"
-                          class="block rounded-sm"
+                          class="block rounded-none"
                         >
                           <div class="flex flex-wrap items-baseline justify-between gap-1.5 sm:gap-2">
                             <span class="min-w-0 break-words font-['Fraunces'] text-base text-[#35251F] transition group-hover:text-[#795747]">
@@ -448,14 +448,14 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                           <a
                             [routerLink]="['/recommendations']"
                             [queryParams]="{ searchId: search.id }"
-                            class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-semibold text-[#35251F] transition hover:bg-[#FFFFFF] hover:text-[#795747]"
+                            class="inline-flex min-h-[44px] items-center rounded-none px-2 text-sm font-semibold text-[#35251F] transition hover:bg-[#FFFFFF] hover:text-[#795747]"
                           >
                             View Gifts →
                           </a>
                           <button
                             type="button"
                             (click)="onSearchAgain(search)"
-                            class="inline-flex min-h-[44px] items-center rounded-sm px-2 text-sm font-semibold text-[#795747] transition hover:bg-[#FFFFFF] hover:text-[#35251F]"
+                            class="inline-flex min-h-[44px] items-center rounded-none px-2 text-sm font-semibold text-[#795747] transition hover:bg-[#FFFFFF] hover:text-[#35251F]"
                           >
                             Search Again
                           </button>
@@ -467,7 +467,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
               </section>
 
               <!-- Saved Wishlist -->
-              <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+              <section class="flex h-full flex-col rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
                     <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
@@ -479,18 +479,18 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   </div>
                   <a
                     routerLink="/wishlist"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     View all →
                   </a>
                 </div>
                 @if (sectionErrors().wishlist) {
-                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
                     <span>We couldn't load your wishlist right now.</span>
-                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-none px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
                   </div>
                 } @else if (wishlist().length === 0) {
-                  <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
+                  <p class="mt-5 rounded-none border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Save recommended products to compare prices and keep direct store links handy.
                   </p>
                 } @else {
@@ -510,7 +510,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                           [href]="item.productUrl"
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/60"
+                          class="inline-flex min-h-[44px] shrink-0 items-center rounded-none border border-[#E9DCCE] bg-[#F8F3EC] px-4 py-2 text-sm font-medium text-[#35251F] transition hover:border-[#B99B83] hover:bg-[#E9DCCE]/60"
                         >
                           Open ↗
                         </a>
@@ -521,7 +521,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
               </section>
 
               <!-- Upcoming Occasions -->
-              <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+              <section class="flex h-full flex-col rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
                     <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
@@ -533,18 +533,18 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   </div>
                   <a
                     routerLink="/occasions"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Manage →
                   </a>
                 </div>
                 @if (sectionErrors().occasions) {
-                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
                     <span>We couldn't load your occasions right now.</span>
-                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-none px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
                   </div>
                 } @else if (upcomingOccasions().length === 0) {
-                  <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
+                  <p class="mt-5 rounded-none border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Add birthdays, anniversaries, and festivals to receive timely reminders.
                   </p>
                 } @else {
@@ -572,7 +572,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
               </section>
 
               <!-- Shared Gift Plans -->
-              <section class="flex h-full flex-col rounded-sm border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
+              <section class="flex h-full flex-col rounded-none border border-[#E9DCCE] bg-[#FFFFFF] p-5 shadow-sm sm:p-6 lg:p-7">
                 <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[#E9DCCE] pb-3.5">
                   <div class="min-w-0">
                     <span class="text-xs font-semibold tracking-[0.14em] text-[#795747] uppercase sm:tracking-[0.18em]">
@@ -584,18 +584,18 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   </div>
                   <a
                     routerLink="/plans"
-                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-sm px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
+                    class="inline-flex min-h-[44px] shrink-0 items-center rounded-none px-2 text-sm font-medium text-[#35251F] transition hover:bg-[#F8F3EC] hover:text-[#795747]"
                   >
                     Open planner →
                   </a>
                 </div>
                 @if (sectionErrors().plans) {
-                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
+                  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-[#795747]/40 bg-[#F8F3EC] p-4 text-sm text-[#35251F]" role="alert">
                     <span>We couldn't load your shared plans right now.</span>
-                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
+                    <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-none px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
                   </div>
                 } @else if (plans().length === 0) {
-                  <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
+                  <p class="mt-5 rounded-none border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Create a shared plan to collect gift ideas with friends or family.
                   </p>
                 } @else {
@@ -604,7 +604,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       <a
                         [routerLink]="['/plans']"
                         [queryParams]="{ plan: plan.id }"
-                        class="block rounded-sm px-3 py-3.5 transition hover:bg-[#F8F3EC]/80"
+                        class="block rounded-none px-3 py-3.5 transition hover:bg-[#F8F3EC]/80"
                       >
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
                           <p class="min-w-0 break-words font-['Fraunces'] text-base text-[#35251F]">
@@ -648,13 +648,13 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                   <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                     <a
                       routerLink="/gift-cards"
-                      class="inline-flex min-h-[48px] items-center justify-center rounded-sm bg-[#F8F3EC] px-6 py-3 text-sm font-semibold tracking-wide text-[#35251F] transition hover:bg-[#E9DCCE]"
+                      class="inline-flex min-h-[48px] items-center justify-center rounded-none bg-[#F8F3EC] px-6 py-3 text-sm font-semibold tracking-wide text-[#35251F] transition hover:bg-[#E9DCCE]"
                     >
                       Open Gift Card Studio
                     </a>
                     <a
                       routerLink="/quiz"
-                      class="inline-flex min-h-[44px] items-center justify-center rounded-sm px-2 text-sm font-medium text-[#F8F3EC] transition hover:bg-[#FFFFFF]/10 hover:text-[#E9DCCE]"
+                      class="inline-flex min-h-[44px] items-center justify-center rounded-none px-2 text-sm font-medium text-[#F8F3EC] transition hover:bg-[#FFFFFF]/10 hover:text-[#E9DCCE]"
                     >
                       Launch Gift Finder →
                     </a>
@@ -662,7 +662,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                 </div>
 
                 <dl class="grid grid-cols-2 gap-3 border-t border-[#795747]/50 pt-6 sm:grid-cols-4 lg:col-span-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-                  <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                  <div class="flex aspect-square flex-col justify-center rounded-none border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
                     <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Searches
                     </dt>
@@ -670,7 +670,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       {{ countLabel('searches', searches().length) }}
                     </dd>
                   </div>
-                  <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                  <div class="flex aspect-square flex-col justify-center rounded-none border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
                     <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Wishlist
                     </dt>
@@ -678,7 +678,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       {{ countLabel('wishlist', wishlist().length) }}
                     </dd>
                   </div>
-                  <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                  <div class="flex aspect-square flex-col justify-center rounded-none border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
                     <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Occasions
                     </dt>
@@ -686,7 +686,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       {{ countLabel('occasions', occasions().length) }}
                     </dd>
                   </div>
-                  <div class="flex aspect-square flex-col justify-center rounded-sm border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
+                  <div class="flex aspect-square flex-col justify-center rounded-none border border-[#795747]/60 bg-[#FFFFFF]/[0.04] p-3 sm:p-4">
                     <dt class="text-xs font-semibold tracking-[0.12em] text-[#E9DCCE] uppercase">
                       Currency
                     </dt>
