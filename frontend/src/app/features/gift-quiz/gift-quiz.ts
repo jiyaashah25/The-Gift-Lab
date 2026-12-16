@@ -1231,10 +1231,10 @@ export class GiftQuizComponent implements OnInit {
       relationship: cfg.relationship,
       occasion: cfg.occasion,
       personality: [...cfg.personality],
+      interests: [...cfg.interests],
       minBudget: cfg.minBudget,
       maxBudget: cfg.maxBudget,
     });
-    this.selectedInterests.set([...cfg.interests]);
     this.toast.success(`Applied "${cfg.label}" preset!`);
   }
 
@@ -1283,6 +1283,16 @@ export class GiftQuizComponent implements OnInit {
     }
   }
 
+  private parseAgeGroup(value: string | null | undefined): AgeGroup | null {
+    const valid: readonly AgeGroup[] = ['kids', 'teens', 'young_adults', 'adults', 'seniors'];
+    return valid.find((g) => g === value) ?? null;
+  }
+
+  private parseRecipientGender(value: string | null | undefined): RecipientGender | null {
+    const valid: readonly RecipientGender[] = ['Male', 'Female', 'Other'];
+    return valid.find((g) => g === value) ?? null;
+  }
+
   applyRecentQuiz(entry: {
     label: string;
     relationship: string;
@@ -1297,13 +1307,13 @@ export class GiftQuizComponent implements OnInit {
     this.form.patchValue({
       relationship: entry.relationship,
       occasion: entry.occasion,
-      ageGroup: entry.ageGroup,
-      gender: entry.gender,
+      ageGroup: this.parseAgeGroup(entry.ageGroup),
+      gender: this.parseRecipientGender(entry.gender),
       personality: [...entry.personality],
+      interests: [...entry.interests],
       minBudget: entry.minBudget,
       maxBudget: entry.maxBudget,
     });
-    this.selectedInterests.set([...entry.interests]);
     this.toast.success(`Loaded "${entry.label}"`);
   }
 
