@@ -385,6 +385,14 @@ type ViewMode = 'grouped' | 'all';
                   ↺ Restore hidden ({{ hiddenIds().size }})
                 </button>
               }
+              @if (savedIds().size > 0) {
+                <a
+                  routerLink="/wishlist"
+                  class="inline-flex min-h-[40px] shrink-0 items-center rounded-[2px] border border-[#35251F]/40 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+                >
+                  View Wishlist ({{ savedIds().size }}) →
+                </a>
+              }
             </div>
           </div>
 
@@ -595,6 +603,14 @@ type ViewMode = 'grouped' | 'all';
                 >
                   ↺ Restore hidden ({{ hiddenIds().size }})
                 </button>
+              }
+              @if (savedIds().size > 0) {
+                <a
+                  routerLink="/wishlist"
+                  class="inline-flex min-h-[40px] shrink-0 items-center rounded-[2px] border border-[#35251F]/40 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+                >
+                  View Wishlist ({{ savedIds().size }}) →
+                </a>
               }
             </div>
           </div>
