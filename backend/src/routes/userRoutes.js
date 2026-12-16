@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getMyProfile, updateMyProfile } from '../controllers/userController.js';
+import { deleteMyAccount, getMyProfile, updateMyProfile } from '../controllers/userController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validateMiddleware.js';
 import { userProfileUpdateSchema } from '../models/schemas.js';
@@ -10,6 +10,7 @@ const router = Router();
 router.use(requireAuth);
 router.get('/me', asyncHandler(getMyProfile));
 router.put('/me', validateBody(userProfileUpdateSchema), asyncHandler(updateMyProfile));
+router.delete('/me', asyncHandler(deleteMyAccount));
 
 export default router;
 

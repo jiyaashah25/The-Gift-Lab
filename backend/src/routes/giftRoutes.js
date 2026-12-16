@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  clearSearchHistory,
   generateGiftNoteHandler,
   getSearchHistory,
   getSearchHistoryById,
@@ -20,6 +21,7 @@ router.use(requireAuth);
 router.post('/recommend', recommendLimiter, validateBody(recommendRequestSchema), asyncHandler(recommendGifts));
 router.post('/gift-note', recommendLimiter, asyncHandler(generateGiftNoteHandler));
 router.get('/search-history', asyncHandler(getSearchHistory));
+router.delete('/search-history', asyncHandler(clearSearchHistory));
 router.get('/search-history/:id', asyncHandler(getSearchHistoryById));
 
 export default router;

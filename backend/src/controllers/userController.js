@@ -55,3 +55,30 @@ export async function updateMyProfile(req, res) {
   const updated = await userRef.get();
   return sendSuccess(res, { id: updated.id, ...updated.data() });
 }
+
+export async function deleteMyAccount(req, res) {
+  const db = getDb();
+  const uid = req.user.uid;
+
+  const collections = [
+    { name: 'giftSearches', field: 'userId' },
+    { name: 'wishlist', field: 'userId' },
+    { name: 'occasions', field: 'userId' },
+    { name: 'sharedPlans', field: 'ownerId' },
+    { name: 'feedback', field: 'userId' },
+  ];
+
+  for (const col of collections) {
+    const snap = await db.collection(col.name).where(col.field, '==', uid).get();
+    if (!snap.empty) {
+      const batch = db.batch();
+      for (const doc of snap.docs) {
+        batch.delete(doc.ref);
+      }
+      await batch.commit();
+    }
+  }
+
+  await db.collection('users').doc(uid).delete();
+  return sendSuccess(res, { deleted: true });
+}

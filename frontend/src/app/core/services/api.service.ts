@@ -175,6 +175,14 @@ export class ApiService {
     return this.request(this.http.put<ApiSuccessResponse<UserProfile>>(`${this.baseUrl}/users/me`, payload));
   }
 
+  deleteMyAccount(): Observable<{ deleted: boolean }> {
+    return this.request(this.http.delete<ApiSuccessResponse<{ deleted: boolean }>>(`${this.baseUrl}/users/me`));
+  }
+
+  clearSearchHistory(): Observable<{ deletedCount: number }> {
+    return this.request(this.http.delete<ApiSuccessResponse<{ deletedCount: number }>>(`${this.baseUrl}/gifts/search-history`));
+  }
+
   recommendGifts(preferences: GiftPreferences): Observable<RecommendationResult> {
     return this.request(
       this.http.post<ApiSuccessResponse<RecommendationResult>>(`${this.baseUrl}/gifts/recommend`, preferences), { timeoutMs: RECOMMEND_TIMEOUT_MS }

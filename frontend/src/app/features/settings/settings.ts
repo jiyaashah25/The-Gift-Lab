@@ -67,7 +67,42 @@ import { ToastService } from '../../core/services/toast.service';
             >
               Sign Out
             </button>
+            <button
+              type="button"
+              (click)="confirmingDelete.set(!confirmingDelete())"
+              class="min-h-[40px] rounded-[2px] border border-red-800/40 px-4 py-2 text-xs font-medium text-red-900 transition hover:border-red-900 hover:bg-red-50"
+            >
+              Delete Account
+            </button>
           </div>
+          @if (confirmingDelete()) {
+            <div class="mt-4 border border-red-800/40 bg-red-50/60 p-4 text-xs leading-relaxed text-[#35251F]">
+              <p class="font-medium text-red-900">
+                Permanently delete your account data?
+              </p>
+              <p class="mt-1 text-[#795747]">
+                This will permanently remove your profile, saved wishlist, occasions, shared plans, and saved quiz history. This cannot be undone.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  (click)="onDeleteAccount()"
+                  [disabled]="deletingAccount()"
+                  class="min-h-[36px] rounded-[2px] bg-red-900 px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition hover:bg-red-800 disabled:opacity-60"
+                >
+                  {{ deletingAccount() ? 'Deleting...' : 'Yes, Delete My Data' }}
+                </button>
+                <button
+                  type="button"
+                  (click)="confirmingDelete.set(false)"
+                  [disabled]="deletingAccount()"
+                  class="min-h-[36px] rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-medium text-[#35251F]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          }
         </div>
 
         <!-- Regional Preferences -->
@@ -92,6 +127,16 @@ import { ToastService } from '../../core/services/toast.service';
             <li>• <strong class="font-medium text-[#35251F]">Gemini AI Transparency:</strong> Gemini receives your quiz preferences (relationship, occasion, interests, personality, budget, and optional notes) to interpret gifting intent; it never invents or verifies products.</li>
             <li>• <strong class="font-medium text-[#35251F]">Product Verification:</strong> Verified listings reflect live merchant feeds; indicative listings show last-checked reference prices.</li>
           </ul>
+          <div class="mt-5 border-t border-[#E9DCCE] pt-4">
+            <button
+              type="button"
+              (click)="onClearSearchHistory()"
+              [disabled]="clearingHistory()"
+              class="min-h-[40px] rounded-[2px] border border-[#B99B83] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC] disabled:opacity-60"
+            >
+              {{ clearingHistory() ? 'Clearing...' : 'Clear Saved Quiz History' }}
+            </button>
+          </div>
         </div>
 
         <!-- Adult content -->
@@ -142,6 +187,9 @@ export class SettingsComponent implements OnInit {
 
     readonly saving = signal(false);
     readonly resetSending = signal(false);
+    readonly clearingHistory = signal(false);
+    readonly confirmingDelete = signal(false);
+    readonly deletingAccount = signal(false);
     readonly errorMsg = signal('');
     readonly ageConfirmed = signal(false);
     readonly adultConfirmed = signal(false);
@@ -164,6 +212,38 @@ export class SettingsComponent implements OnInit {
     async onSignOut(): Promise<void> {
         await this.auth.logout();
         await this.router.navigateByUrl('/login');
+    }
+
+    async onClearSearchHistory(): Promise<void> {
+        if (this.clearingHistory()) return;
+        this.clearingHistory.set(true);
+        try {
+            const res = await firstValueFrom(this.api.clearSearchHistory());
+            this.toast.success(
+                res.deletedCount > 0
+                    ? `Cleared ${res.deletedCount} saved ${res.deletedCount === 1 ? 'search' : 'searches'}.`
+                    : 'Your saved quiz history is already empty.'
+            );
+        } catch (err) {
+            this.toast.error(err instanceof Error ? err.message : 'Could not clear quiz history.');
+        } finally {
+            this.clearingHistory.set(false);
+        }
+    }
+
+    async onDeleteAccount(): Promise<void> {
+        if (this.deletingAccount()) return;
+        this.deletingAccount.set(true);
+        try {
+            await firstValueFrom(this.api.deleteMyAccount());
+            await this.auth.logout();
+            this.toast.success('Your account data has been deleted.');
+            await this.router.navigateByUrl('/login');
+        } catch (err) {
+            this.toast.error(err instanceof Error ? err.message : 'Could not delete your account data.');
+        } finally {
+            this.deletingAccount.set(false);
+        }
     }
 
     async ngOnInit(): Promise<void> {

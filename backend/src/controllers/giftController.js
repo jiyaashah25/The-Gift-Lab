@@ -233,6 +233,26 @@ export async function recommendGifts(req, res) {
   });
 }
 
+export async function clearSearchHistory(req, res) {
+  const db = getDb();
+  const snapshot = await db
+    .collection('giftSearches')
+    .where('userId', '==', req.user.uid)
+    .get();
+
+  let deletedCount = 0;
+  if (!snapshot.empty) {
+    const batch = db.batch();
+    for (const doc of snapshot.docs) {
+      batch.delete(doc.ref);
+      deletedCount++;
+    }
+    await batch.commit();
+  }
+
+  return sendSuccess(res, { deletedCount });
+}
+
 export async function getSearchHistory(req, res) {
   const db = getDb();
   const snapshot = await db
