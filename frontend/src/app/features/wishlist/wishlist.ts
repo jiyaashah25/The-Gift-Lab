@@ -211,6 +211,17 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
                     {{ item.description || 'Curated present saved to your personal Gift Lab shortlist.' }}
                   </p>
 
+                  <div class="mt-3">
+                    <input
+                      type="text"
+                      maxlength="80"
+                      [value]="getNote(item.id)"
+                      (input)="updateNote(item.id, $any($event.target).value)"
+                      placeholder="Add a note (e.g. For Mom's 50th)..."
+                      class="w-full rounded-[2px] border border-[#E9DCCE] bg-[#F8F3EC]/60 px-2.5 py-1.5 text-xs text-[#35251F] placeholder:text-[#B99B83] outline-none focus:border-[#35251F]"
+                    />
+                  </div>
+
                   <div class="mt-auto flex items-center gap-2.5 border-t border-[#E9DCCE] pt-4">
                     <a
                       [href]="item.productUrl"
@@ -268,6 +279,35 @@ export class WishlistComponent implements OnInit {
   readonly items = signal<WishlistItem[]>([]);
   readonly confirmDeleteId = signal<string | null>(null);
   readonly removingId = signal<string | null>(null);
+
+  readonly itemNotes = signal<Record<string, string>>(this.loadNotes());
+
+  private loadNotes(): Record<string, string> {
+    if (typeof localStorage === 'undefined') return {};
+    try {
+      const raw = localStorage.getItem('giftlab_wishlist_notes');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  getNote(id: string): string {
+    return this.itemNotes()[id] || '';
+  }
+
+  updateNote(id: string, text: string): void {
+    const next = { ...this.itemNotes(), [id]: text };
+    this.itemNotes.set(next);
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('giftlab_wishlist_notes', JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }
 
   ngOnInit(): void {
     this.loadWishlist();
