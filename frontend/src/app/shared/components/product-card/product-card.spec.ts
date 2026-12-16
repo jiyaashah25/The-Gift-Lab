@@ -135,7 +135,7 @@ describe('ProductCardComponent multi-image carousel', () => {
     fixture.detectChanges();
 
     const text: string = fixture.nativeElement.textContent;
-    expect(text).toContain('92% Match');
+    expect(text).toContain('Relevance: 92/100');
     expect(text).not.toContain('Closest fit');
   });
 
