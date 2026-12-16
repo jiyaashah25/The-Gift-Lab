@@ -370,7 +370,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                         </h3>
                         <p class="mt-1 text-sm font-medium text-[#795747]">
                           @if (prod.price !== null) {
-                            {{ prod.price | currency: 'INR' : 'symbol' : '1.0-0' }}
+                            {{ currencyService.formatProductPrice(prod.price, 'INR').displayText }}
                           } @else {
                             Check live price
                           }
@@ -528,7 +528,7 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                       Calendar
                     </span>
                     <h2 class="mt-1 break-words font-['Fraunces'] text-xl font-normal text-[#35251F] sm:text-2xl">
-                      Upcoming Occasions ({{ countLabel('occasions', occasions().length) }})
+                      Upcoming Occasions ({{ countLabel('occasions', upcomingOccasions().length) }})
                     </h2>
                   </div>
                   <a
@@ -543,13 +543,13 @@ const SECTION_LABELS: Record<SectionKey, string> = {
                     <span>We couldn't load your occasions right now.</span>
                     <button type="button" (click)="retryFailedSections()" [disabled]="retrying()" class="min-h-[44px] rounded-sm px-3 text-sm font-medium text-[#35251F] underline underline-offset-4 hover:text-[#795747] disabled:cursor-wait disabled:opacity-60">Retry</button>
                   </div>
-                } @else if (occasions().length === 0) {
+                } @else if (upcomingOccasions().length === 0) {
                   <p class="mt-5 rounded-sm border border-[#E9DCCE] bg-[#F8F3EC] p-4 text-sm leading-relaxed text-[#795747]">
                     Add birthdays, anniversaries, and festivals to receive timely reminders.
                   </p>
                 } @else {
                   <div class="mt-4 divide-y divide-[#E9DCCE]">
-                    @for (occ of occasions().slice(0, 4); track occ.id) {
+                    @for (occ of upcomingOccasions().slice(0, 4); track occ.id) {
                       <div class="flex flex-wrap items-center justify-between gap-2 py-3.5">
                         <div class="min-w-0 flex-1">
                           <p class="break-words font-['Fraunces'] text-base text-[#35251F]">
@@ -733,6 +733,9 @@ export class DashboardComponent {
   readonly searches = signal<GiftSearchHistory[]>([]);
   readonly wishlist = signal<WishlistItem[]>([]);
   readonly occasions = signal<Occasion[]>([]);
+  readonly upcomingOccasions = computed(() =>
+    this.occasions().filter((occ) => occ.daysLeft !== null && occ.daysLeft !== undefined && occ.daysLeft >= 0)
+  );
   readonly plans = signal<SharedPlan[]>([]);
   readonly upcomingReminders = signal<Occasion[]>([]);
 
