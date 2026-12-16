@@ -133,7 +133,16 @@ interface SavedQuizProgress {
                 <div class="border-b border-[#E9DCCE] pb-5">
                   <div class="flex items-center justify-between text-xs font-medium tracking-[0.18em] text-[#795747] uppercase">
                     <span>Step {{ currentStep() }} of 4</span>
-                    <span>{{ progressPercent() }}% Complete</span>
+                    <div class="flex items-center gap-3">
+                      <button
+                        type="button"
+                        (click)="resetQuiz()"
+                        class="text-[11px] font-medium tracking-wider text-[#795747] underline underline-offset-2 hover:text-[#35251F]"
+                      >
+                        Reset Quiz
+                      </button>
+                      <span>{{ progressPercent() }}% Complete</span>
+                    </div>
                   </div>
                   <div class="mt-2.5 h-1.5 w-full overflow-hidden bg-[#E9DCCE]">
                     <div
@@ -1715,6 +1724,14 @@ export class GiftQuizComponent implements OnInit {
   applyBudgetPreset(min: number, max: number): void {
     this.form.patchValue({ minBudget: min, maxBudget: max });
     this.stepError.set('');
+  }
+
+  resetQuiz(): void {
+    this.form.reset();
+    this.customRelationship.set('');
+    this.stepError.set('');
+    this.currentStep.set(1);
+    this.toast.info('Quiz reset.');
   }
 
   onFormEnter(event: Event): void {
