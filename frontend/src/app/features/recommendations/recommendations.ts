@@ -544,15 +544,24 @@ type ViewMode = 'grouped' | 'all';
             class="w-full max-w-3xl rounded-[2px] border border-[#B99B83] bg-[#FFFFFF] p-6 shadow-xl"
             (click)="$event.stopPropagation()"
           >
-            <div class="flex items-center justify-between border-b border-[#E9DCCE] pb-3">
+            <div class="flex items-center justify-between gap-3 border-b border-[#E9DCCE] pb-3">
               <h3 class="font-['Fraunces'] text-xl font-normal text-[#35251F]">Side-by-Side Gift Comparison</h3>
-              <button
-                type="button"
-                (click)="clearCompare()"
-                class="text-sm font-medium text-[#795747] hover:text-[#35251F]"
-              >
-                ✕
-              </button>
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  (click)="onCopyComparison()"
+                  class="rounded-[2px] border border-[#B99B83] px-3 py-1 text-xs font-medium text-[#35251F] transition hover:border-[#35251F] hover:bg-[#F8F3EC]"
+                >
+                  Copy Comparison
+                </button>
+                <button
+                  type="button"
+                  (click)="clearCompare()"
+                  class="text-sm font-medium text-[#795747] hover:text-[#35251F]"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
               @for (item of compareItems(); track item.id) {
@@ -965,6 +974,21 @@ export class RecommendationsComponent implements OnInit {
 
   clearCompare(): void {
     this.compareIds.set(new Set());
+  }
+
+  async onCopyComparison(): Promise<void> {
+    const items = this.compareItems();
+    if (items.length !== 2) return;
+    const lines = items.map(
+      (item, idx) =>
+        `${idx + 1}. ${item.title} (${item.merchant}) — ${this.currencyService.formatProductPrice(item.price, item.currency).displayText} | Relevance: ${item.matchScore}/100\n   ${item.productUrl}`
+    );
+    try {
+      await navigator.clipboard.writeText(`Side-by-Side Gift Comparison:\n\n${lines.join('\n\n')}`);
+      this.toast.success('Comparison copied to clipboard!');
+    } catch {
+      this.toast.error('Could not copy comparison.');
+    }
   }
   readonly noteModalProduct = signal<RecommendedProduct | null>(null);
   readonly noteLoading = signal(false);
