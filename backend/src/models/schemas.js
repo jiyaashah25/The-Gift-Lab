@@ -196,12 +196,30 @@ export const GIFT_CARD_THEMES = [
   'ivory-parchment',
 ];
 
+export const GIFT_CARD_TEMPLATES = ['classic', 'minimal', 'corners', 'centered'];
+
+export const GIFT_CARD_TONES = [
+  'auto',
+  'gold',
+  'ivory',
+  'espresso',
+  'rose',
+  'sage',
+  'copper',
+  'sky',
+  'plum',
+];
+
 export const giftCardCreateSchema = z.object({
   recipientName: z.string().min(1).max(80),
   senderName: z.string().min(1).max(80),
   occasion: z.string().min(2).max(60),
   message: z.string().min(5).max(500),
   theme: z.enum(GIFT_CARD_THEMES).default('terracotta-warm'),
+  template: z.enum(GIFT_CARD_TEMPLATES).default('classic'),
+  borderTone: z.enum(GIFT_CARD_TONES).default('auto'),
+  accentTone: z.enum(GIFT_CARD_TONES).default('auto'),
+  textTone: z.enum(GIFT_CARD_TONES).default('auto'),
 });
 
 export const feedbackSchema = z.object({

@@ -20,6 +20,8 @@ import {
   DigitalGiftCard,
   ExchangeRatesPayload,
   GiftCardTheme,
+  GiftCardTemplate,
+  GiftCardTone,
   GiftPreferences,
   GiftSearchHistory,
   MerchantName,
@@ -378,6 +380,10 @@ export class ApiService {
     occasion: string;
     message: string;
     theme: GiftCardTheme;
+    template: GiftCardTemplate;
+    borderTone: GiftCardTone;
+    accentTone: GiftCardTone;
+    textTone: GiftCardTone;
   }): Observable<DigitalGiftCard> {
     return this.request(
       this.http.post<ApiSuccessResponse<DigitalGiftCard>>(`${this.baseUrl}/gift-cards`, payload)

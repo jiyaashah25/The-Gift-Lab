@@ -1,82 +1,26 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DigitalGiftCard, GiftCardTheme } from '../../core/models/gift.models';
+import {
+  DigitalGiftCard,
+  GiftCardTemplate,
+  GiftCardTheme,
+  GiftCardTone,
+} from '../../core/models/gift.models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
-
-interface GiftCardThemeOption {
-  value: GiftCardTheme;
-  label: string;
-  swatchClass: string;
-  cardClass: string;
-}
-
-const GIFT_CARD_THEMES: GiftCardThemeOption[] = [
-  {
-    value: 'terracotta-warm',
-    label: 'Warm Sienna',
-    swatchClass: 'bg-[#795747]',
-    cardClass: 'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]',
-  },
-  {
-    value: 'botanical-sage',
-    label: 'Botanical Olive',
-    swatchClass: 'bg-[#3B5242]',
-    cardClass: 'bg-gradient-to-br from-[#3B5242] to-[#26372C] text-[#F8F3EC]',
-  },
-  {
-    value: 'midnight-gold',
-    label: 'Espresso Noir',
-    swatchClass: 'bg-[#35251F]',
-    cardClass: 'bg-gradient-to-br from-[#35251F] to-[#1D1310] text-[#F8F3EC]',
-  },
-  {
-    value: 'berry-blush',
-    label: 'Rosewood Velvet',
-    swatchClass: 'bg-[#683745]',
-    cardClass: 'bg-gradient-to-br from-[#683745] to-[#47232E] text-[#F8F3EC]',
-  },
-  {
-    value: 'prussian-navy',
-    label: 'Prussian Navy',
-    swatchClass: 'bg-[#23394D]',
-    cardClass: 'bg-gradient-to-br from-[#23394D] to-[#142331] text-[#F8F3EC]',
-  },
-  {
-    value: 'plum-burgundy',
-    label: 'Mulberry Plum',
-    swatchClass: 'bg-[#4D2C49]',
-    cardClass: 'bg-gradient-to-br from-[#4D2C49] to-[#321B30] text-[#F8F3EC]',
-  },
-  {
-    value: 'burnished-amber',
-    label: 'Burnished Honey',
-    swatchClass: 'bg-[#9C6635]',
-    cardClass: 'bg-gradient-to-br from-[#9C6635] to-[#6E451F] text-[#F8F3EC]',
-  },
-  {
-    value: 'slate-charcoal',
-    label: 'Slate Graphite',
-    swatchClass: 'bg-[#3E4347]',
-    cardClass: 'bg-gradient-to-br from-[#3E4347] to-[#24282B] text-[#F8F3EC]',
-  },
-  {
-    value: 'dusty-rose',
-    label: 'Dusty Blush',
-    swatchClass: 'bg-[#D9A7A0]',
-    cardClass: 'bg-gradient-to-br from-[#F4DFDB] to-[#E6C7C2] text-[#35251F]',
-  },
-  {
-    value: 'ivory-parchment',
-    label: 'Ivory Linen',
-    swatchClass: 'bg-[#E2D3BE]',
-    cardClass: 'bg-gradient-to-br from-[#FCF9F4] to-[#EFE5D7] text-[#35251F]',
-  },
-];
+import { GiftCardFaceComponent, GiftCardFaceInput } from './gift-card-face';
+import {
+  GIFT_CARD_TEMPLATE_OPTIONS,
+  GIFT_CARD_THEMES,
+  GIFT_CARD_TONE_OPTIONS,
+  GiftCardThemeOption,
+  GiftCardToneOption,
+  downloadGiftCardPng,
+} from './gift-card-design';
 
 const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
   GIFT_CARD_THEMES.map((option) => [option.value, option.cardClass])
@@ -85,7 +29,7 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
 @Component({
   selector: 'app-gift-cards',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GiftCardFaceComponent],
   styles: [
     `
       :host {
@@ -134,42 +78,18 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
             } @else if (viewedCard(); as card) {
               <!-- Shared Public Greeting Card View -->
               <div class="border border-[#B99B83]/50 bg-[#E9DCCE]/75 p-4 sm:p-7">
-                <div [class]="cardThemeClasses(card.theme) + ' relative overflow-hidden p-6 sm:p-10'">
-                  <div class="border border-current/25 p-5 sm:p-8">
-                    <div class="flex items-center justify-between gap-3">
-                      <p class="text-xs font-medium tracking-[0.22em] uppercase opacity-80">
-                        {{ card.occasion }} Greeting
-                      </p>
-                      <span class="border border-current/30 px-2 py-0.5 text-xs font-medium tracking-[0.18em] uppercase opacity-85">
-                        The Gift Lab
-                      </span>
-                    </div>
-
-                    <h1 class="card-heading mt-5 font-['Fraunces'] text-3xl leading-tight font-normal break-words sm:text-4xl">
-                      Dear {{ card.recipientName }},
-                    </h1>
-
-                    <p class="mt-6 text-base leading-relaxed whitespace-pre-line break-words opacity-95 sm:text-lg">
-                      {{ card.message }}
-                    </p>
-
-                    <div class="mt-8 flex flex-wrap items-baseline justify-between gap-3 border-t border-current/20 pt-5">
-                      <p class="card-heading font-['Fraunces'] text-xl font-normal">
-                        Warmly, {{ card.senderName }}
-                      </p>
-                      <span class="text-xs tracking-[0.16em] uppercase opacity-75">
-                        Digital Keepsake
-                      </span>
-                    </div>
-
-                    <p class="mt-5 text-xs leading-relaxed opacity-75">
-                      {{ card.disclaimer }}
-                    </p>
-                  </div>
-                </div>
+                <app-gift-card-face [card]="card" />
               </div>
 
-              <div class="mt-7 text-center">
+              <div class="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  (click)="downloadCard(card)"
+                  [disabled]="downloading()"
+                  class="inline-flex min-h-[44px] items-center justify-center rounded-[2px] bg-[#35251F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#795747] disabled:opacity-60"
+                >
+                  {{ downloading() ? 'Preparing image...' : 'Download as PNG' }}
+                </button>
                 <a
                   [routerLink]="auth.isAuthenticated() ? '/gift-cards' : '/'"
                   class="inline-flex min-h-[40px] items-center border-b border-[#795747]/60 pb-0.5 text-sm font-medium text-[#35251F] transition hover:border-[#35251F] hover:text-[#795747]"
@@ -320,9 +240,35 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 }
               </div>
 
+              <!-- Template -->
               <div>
                 <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
-                  Card Theme
+                  Template
+                </span>
+                <div class="mt-2 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
+                  @for (t of templates; track t.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.template.setValue(t.value)"
+                      [attr.aria-pressed]="formValues().template === t.value"
+                      class="min-h-[44px] rounded-[2px] border px-3 py-2 text-left transition"
+                      [class]="
+                        formValues().template === t.value
+                          ? 'border-[#35251F] bg-[#35251F] text-[#FFFFFF]'
+                          : 'border-[#B99B83]/60 bg-[#F8F3EC]/70 text-[#35251F] hover:border-[#35251F]'
+                      "
+                    >
+                      <span class="block text-xs font-medium">{{ t.label }}</span>
+                      <span class="mt-0.5 block text-[11px] opacity-75">{{ t.description }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Background -->
+              <div>
+                <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                  Background
                 </span>
                 <div class="mt-2 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
                   @for (t of themes; track t.value) {
@@ -342,6 +288,85 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                         aria-hidden="true"
                       ></span>
                       <span class="truncate">{{ t.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Colour tones -->
+              <div>
+                <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                  Border Colour
+                </span>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  @for (t of tones; track t.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.borderTone.setValue(t.value)"
+                      [attr.aria-pressed]="formValues().borderTone === t.value"
+                      [attr.aria-label]="'Border colour: ' + t.label"
+                      [title]="t.label"
+                      class="flex h-9 min-w-9 items-center justify-center rounded-full border px-1 text-[10px] font-medium transition"
+                      [class]="formValues().borderTone === t.value ? 'ring-2 ring-[#35251F] ring-offset-2' : ''"
+                      [style.background-color]="t.hex ?? '#FFFFFF'"
+                      [style.color]="t.hex ? '#35251F' : '#35251F'"
+                      [style.border-color]="t.hex ?? '#B99B83'"
+                    >
+                      @if (!t.hex) {
+                        Auto
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                  Corner &amp; Accent Colour
+                </span>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  @for (t of tones; track t.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.accentTone.setValue(t.value)"
+                      [attr.aria-pressed]="formValues().accentTone === t.value"
+                      [attr.aria-label]="'Accent colour: ' + t.label"
+                      [title]="t.label"
+                      class="flex h-9 min-w-9 items-center justify-center rounded-full border px-1 text-[10px] font-medium transition"
+                      [class]="formValues().accentTone === t.value ? 'ring-2 ring-[#35251F] ring-offset-2' : ''"
+                      [style.background-color]="t.hex ?? '#FFFFFF'"
+                      [style.color]="'#35251F'"
+                      [style.border-color]="t.hex ?? '#B99B83'"
+                    >
+                      @if (!t.hex) {
+                        Auto
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <span class="block text-xs font-medium tracking-[0.12em] text-[#35251F] uppercase">
+                  Text Colour
+                </span>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  @for (t of tones; track t.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.textTone.setValue(t.value)"
+                      [attr.aria-pressed]="formValues().textTone === t.value"
+                      [attr.aria-label]="'Text colour: ' + t.label"
+                      [title]="t.label"
+                      class="flex h-9 min-w-9 items-center justify-center rounded-full border px-1 text-[10px] font-medium transition"
+                      [class]="formValues().textTone === t.value ? 'ring-2 ring-[#35251F] ring-offset-2' : ''"
+                      [style.background-color]="t.hex ?? '#FFFFFF'"
+                      [style.color]="'#35251F'"
+                      [style.border-color]="t.hex ?? '#B99B83'"
+                    >
+                      @if (!t.hex) {
+                        Auto
+                      }
                     </button>
                   }
                 </div>
@@ -395,46 +420,20 @@ const THEME_CLASS_MAP = new Map<GiftCardTheme, string>(
                 <span class="text-xs text-[#795747]">Updates as you type</span>
               </div>
 
-              <!-- Keepsake Framed Gift Card Preview -->
               <div class="mt-3 border border-[#B99B83]/50 bg-[#E9DCCE]/75 p-4 sm:p-7">
-                <div
-                  [class]="
-                    cardThemeClasses(formValues().theme || 'terracotta-warm') +
-                    ' relative overflow-hidden p-6 transition-all duration-300 sm:p-9'
-                  "
+                <app-gift-card-face [card]="previewCard()" />
+              </div>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-[#795747]">Download a PNG to send by message or print.</p>
+                <button
+                  type="button"
+                  (click)="downloadCard(previewCard())"
+                  [disabled]="downloading()"
+                  class="inline-flex min-h-[40px] items-center rounded-[2px] border border-[#35251F] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#35251F] transition hover:bg-[#35251F] hover:text-[#FFFFFF] disabled:opacity-60"
                 >
-                  <div class="border border-current/25 p-5 sm:p-8">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <p class="text-xs font-medium tracking-[0.22em] uppercase opacity-80">
-                        {{ formValues().occasion || 'Celebration' }} Greeting
-                      </p>
-                      <span class="border border-current/30 px-2.5 py-0.5 text-xs font-medium tracking-[0.18em] uppercase opacity-85">
-                        The Gift Lab
-                      </span>
-                    </div>
-
-                    <h2 class="card-heading mt-5 font-['Fraunces'] text-2xl leading-tight font-normal break-words sm:text-4xl">
-                      Dear {{ formValues().recipientName || 'Friend' }},
-                    </h2>
-
-                    <p class="mt-5 min-h-[5.5rem] text-base leading-relaxed whitespace-pre-line break-words opacity-95">
-                      {{ formValues().message || 'Your personal message will appear right here.' }}
-                    </p>
-
-                    <div class="mt-7 flex flex-wrap items-baseline justify-between gap-3 border-t border-current/20 pt-4">
-                      <p class="card-heading font-['Fraunces'] text-lg font-normal sm:text-xl">
-                        Warmly, {{ formValues().senderName || 'You' }}
-                      </p>
-                      <span class="text-xs tracking-[0.18em] uppercase opacity-75">
-                        Digital Keepsake
-                      </span>
-                    </div>
-
-                    <p class="mt-4 text-xs leading-relaxed opacity-75">
-                      Personal digital greeting card by The Gift Lab (non-monetary; not a merchant voucher).
-                    </p>
-                  </div>
-                </div>
+                  {{ downloading() ? 'Preparing image...' : 'Download PNG' }}
+                </button>
               </div>
 
               <!-- Recent Created Cards -->
@@ -505,6 +504,7 @@ export class GiftCardsComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly saving = signal(false);
+  readonly downloading = signal(false);
   readonly submitError = signal('');
   readonly latestCreatedCard = signal<DigitalGiftCard | null>(null);
   readonly isPublicView = signal(false);
@@ -515,6 +515,8 @@ export class GiftCardsComponent implements OnInit {
   readonly myCards = signal<DigitalGiftCard[]>([]);
 
   readonly themes: GiftCardThemeOption[] = GIFT_CARD_THEMES;
+  readonly tones: GiftCardToneOption[] = GIFT_CARD_TONE_OPTIONS;
+  readonly templates = GIFT_CARD_TEMPLATE_OPTIONS;
 
   readonly form = this.fb.nonNullable.group({
     recipientName: ['', Validators.required],
@@ -522,10 +524,30 @@ export class GiftCardsComponent implements OnInit {
     occasion: ['Birthday', Validators.required],
     message: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
     theme: ['terracotta-warm' as GiftCardTheme],
+    template: ['classic' as GiftCardTemplate],
+    borderTone: ['auto' as GiftCardTone],
+    accentTone: ['auto' as GiftCardTone],
+    textTone: ['auto' as GiftCardTone],
   });
 
   readonly formValues = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
+  });
+
+  /** Preview data with friendly fallbacks so the card never looks empty while typing. */
+  readonly previewCard = computed<GiftCardFaceInput>(() => {
+    const v = this.formValues();
+    return {
+      occasion: v.occasion || 'Celebration',
+      recipientName: v.recipientName || 'Friend',
+      senderName: v.senderName || 'You',
+      message: v.message || '',
+      theme: v.theme,
+      template: v.template,
+      borderTone: v.borderTone,
+      accentTone: v.accentTone,
+      textTone: v.textTone,
+    };
   });
 
   ngOnInit(): void {
@@ -572,6 +594,20 @@ export class GiftCardsComponent implements OnInit {
       THEME_CLASS_MAP.get(theme) ||
       'bg-gradient-to-br from-[#795747] to-[#52392E] text-[#F8F3EC]'
     );
+  }
+
+  async downloadCard(card: GiftCardFaceInput | null): Promise<void> {
+    if (!card || this.downloading()) return;
+    this.downloading.set(true);
+    try {
+      await downloadGiftCardPng(card);
+      this.toast.success('Card image downloaded!');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not download the card.';
+      this.toast.error(msg);
+    } finally {
+      this.downloading.set(false);
+    }
   }
 
   async onCreateCard(): Promise<void> {

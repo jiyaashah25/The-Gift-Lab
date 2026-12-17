@@ -342,6 +342,20 @@ export type GiftCardTheme =
   | 'dusty-rose'
   | 'ivory-parchment';
 
+export type GiftCardTemplate = 'classic' | 'minimal' | 'corners' | 'centered';
+
+/** 'auto' keeps the theme's own colour; the rest are curated hex tones. */
+export type GiftCardTone =
+  | 'auto'
+  | 'gold'
+  | 'ivory'
+  | 'espresso'
+  | 'rose'
+  | 'sage'
+  | 'copper'
+  | 'sky'
+  | 'plum';
+
 export interface DigitalGiftCard {
   id: string;
   userId: string;
@@ -350,6 +364,11 @@ export interface DigitalGiftCard {
   occasion: string;
   message: string;
   theme: GiftCardTheme;
+  /** Optional for cards created before templates and colour tones existed. */
+  template?: GiftCardTemplate;
+  borderTone?: GiftCardTone;
+  accentTone?: GiftCardTone;
+  textTone?: GiftCardTone;
   disclaimer: string;
   createdAt: string;
 }
