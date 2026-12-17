@@ -111,7 +111,7 @@ test('Batch 2 adds unique source products with evidence-based categories and pri
   assert.equal(byId.get('shopify-crossword-9743373500633').interests[0], 'Cars and Automobiles');
   assert.equal(byId.get('shopify-crossword-9371744108761').interests[0], 'Cars and Automobiles');
   assert.equal(byId.get('shopify-crossword-9743339421913').interests[0], 'DIY and Crafts');
-  assert.equal(byId.get('shopify-heads-up-for-tails-15558854770750').interests[0], 'Personalised Gifts');
+  assert.equal(byId.get('shopify-heads-up-for-tails-15558854770750').interests[0], 'Pets');
   assert.equal(byId.get('shopify-mamaearth-8530057920559').interests[0], 'Makeup');
   assert.equal(byId.get('shopify-crossword-8872335278297').interests[0], 'Art and Creativity');
   assert.equal(byId.get('shopify-giva-7936141099170').priceStatus, 'indicative');

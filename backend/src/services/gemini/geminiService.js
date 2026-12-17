@@ -320,6 +320,13 @@ export async function interpretGiftPreferences(
 
   const notesForPrompt = sanitizeNotesForPrompt(preferences.notes);
 
+  // The quiz's "teens" bucket spans 13-19. An exact adult age (18+) must not be described as a teen.
+  const isExactAdultInTeensBucket =
+    preferences.ageGroup === 'teens' && Number.isInteger(preferences.age) && preferences.age >= 18;
+  const ageDescriptor = isExactAdultInTeensBucket
+    ? `adult, exact age ${preferences.age} (the quiz bucket is "teens", but this recipient is an adult: do not use teen, kids or youth wording, product types or keywords)`
+    : `${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}`;
+
   const prompt = `
 You are an expert gift strategist for The Gift Lab.
 Analyze the recipient profile below and generate ONLY search intelligence (gift categories, generic product types, per-interest search keywords, considerations, and reasoning).
@@ -328,11 +335,11 @@ STRICT RULES:
 - DO NOT invent specific fictional products, brand listings, prices, availability, or URLs, and do not claim any product exists.
 ${scopeRule}
 - Keep keywords practical for searching real verified Indian retail marketplaces. Provide 2–4 targeted search keywords for EACH selected interest inside "keywordsByInterest", as one entry per interest with "interest" set to the exact interest name and "keywords" set to the list.
-- Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${preferences.ageGroup}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
+- Reflect the recipient's gender (${preferences.gender}), relationship (${preferences.relationship}), personality (${preferences.personality.join(', ')}), age group (${ageDescriptor}), occasion (${preferences.occasion}), and INR budget (₹${preferences.minBudget}–₹${preferences.maxBudget}).
 - Match product types and search keywords appropriately for a ${preferences.gender} recipient. Respect the interest scope defined above. For romantic gifts, still follow recipient gender and relationship compatibility (for example, do not suggest women's jewellery like necklaces, anklets, or earrings for a Male / Boyfriend recipient).${romanticGuidance}
 
 Recipient Profile:
-- Age Group: ${preferences.ageGroup}${preferences.age ? ` (Age: ${preferences.age})` : ''}
+- Age: ${ageDescriptor}
 - Recipient Gender: ${preferences.gender}
 - Selected Interests (MUST respect): ${preferences.interests.join(', ')}${subInterestsLine}
 - Personality Traits: ${preferences.personality.join(', ')}

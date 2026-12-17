@@ -241,7 +241,11 @@ export interface ProductFeedbackEvent {
 
         @if (product().lastVerifiedAt) {
           <p class="mt-2 text-xs text-[#B99B83]">
-            Listing verified: {{ product().lastVerifiedAt }}
+            @if (product().priceStatus === 'verified') {
+              Listing verified: {{ product().lastVerifiedAt }}
+            } @else {
+              Price indicative · listing last checked: {{ product().lastVerifiedAt }}
+            }
           </p>
         }
 

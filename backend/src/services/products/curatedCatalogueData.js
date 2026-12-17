@@ -2302,7 +2302,7 @@ const BASE_CURATED_CATALOGUE = [
     description:
       "A dinner spot that's theirs by name. The Personalised Bone Buddy Double Diner pairs a bone-shaped stand and two steel bowls with your dog's name, added in acrylic lettering. Made f",
     category: 'Pet Care',
-    interests: ['Personalised Gifts', 'Pets'],
+    interests: ['Pets', 'Personalised Gifts'],
     giftingIntentTags: ['personalized', 'custom gifts'],
     price: 4499,
     priceStatus: 'verified',
@@ -2326,7 +2326,7 @@ const BASE_CURATED_CATALOGUE = [
     description:
       "High-performance walk gear, engineered for explorers. If you and your pet love going on adventures, be it hikes, discovering new trails, or scouting your neighbourhood-it's time to",
     category: 'Pet Care',
-    interests: ['Personalised Gifts', 'Pets'],
+    interests: ['Pets', 'Personalised Gifts'],
     giftingIntentTags: ['personalized', 'custom gifts'],
     price: 849,
     priceStatus: 'verified',

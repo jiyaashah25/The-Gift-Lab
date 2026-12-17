@@ -330,9 +330,16 @@ function containsTokenPhrase(text, rawPhrase) {
  * Checks strictly whether a product matches a specific user-selected interest.
  * Returns a match strength: 1.0 (direct canonical match), 0.75 (strict domain keyword match), or 0 (no match).
  */
+// Pet-care products are only relevant to a pet interest. Without this guard, a personalised dog collar
+// matched "Personalised Gifts" and was shown to a human recipient.
+const PET_CATEGORIES = new Set(['pet care', 'pet care & travel']);
+const PET_INTERESTS = new Set(['pets']);
+
 export function matchProductToSingleInterest(product, rawInterest, subInterests = []) {
   const token = String(rawInterest || '').trim().toLowerCase();
   if (!token) return 0;
+  const productCategory = String(product.category || '').trim().toLowerCase();
+  if (PET_CATEGORIES.has(productCategory) && !PET_INTERESTS.has(token)) return 0;
 
   const productInterests = normalizeTokens(product.interests || []);
   const textBlob = `${product.title} ${product.description} ${product.category}`.toLowerCase();

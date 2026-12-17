@@ -450,7 +450,7 @@ type ViewMode = 'grouped' | 'all';
                       {{ group.interest }}
                     </h2>
                     <span class="border border-[#B99B83]/45 bg-[#E9DCCE]/60 px-3 py-1 text-xs font-medium text-[#35251F]">
-                      {{ group.items.length }} {{ group.items.length === 1 ? 'option' : 'options' }}
+                      {{ group.items.length === 0 ? 'No matches' : group.items.length + (group.items.length === 1 ? ' option' : ' options') }}
                     </span>
                   </div>
 
@@ -480,7 +480,7 @@ type ViewMode = 'grouped' | 'all';
                           [class.ring-offset-4]="surpriseProductId() === product.id"
                           [product]="product"
                           [minBudget]="result()!.preferences.minBudget"
-                          [isTopPick]="i === 0"
+                          [isTopPick]="i === 0 && product.matchScore >= 60"
                           [inBundle]="bundleIds().has(product.id)"
                           [inCompare]="compareIds().has(product.id)"
                           [saved]="savedIds().has(product.id)"
@@ -527,7 +527,7 @@ type ViewMode = 'grouped' | 'all';
                   [class.ring-offset-4]="surpriseProductId() === product.id"
                   [product]="product"
                   [minBudget]="result()!.preferences.minBudget"
-                  [isTopPick]="i === 0"
+                  [isTopPick]="i === 0 && product.matchScore >= 60"
                   [inBundle]="bundleIds().has(product.id)"
                   [inCompare]="compareIds().has(product.id)"
                   [saved]="savedIds().has(product.id)"
